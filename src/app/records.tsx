@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
-import { Card, IconButton, T, Touch } from '@/components/ui';
+import { Card, IconButton, Page, T, Touch } from '@/components/ui';
 import type { IconName } from '@/data/routines';
 import { light } from '@/lib/device';
 import { duration, number, useWeight } from '@/lib/format';
@@ -39,41 +39,42 @@ export default function RecordsScreen() {
   ];
 
   return (
-    <FlatList
-      style={{ backgroundColor: colors.bg }}
-      data={list}
-      keyExtractor={(r) => r.name}
-      renderItem={({ item }) => <Row record={item} fresh={item.improved && now - item.at < 7 * 86_400_000} />}
-      initialNumToRender={8} windowSize={light ? 5 : 9}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ padding: space.xl, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xxl, gap: space.sm }}
-      ListHeaderComponent={
-        <View style={{ gap: space.xl, marginBottom: space.xs }}>
-          <View style={styles.header}>
-            <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/stats'))} />
-            <T variant="title">Records</T>
+    <Page>
+      <FlatList
+        data={list}
+        keyExtractor={(r) => r.name}
+        renderItem={({ item }) => <Row record={item} fresh={item.improved && now - item.at < 7 * 86_400_000} />}
+        initialNumToRender={8} windowSize={light ? 5 : 9}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: space.xl, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl, gap: space.sm }}
+        ListHeaderComponent={
+          <View style={{ gap: space.xl, marginBottom: space.xs }}>
+            <View style={styles.header}>
+              <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/stats'))} />
+              <T variant="title">Records</T>
+            </View>
+            {highlights.length > 0 && (
+              <Card style={{ paddingVertical: space.sm }}>
+                {highlights.map((h, i) => (
+                  <Touch key={h.label} accessibilityRole={h.id ? 'button' : undefined} disabled={!h.id} onPress={() => h.id && open(h.id)}
+                    style={[styles.highlight, i > 0 && styles.divider]}>
+                    <Ionicons name={h.icon} size={24} color={colors.ink} />
+                    <View style={{ flex: 1 }}>
+                      <T variant="small" color={colors.muted}>{h.label}</T>
+                      <T variant="heading">{h.value}</T>
+                      <T variant="small" color={colors.muted} numberOfLines={1}>{h.detail}</T>
+                    </View>
+                    {h.id && <Ionicons name="chevron-forward" size={20} color={colors.muted} />}
+                  </Touch>
+                ))}
+              </Card>
+            )}
+            {list.length > 0 && <T variant="heading">By exercise</T>}
           </View>
-          {highlights.length > 0 && (
-            <Card style={{ paddingVertical: space.sm }}>
-              {highlights.map((h, i) => (
-                <Touch key={h.label} accessibilityRole={h.id ? 'button' : undefined} disabled={!h.id} onPress={() => h.id && open(h.id)}
-                  style={[styles.highlight, i > 0 && styles.divider]}>
-                  <Ionicons name={h.icon} size={24} color={colors.ink} />
-                  <View style={{ flex: 1 }}>
-                    <T variant="small" color={colors.muted}>{h.label}</T>
-                    <T variant="heading">{h.value}</T>
-                    <T variant="small" color={colors.muted} numberOfLines={1}>{h.detail}</T>
-                  </View>
-                  {h.id && <Ionicons name="chevron-forward" size={20} color={colors.muted} />}
-                </Touch>
-              ))}
-            </Card>
-          )}
-          {list.length > 0 && <T variant="heading">By exercise</T>}
-        </View>
-      }
-      ListEmptyComponent={<T color={colors.muted}>Finish a workout and your best sets show up here.</T>}
-    />
+        }
+        ListEmptyComponent={<T color={colors.muted}>Finish a workout and your best sets show up here.</T>}
+      />
+    </Page>
   );
 }
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Welno",
     "slug": "fitness-app",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -18,9 +18,13 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
       "package": "com.fitnessapp.tracker",
       "permissions": [
         "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_SLEEP",
+        "android.permission.health.READ_RESTING_HEART_RATE",
+        "android.permission.health.READ_HEART_RATE_VARIABILITY",
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.VIBRATE"
       ],
@@ -76,7 +80,51 @@
           "color": "#F0322B",
           "enableRemoteNotifications": false
         }
-      ]
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Welno uses the camera to scan barcodes and to photograph your meals and your progress.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Welno uses the camera to scan barcodes and to photograph your meals and your progress.",
+          "photosPermission": "Welno opens the photos you pick, to log a meal or to keep a progress photo."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Welno records you only while you say what you ate, to write it down for you.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "./plugins/android-widget.js",
+        {
+          "widgets": [
+            {
+              "name": "Today",
+              "displayName": "Welno",
+              "description": "Your training week, the next workout and the calories you have left",
+              "android": {
+                "minWidth": 180,
+                "minHeight": 110,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "initialLayout": "./src/widgets/Today.tsx"
+              }
+            }
+          ]
+        }
+      ],
+      "expo-asset",
+      "./plugins/local-modules.js"
     ],
     "scheme": "fitnessapp",
     "experiments": {

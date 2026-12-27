@@ -2,18 +2,25 @@ import './storage';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { randomUUID } from 'expo-crypto';
-import { defaultTarget, findExercise, forGoal, minutesFor, toLog, type Routine, type RoutineItem } from '@/data/routines';
+import { defaultTarget, findExercise, forGoal, minutesFor, setOwnExercises, toLog, type Exercise, type Routine, type RoutineItem } from '@/data/routines';
+import { programs, type Program } from '@/data/programs';
 import type { Look } from '@/theme';
 import { activeKcal, weightOn, type Sex } from './calories';
 import { adapt } from './adapt';
 import type { Gear } from '@/data/staples';
+import type { Measures, Site } from './body';
+import { targetLike } from './generate';
 import type { WeightTarget } from './insights';
 import { starters, type MealItem, type SavedMeal } from './meals';
 import type { Food, FoodEntry, Macros } from './nutrition';
+import { dayPlan, type ActiveProgram, type Place } from './programs';
 import { bestsIn, recordsBySet } from './records';
 import { setsFrom, type SetRow } from './set-log';
 import { setLog } from './set-store';
-import { categoryOf, dayKey, restFor, type Feedback, type Goal, type ExerciseLog, type Muscle, type Part, type Rating, type Session, type SetEntry } from './training';
+import { mergeSteps, type StepDays } from './step-days';
+import {
+  blockOf, categoryOf, dayKey, restFor, restOfRound, upNext, without, type Feedback, type Goal, type ExerciseLog, type Muscle, type Part, type Rating, type Session, type SetEntry,
+} from './training';
 
 export type CoachNote = { summary: string; next: string[] };
 export type Account = { id: string; name: string; email: string; /** The login ran out; data here is still theirs. */ expired?: boolean };
@@ -31,8 +38,15 @@ export type Active = {
   /** When the current rest ends, and what comes after it. */
   restUntil?: number | null;
   upNext?: string;
+  /** In a superset, the exercise whose turn it is. */
+  turn?: string;
   feedback?: Feedback;
 };
+export const poses = ['Front', 'Side', 'Back'] as const;
+export type Pose = (typeof poses)[number];
+/** A progress photo. The picture itself is a file on this phone, and never leaves it. */
+export type Photo = { id: string; day: string; pose: Pose; /** The account it belongs to. */ owner: string };
+export type ChatLine = { role: 'user' | 'assistant'; text: string; at: number };
 type State = {
   sessions: Session[];
   routines: Routine[];
@@ -82,6 +96,19 @@ type State = {
   /** Session ids not backed up yet. */
   pending: string[];
   routinesPending: boolean;
+  /** What someone wrote about an exercise, such as a seat height, by its name. */
+  exerciseNotes: Record<string, string>;
+  ownExercises: Exercise[];
+  measures: Measures;
+  program: ActiveProgram | null;
+  /** One of the four above isn't backed up yet. */
+  extrasPending: boolean;
+  /** Steps by day key, and the days that aren't backed up yet. */
+  steps: StepDays;
+  stepsPending: string[];
+  /** These two stay on the phone. */
+  photos: Photo[];
+  chat: ChatLine[];
 };
 
 export type Profile = State['profile'];
@@ -91,7 +118,9 @@ const initial: State = {
   food: {}, customFoods: [], foodGoals: { kcal: 2000, protein: 100, carbs: 250, fat: 65 }, foodPending: [], customFoodsPending: false,
   savedMeals: [], mealsPending: false, setsWaiting: 0,
   profile: { name: null, kg: 70, cm: 170, born: null, sex: null, weights: {}, target: null, units: 'Metric', goal: 'Build muscle', gymDays: 3, gear: ['Dumbbells', 'Barbell', 'Bench', 'Cables', 'Machines', 'Pull-up bar'], minutes: 45, ready: false }, profilePending: false,
-  look: { mode: 'System', accent: 'Red', haptics: true, vivid: true, alerts: true }, account: null, needsPull: false, pending: [], routinesPending: false,
+  look: { mode: 'System', accent: 'Red', haptics: true, vivid: true, alerts: true, warmUps: true, repsLeft: true, remind: { on: false, days: [0, 2, 4], at: 18 * 60 }, ai: false },
+  account: null, needsPull: false, pending: [], routinesPending: false,
+  exerciseNotes: {}, ownExercises: [], measures: {}, program: null, extrasPending: false, steps: {}, stepsPending: [], photos: [], chat: [],
 };
 const PREFIX = 'fitness.';
 const keys = Object.keys(initial) as (keyof State)[];
@@ -113,6 +142,7 @@ function load(): State {
     }
   }
   if (state.savedMeals === initial.savedMeals) state.savedMeals = starters();
+  setOwnExercises(state.ownExercises);
   return state;
 }
 
@@ -140,6 +170,7 @@ if (typeof window !== 'undefined') window.addEventListener?.('pagehide', save);
 /** Updates the screen first, then writes the parts that changed, once per burst of changes. */
 export function set(patch: Partial<State>) {
   state = { ...state, ...patch };
+  if (patch.ownExercises) setOwnExercises(patch.ownExercises);
   for (const key of Object.keys(patch) as (keyof State)[]) unsaved.add(key);
   saving ??= setTimeout(save, 40);
   listeners.forEach((fn) => fn());
@@ -151,15 +182,15 @@ export const nameOf = (s: State) => s.profile.name ?? s.account?.name ?? '';
 export const useStore = <T,>(select: (s: State) => T): T =>
   useSyncExternalStore(subscribe, () => select(state), () => select(initial));
 
-/** Leaves the phone as if newly installed, apart from how the app looks. */
+/** Leaves the phone as if newly installed, apart from how the app looks. Progress photos exist nowhere else, so they wait here for their owner. Agreeing to send things to the AI company is up to each person. */
 export function clearAccountData() {
   setLog.clear();
-  set({ ...initial, savedMeals: starters(), look: state.look });
+  set({ ...initial, savedMeals: starters(), look: { ...state.look, ai: false }, photos: state.photos });
 }
 
 /** How many kinds of change are still only on this phone. */
 export const unsent = (s: State) =>
-  s.pending.length + s.foodPending.length + s.setsWaiting + Number(s.routinesPending || s.customFoodsPending || s.mealsPending || s.profilePending);
+  s.pending.length + s.foodPending.length + s.stepsPending.length + s.setsWaiting + Number(s.routinesPending || s.customFoodsPending || s.mealsPending || s.profilePending || s.extrasPending);
 
 /** The server accepts about two years of these. */
 const WEIGH_INS = 700;
@@ -180,6 +211,50 @@ export function deleteWeighIn(day: string) {
 }
 export const saveFoodGoals = (foodGoals: Macros) => set({ foodGoals, profilePending: true });
 export const setLook = (patch: Partial<Look>) => set({ look: { ...state.look, ...patch } });
+
+// Notes, own exercises, measurements and the programme are backed up together.
+type Extras = Pick<State, 'exerciseNotes' | 'ownExercises' | 'measures' | 'program'>;
+export const extrasOf = ({ exerciseNotes, ownExercises, measures, program }: State): Extras => ({ exerciseNotes, ownExercises, measures, program });
+const saveExtras = (patch: Partial<Extras>) => set({ ...patch, extrasPending: true });
+
+export function saveExerciseNote(name: string, text: string) {
+  const { [name]: _, ...others } = state.exerciseNotes;
+  saveExtras({ exerciseNotes: text.trim() ? { ...others, [name]: text.trim() } : others });
+}
+export const addOwnExercise = (e: Exercise) => saveExtras({ ownExercises: [e, ...state.ownExercises.filter((x) => x.name !== e.name)] });
+/** Takes it out of the library and the routines. Workouts that used it keep it. */
+export function deleteOwnExercise(name: string) {
+  const routines = state.routines.map((r) => ({ ...r, items: withoutItem(r.items, name) })).filter((r) => r.items.length);
+  saveExtras({ ownExercises: state.ownExercises.filter((e) => e.name !== name) });
+  if (state.routines.some((r) => r.items.some((i) => i.name === name))) set({ routines, routinesPending: true });
+}
+/** Records measurements for today. */
+export const saveMeasures = (values: Partial<Record<Site, number>>) => {
+  const day = dayKey(Date.now());
+  saveExtras({ measures: { ...state.measures, [day]: { ...state.measures[day], ...values } } });
+};
+export function deleteMeasure(day: string, site: Site) {
+  const { [site]: _, ...left } = state.measures[day] ?? {};
+  const { [day]: __, ...others } = state.measures;
+  saveExtras({ measures: Object.keys(left).length ? { ...others, [day]: left } : others });
+}
+
+/** Keeps the steps this phone counted. True when any day went up. */
+export function saveSteps(counted: StepDays): boolean {
+  const { days, raised } = mergeSteps(state.steps, counted);
+  if (raised.length) set({ steps: days, stepsPending: [...new Set([...state.stepsPending, ...raised])] });
+  return raised.length > 0;
+}
+
+// Programmes
+export const startProgram = (id: string, lighter: boolean) => saveExtras({ program: { id, startedAt: Date.now(), skipped: [], lighter } });
+export const leaveProgram = () => saveExtras({ program: null });
+export const changeProgram = (patch: Partial<Pick<ActiveProgram, 'skipped' | 'lighter'>>) => {
+  if (state.program) saveExtras({ program: { ...state.program, ...patch } });
+};
+export const programOf = (active: ActiveProgram | null): Program | undefined => (active ? programs.find((p) => p.id === active.id) : undefined);
+/** One day of the programme someone is following, with the sets their ratings have added or taken away. */
+export const programDay = (p: Program, place: Place, lighter: boolean): Routine => dayPlan(p, place, lighter, findExercise);
 
 // Water
 export const waterOn = (day: string, w: State['water']) => (w.day === day ? w.count : 0);
@@ -266,6 +341,7 @@ const editExercise = (name: string, edit: (sets: SetEntry[]) => SetEntry[]) => {
   const exercise = a?.exercises.find((e) => e.name === name);
   if (!a || !exercise) return;
   const sets = edit(exercise.sets);
+  if (sets === exercise.sets) return;
   setLog.save(a, name, sets, Date.now());
   set({ active: { ...a, exercises: a.exercises.map((e) => (e === exercise ? { ...e, sets } : e)) }, setsWaiting: setLog.waiting() });
 };
@@ -277,11 +353,17 @@ function rest(name: string) {
   const a = state.active;
   const done = a?.exercises.find((e) => e.name === name);
   if (!a || !done) return;
-  const next = [done, ...a.exercises].find((e) => e.sets.length < e.target.sets);
+  // Inside a superset there's no rest until everything in it has had its set.
+  const partner = restOfRound(a.exercises, name);
+  if (partner) return set({ active: { ...a, restUntil: null, upNext: undefined, turn: partner.name } });
+  const next = upNext(a.exercises, name);
+  const [from, to] = blockOf(a.exercises.map((e) => e.target.link), a.exercises.indexOf(done));
   set({
     active: {
       ...a, restUntil: next ? Date.now() + restFor(done, state.profile.goal) * 1000 : null,
-      upNext: next && `Set ${next.sets.length + 1} of ${next.target.sets}, ${next.name}`,
+      upNext: next ? `Set ${next.sets.length + 1} of ${next.target.sets}, ${next.name}` : undefined,
+      // Back to the start of the next round. Outside a superset the person picks what to open.
+      turn: next && a.exercises.slice(from, to + 1).includes(next) ? next.name : undefined,
     },
   });
 }
@@ -294,7 +376,7 @@ export function logSet(name: string, parts: Part[]) {
 }
 /** Carries the last set on with another weight. */
 export function logDrop(name: string, part: Part) {
-  editExercise(name, (s) => s.map((x, i) => (i === s.length - 1 ? { parts: [...x.parts, part] } : x)));
+  editExercise(name, (s) => s.map((x, i) => (i === s.length - 1 ? { ...x, parts: [...x.parts, part] } : x)));
   rest(name);
 }
 /** Removes the last drop, or the last set if it has no drops. */
@@ -302,12 +384,41 @@ export const undoSet = (name: string) =>
   editExercise(name, (s) => {
     const last = s.at(-1);
     if (!last) return s;
-    return last.parts.length > 1 ? [...s.slice(0, -1), { parts: last.parts.slice(0, -1) }] : s.slice(0, -1);
+    return last.parts.length > 1 ? [...s.slice(0, -1), { ...last, parts: last.parts.slice(0, -1) }] : s.slice(0, -1);
   });
-export const removeExercise = (name: string) => {
-  const a = state.active;
-  if (a) set({ active: { ...a, exercises: a.exercises.filter((e) => e.name !== name) } });
+/** Says how many reps were left in the last set. Saying the same again takes the answer back. */
+export const setRepsLeft = (name: string, rir: number) =>
+  editExercise(name, (s) => s.map((x, i) => (i === s.length - 1 ? { parts: x.parts, ...(x.rir !== rir && { rir }) } : x)));
+
+const editTarget = (e: ExerciseLog, patch: Partial<ExerciseLog['target']>): ExerciseLog => ({ ...e, target: { ...e.target, ...patch } });
+const setExercises = (edit: (list: ExerciseLog[]) => ExerciseLog[]) => {
+  if (state.active) set({ active: { ...state.active, exercises: edit(state.active.exercises) } });
 };
+const placeOf = (list: { name: string }[], name: string) => list.findIndex((e) => e.name === name);
+export const removeExercise = (name: string) =>
+  setExercises((list) => without(list, placeOf(list, name), (e) => e.target.link, (e) => editTarget(e, { link: undefined })));
+/** Counts the warm-up sets that were ticked off. */
+export const setWarm = (name: string, warm: number) => setExercises((list) => list.map((e) => (e.name === name ? { ...e, warm } : e)));
+/** Joins an exercise to the one after it as a superset, or parts them. */
+export const toggleLink = (name: string) =>
+  setExercises((list) => list.map((e) => (e.name === name ? editTarget(e, { link: e.target.link ? undefined : true }) : e)));
+/** Puts another exercise in place of one. Sets that were already done stay, and the new one takes over what's left. */
+export function swapExercise(name: string, other: string) {
+  const before = state.active?.exercises;
+  setExercises((list) => {
+    const at = placeOf(list, name);
+    if (at < 0 || placeOf(list, other) >= 0) return list;
+    const old = list[at];
+    const done = old.sets.length;
+    const plan = { ...old.target, sets: Math.max(old.target.sets - done, 1) };
+    const added = toLog({ name: other, ...targetLike(other, plan, findExercise, state.profile.goal, state.sessions) });
+    const next = list.map((e, i) => (i === at ? added : e));
+    // Before the superset it was in, so that the new one can take its place there.
+    if (done) next.splice(blockOf(list.map((e) => e.target.link), at)[0], 0, editTarget(old, { sets: done, planned: undefined, link: undefined }));
+    return next;
+  });
+  if (state.active && state.active.exercises !== before) set({ active: { ...state.active, turn: other } });
+}
 
 /** Goes up when the calorie method changes. Workouts counted with an older one are counted again, so they stay comparable. */
 const KCAL_VERSION = 3;
@@ -329,12 +440,17 @@ export function finishWorkout(effort: number): string | null {
   return session.id;
 }
 
+/** Anything someone wants to remember about a finished workout. */
+export const noteSession = (id: string, note: string) => set({
+  sessions: state.sessions.map((s) => (s.id === id ? { ...s, note: note.trim() || undefined } : s)), pending: [...new Set([...state.pending, id])],
+});
+
 // Tapping an exercise in the library adds it to the routine being edited or the active workout, or takes it out again.
 export function toggleExercise(to: 'workout' | 'routine', item: RoutineItem) {
   const { active: a, draft: d } = state;
   if (to === 'routine' && d) {
     const has = d.items.some((i) => i.name === item.name);
-    set({ draft: { ...d, items: has ? d.items.filter((i) => i.name !== item.name) : [...d.items, item] } });
+    set({ draft: { ...d, items: has ? withoutItem(d.items, item.name) : [...d.items, item] } });
   } else if (to === 'workout' && a) {
     const existing = a.exercises.find((e) => e.name === item.name);
     if (!existing) set({ active: { ...a, exercises: [...a.exercises, toLog(item)] } });
@@ -358,6 +474,8 @@ export function saveDraft() {
     draft: null, routinesPending: true,
   });
 }
+/** A list of exercises without one of them. */
+export const withoutItem = (items: RoutineItem[], name: string) => without(items, placeOf(items, name), (i) => i.link, (i) => ({ ...i, link: undefined }));
 export const deleteRoutine = (id: string) =>
   set({ routines: state.routines.filter((r) => r.id !== id), draft: null, routinesPending: true });
 

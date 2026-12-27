@@ -1,8 +1,11 @@
 import { auth } from './auth';
 
-/** The logged-in account that owns the data in this request, or null. */
+/**
+ * The logged-in account that owns the data in this request, or null. Reading trusts the login cookie for a few minutes. Anything that
+ * saves asks the database, or a phone that is still logged in could write to an account that was just deleted.
+ */
 export async function ownerFrom(request: Request): Promise<string | null> {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await auth.api.getSession({ headers: request.headers, query: { disableCookieCache: request.method !== 'GET' } });
   return session ? `user:${session.user.id}` : null;
 }
 

@@ -38,6 +38,7 @@ export default function ProfileScreen() {
       <Button title="Personal records" icon="trophy" bg={colors.surface} onPress={() => router.push('/records')} />
       <WeightDial />
       <Button title="Weight progress and target" icon="trending-down" bg={colors.surface} onPress={() => router.push('/weight')} />
+      <Button title="Photos and measurements" icon="body" bg={colors.surface} onPress={() => router.push('/body')} />
       <HeightDial />
       <BmiCard />
       <Button title={`Goal: ${goal.toLowerCase()}`} icon="flag" bg={colors.surface} onPress={() => router.push('/settings')} />

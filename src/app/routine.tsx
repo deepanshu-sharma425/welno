@@ -9,7 +9,7 @@ import { sync } from '@/lib/api';
 import { fonts } from '@/lib/fonts';
 import { duration, useWeight } from '@/lib/format';
 import { remove, success } from '@/lib/haptics';
-import { deleteRoutine, saveDraft, set, useStore } from '@/lib/store';
+import { deleteRoutine, saveDraft, set, useStore, withoutItem } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 export default function RoutineScreen() {
@@ -44,7 +44,7 @@ export default function RoutineScreen() {
           value={draft.title} onChangeText={(title) => set({ draft: { ...draft, title } })} maxLength={40}
           placeholder="Routine name" accessibilityLabel="Routine name" placeholderTextColor={colors.muted} style={styles.input}
         />
-        {draft.items.map((i) => (
+        {draft.items.map((i, at) => (
           <Card key={i.name} style={{ gap: space.sm }}>
             <View style={styles.header}>
               <ExercisePhoto name={i.name} />
@@ -52,7 +52,7 @@ export default function RoutineScreen() {
               <IconButton name="trash-outline" label={`Remove ${i.name}`} bg={colors.bg}
                 onPress={() => {
                   remove();
-                  set({ draft: { ...draft, items: draft.items.filter((x) => x.name !== i.name) } });
+                  set({ draft: { ...draft, items: withoutItem(draft.items, i.name) } });
                 }} />
             </View>
             <Stepper label="Sets" value={String(i.sets)} atMin={i.sets <= 1}
@@ -67,6 +67,10 @@ export default function RoutineScreen() {
                 <Stepper label="Weight" value={i.kg ? weight.show(i.kg) : 'Body'} atMin={i.kg <= 0}
                   onStep={(d) => update(i.name, { kg: weight.step(i.kg, d) })} />
               </>
+            )}
+            {at < draft.items.length - 1 && (
+              <Button title={i.link ? 'Superset with the next one' : 'Make a superset with the next one'} icon="link" bg={i.link ? colors.ink : colors.bg} color={i.link ? colors.onInk : undefined}
+                style={{ minHeight: 48 }} onPress={() => update(i.name, { link: i.link ? undefined : true })} />
             )}
           </Card>
         ))}

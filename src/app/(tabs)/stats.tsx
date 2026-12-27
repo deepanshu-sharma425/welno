@@ -56,7 +56,7 @@ export default function StatsScreen() {
       <OverTime view={views.find((v) => v === show) ?? 'Weight'} onView={(v) => router.setParams({ show: v })} at={new Date(`${todayKey}T23:59`).getTime()} />
       <T variant="heading">Last 7 days</T>
       <Segments options={metrics} value={metric} onChange={setMetric} />
-      {metric === 'Steps' && steps.status !== 'connected' ? <StepsCard /> : (
+      {metric === 'Steps' && !steps.known ? <StepsCard /> : (
         <>
           <Card style={{ gap: space.xl }}>
             <View>
@@ -86,6 +86,7 @@ export default function StatsScreen() {
               </View>
             ))}
           </Card>
+          {metric === 'Steps' && <Button title="See every day" icon="calendar" bg={colors.surface} onPress={() => router.push('/steps')} />}
         </>
       )}
       <Button title="See your progress in 3D" icon="cube" onPress={() => router.push('/progress')} />

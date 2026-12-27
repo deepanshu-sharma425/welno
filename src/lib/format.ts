@@ -21,6 +21,8 @@ export function weightIn(units: Profile['units']) {
     per: (perKg: number) => Number((metric ? perKg : perKg / LB).toPrecision(2)),
     /** One press of a weight stepper, in kg. */
     step: (kg: number, dir: 1 | -1) => (metric ? Math.max(0, kg + dir * 2.5) : Math.max(0, (Math.round((kg * LB) / 5) + dir) * 5) / LB),
+    /** The nearest weight that can be loaded. */
+    round: (kg: number) => (metric ? Math.round(kg / 2.5) * 2.5 : (Math.round((kg * LB) / 5) * 5) / LB),
     distance: (km: number) => (metric ? `${number(km, 2)} km` : `${number(km / MILE, 2)} miles`),
     speed: (kmh: number) => (metric ? `${number(kmh, 1)} km/h` : `${number(kmh / MILE, 1)} mph`),
     /** One press of a speed stepper, half a km/h or mph, in km/h. 0 gives the nearest step. */
@@ -39,13 +41,19 @@ export const describePart = (p: Part, w: Weight) => {
   const kmh = speedOf(p);
   return `${duration(p.seconds)}${kmh ? ` at ${w.speed(kmh)}` : ''}${p.incline ? `, ${number(p.incline, 1)}% incline` : ''}`;
 };
-export const describeSet = (s: SetEntry, weight: Weight) => s.parts.map((p) => describePart(p, weight)).join(', then ');
+export const describeSet = (s: SetEntry, weight: Weight) =>
+  s.parts.map((p) => describePart(p, weight)).join(', then ') + (s.rir === undefined ? '' : `, ${s.rir >= MANY_LEFT ? `${MANY_LEFT}+` : s.rir} left`);
+/** More reps than this left in the tank is just "easy". */
+export const MANY_LEFT = 4;
 /** What to change next time. Null when the target wasn't reached, so the same numbers are worth repeating. */
 export function describeNext(e: ExerciseLog, w: Weight): string | null {
   const step = nextStep(e);
   if (!step) return null;
-  if (step.kind === 'weight') return `Go up to ${w.show(w.step(Math.max(...e.sets.map((s) => s.parts[0].kg)), 1))}`;
-  return step.kind === 'reps' ? `Add ${step.by} rep a set` : `Hold ${step.by} seconds longer`;
+  if (step.kind === 'weight') {
+    const once = w.step(Math.max(...e.sets.map((s) => s.parts[0].kg)), 1);
+    return `Go up to ${w.show(step.by > 2.5 ? w.step(once, 1) : once)}`;
+  }
+  return step.kind === 'reps' ? `Add ${step.by} ${step.by === 1 ? 'rep' : 'reps'} a set` : `Hold ${step.by} seconds longer`;
 }
 export const shortDate = (at: number) => new Date(at).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
 export const hours = (h: number) => (h < 1 ? 'under 1 h' : `${Math.round(h)} h`);

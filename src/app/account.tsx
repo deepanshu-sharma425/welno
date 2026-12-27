@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Field } from '@/components/Field';
-import { Button, IconButton, PrivacyLink, Screen, Segments, T } from '@/components/ui';
-import { logIn, logInWithGoogle, signUp } from '@/lib/account';
-import { fail } from '@/lib/haptics';
+import { Button, IconButton, PrivacyLink, Screen, Segments, T, Touch } from '@/components/ui';
+import { forgotPassword, logIn, logInWithGoogle, signUp } from '@/lib/account';
+import { fail, success } from '@/lib/haptics';
 import { get } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
@@ -28,6 +28,7 @@ export default function AccountScreen() {
     if (!params.failed && !params.error) return '';
     return googleProblems[params.error ?? ''] ?? 'Google login didn’t finish. It can stop if the page is reloaded. Tap Continue with Google to try again.';
   });
+  const [sent, setSent] = useState('');
   const [again] = useState(() => get().account !== null);
   const joining = mode === 'Sign up';
   const close = () => (router.canGoBack() ? router.back() : router.replace(get().account ? '/profile' : '/welcome'));
@@ -47,6 +48,7 @@ export default function AccountScreen() {
   const run = async (task: () => Promise<string | null>, stay = false) => {
     setBusy(true);
     setError('');
+    setSent('');
     const problem = await task();
     if (problem) refuse(problem);
     // After a first login the router moves on by itself. Logging in again returns to where it started.
@@ -61,6 +63,18 @@ export default function AccountScreen() {
     if (joining && password.length < 8) return refuse('Use at least 8 characters for the password.');
     if (!password) return refuse('Enter your password.');
     void run(() => (joining ? signUp(name.trim(), address, password) : logIn(address, password)));
+  };
+
+  const forgot = async () => {
+    const address = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(address)) return refuse('Enter your email above first, then tap this again.');
+    setBusy(true);
+    setError('');
+    const problem = await forgotPassword(address);
+    setBusy(false);
+    if (problem) return refuse(problem);
+    success();
+    setSent(`If ${address} has an account, an email with a link is on its way. It can take a few minutes. Look in your spam folder too.`);
   };
 
   return (
@@ -84,9 +98,15 @@ export default function AccountScreen() {
             <IconButton name={visible ? 'eye-off-outline' : 'eye-outline'} label={visible ? 'Hide password' : 'Show password'}
               onPress={() => setVisible((v) => !v)} />
           </View>
+          {!joining && (
+            <Touch accessibilityLabel="Forgot your password?" disabled={busy} style={styles.forgot} onPress={() => void forgot()}>
+              <T variant="small" color={colors.muted} style={{ textDecorationLine: 'underline' }}>Forgot your password?</T>
+            </Touch>
+          )}
         </View>
       </View>
       {error !== '' && <T accessibilityRole="alert" accessibilityLiveRegion="polite" color={colors.onFill} style={styles.error}>{error}</T>}
+      {sent !== '' && <T accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.sent}>{sent}</T>}
       <Button title={busy ? 'One moment' : joining ? 'Create account' : 'Continue'} disabled={busy} onPress={submit} />
       <Button title="Continue with Google" icon="logo-google" bg={colors.surface} disabled={busy}
         onPress={() => void run(logInWithGoogle, Platform.OS === 'web')} />
@@ -97,5 +117,7 @@ export default function AccountScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   eye: { position: 'absolute', right: 4, top: 29 },
+  forgot: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  sent: { padding: space.lg, borderRadius: radius.md, backgroundColor: colors.surface },
   error: { padding: space.lg, borderRadius: radius.md, backgroundColor: colors.light },
 }));

@@ -15,15 +15,28 @@ export type Part = {
   km?: number; incline?: number;
 };
 /** A set. More than one part means a drop set: the same set carried on with less weight. */
-export type SetEntry = { parts: Part[] };
+export type SetEntry = { parts: Part[]; /** Reps that were left in the tank, when the person said. 4 means four or more. */ rir?: number };
+/** What a plan asks for. */
+export type Target = Part & {
+  sets: number;
+  /** What the routine asked for, when ratings have since changed the number of sets. */
+  planned?: number;
+  /** A superset: go straight on to the exercise after this one, and rest at the end of the round. */
+  link?: boolean;
+  /** The reps come down over the weeks so that the weight can go up. */
+  wave?: boolean;
+  /** Part of a lighter week, which says nothing about what someone can lift. */
+  easy?: boolean;
+};
 export type ExerciseLog = {
   name: string;
   kind: Kind;
   primary: Muscle[];
   secondary: Muscle[];
-  /** `planned` is what the routine asked for, when ratings have since changed the number of sets. */
-  target: Part & { sets: number; planned?: number };
+  target: Target;
   sets: SetEntry[];
+  /** Warm-up sets ticked off. They count towards nothing else. */
+  warm?: number;
 };
 
 export const pumps = ['Low', 'Good', 'Great'] as const;
@@ -50,6 +63,8 @@ export type Session = {
   kcalV?: number;
   exercises: ExerciseLog[];
   feedback?: Feedback;
+  /** Anything the person wrote about it. */
+  note?: string;
 };
 
 export const muscleNames: Record<Muscle, string> = {
@@ -72,9 +87,42 @@ export function restFor(e: Exertion, goal: Goal): number {
   return goal === 'Lose fat' || e.secondary.length === 1 ? 90 : 120;
 }
 
-/** Seconds one planned set takes: the work, then the rest that suits it and half a minute to set up. Timed work only needs 20 seconds between. */
-export const setSeconds = (p: Part, e: Exertion | undefined, goal: Goal) =>
-  (p.seconds || p.reps * 3.5) + (p.seconds || !e ? 20 : restFor(e, goal) + 30);
+/**
+ * Seconds one planned set takes: the work, then the rest that suits it and half a minute to set up. Timed work only needs 20
+ * seconds between, and in a superset there is just the walk to the next exercise.
+ */
+export const setSeconds = (p: Part & Pick<Target, 'link'>, e: Exertion | undefined, goal: Goal) =>
+  (p.seconds || p.reps * 3.5) + (p.seconds || p.link || !e ? 20 : restFor(e, goal) + 30);
+
+/** The first and last place of the superset that an exercise is in. On its own, both are its own place. */
+export function blockOf(linked: (boolean | undefined)[], at: number): [from: number, to: number] {
+  let [from, to] = [at, at];
+  while (from > 0 && linked[from - 1]) from--;
+  while (to < linked.length - 1 && linked[to]) to++;
+  return [from, to];
+}
+/** Takes one out of a list. A superset that ended with it now ends with the one before, instead of joining whatever comes next. */
+export const without = <T,>(list: T[], at: number, linked: (x: T) => boolean | undefined, unlink: (x: T) => T): T[] =>
+  list.flatMap((x, i) => (i === at ? [] : i === at - 1 && linked(x) && !linked(list[at]) ? [unlink(x)] : [x]));
+const membersOf = (exercises: ExerciseLog[], name: string) => {
+  const at = exercises.findIndex((e) => e.name === name);
+  const [from, to] = blockOf(exercises.map((e) => e.target.link), at);
+  // From the one after it round to the one before it.
+  return [...exercises.slice(at + 1, to + 1), ...exercises.slice(from, at)];
+};
+/** In a superset, the exercise that still has to be done before this round is over. */
+export function restOfRound(exercises: ExerciseLog[], name: string): ExerciseLog | null {
+  const done = exercises.find((e) => e.name === name)?.sets.length ?? 0;
+  return membersOf(exercises, name).find((e) => e.sets.length < Math.min(done, e.target.sets)) ?? null;
+}
+/** What to do after a rest: the next round of a superset, more of the same exercise, or the next one that isn't finished. */
+export function upNext(exercises: ExerciseLog[], name: string): ExerciseLog | null {
+  const open = (e: ExerciseLog) => e.sets.length < e.target.sets;
+  const at = exercises.findIndex((e) => e.name === name);
+  const [from, to] = blockOf(exercises.map((e) => e.target.link), at);
+  const block = exercises.slice(from, to + 1).filter(open).sort((a, b) => a.sets.length - b.sets.length);
+  return block[0] ?? exercises.find(open) ?? null;
+}
 
 /** The kind that most exercises share decides the category. */
 export function categoryOf(kinds: Kind[]): Category {

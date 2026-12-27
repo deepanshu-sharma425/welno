@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Rings } from '@/components/Rings';
+import { NextInProgram, useProgram } from '@/components/ProgramCard';
 import { RoutineRow, SessionRow } from '@/components/rows';
 import { Dashboard } from '@/components/Dashboard';
 import { StreakBadge, StreakCard } from '@/components/StreakCard';
 import { FoodSummary } from '@/components/FoodSummary';
-import { StepsCard } from '@/components/StepsCard';
+import { StepsCard, StepsWeek } from '@/components/StepsCard';
 import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
 import { builtIn, findExercise, goals } from '@/data/routines';
 import { workoutGoal } from '@/lib/calories';
@@ -33,6 +34,7 @@ export default function HomeScreen() {
   const steps = useSteps();
   const now = useNow(60_000);
   const todayKey = dayKey(now);
+  const program = useProgram();
   const water = waterOn(todayKey, useStore((s) => s.water));
   const [picked, setPicked] = useState<string | null>(null);
 
@@ -94,13 +96,13 @@ export default function HomeScreen() {
         <View style={styles.legend}>
           <Legend color={panelData.kcal} value={number(kcal)} label="kcal" />
           <Legend color={panelData.minutes} value={number(Math.round(minutes))} label="minutes" />
-          <Legend color={panelData.steps} value={steps.status === 'connected' ? number(walked) : '–'} label="steps" />
+          <Legend color={panelData.steps} value={steps.status === 'connected' || walked ? number(walked) : '–'} label="steps" />
         </View>
       </Card>
 
       {isToday && <Dashboard now={now} />}
       <StreakCard />
-      {steps.status !== 'connected' && <StepsCard />}
+      {steps.known ? <StepsWeek days={days} selected={selected} onSelect={setPicked} /> : <StepsCard />}
 
       <Touch accessibilityRole="button" accessibilityLabel="Open food log" onPress={() => router.navigate({ pathname: '/food', params: { day: selected } })}>
         <FoodSummary day={selected} />
@@ -140,8 +142,8 @@ export default function HomeScreen() {
             <Button title={`Resume ${active.title}`} icon="play" onPress={() => router.push('/session')} />
           ) : (
             <>
-              <RoutineRow routine={next.pick} />
-              {sessions.length > 0 && (
+              {program?.next ? <NextInProgram now={now} /> : <RoutineRow routine={next.pick} />}
+              {!program?.next && sessions.length > 0 && (
                 <T variant="small" color={colors.muted}>
                   {next.ready ? 'Picked because these muscles have recovered.' : 'Your least tired option. A rest day would be fine too.'}
                 </T>
@@ -149,6 +151,7 @@ export default function HomeScreen() {
               <Button title="Build one for me" icon="flash" bg={colors.surface} onPress={() => router.push('/generate')} />
             </>
           )}
+          <Button title="Ask the coach" icon="chatbubble-ellipses" bg={colors.surface} onPress={() => router.push('/coach')} />
         </View>
       )}
     </Screen>

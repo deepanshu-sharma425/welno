@@ -90,8 +90,11 @@ export function timesDone(name: string, sessions: Session[]): Done[] {
   return index.get(name) ?? [];
 }
 
-/** The most recent time an exercise was actually done. Sessions are kept newest first. */
-export const lastTime = (name: string, sessions: Session[]): Done | null => timesDone(name, sessions)[0] ?? null;
+/** The most recent time an exercise was actually done, passing over lighter weeks. Sessions are kept newest first. */
+export function lastTime(name: string, sessions: Session[]): Done | null {
+  const done = timesDone(name, sessions);
+  return done.find((d) => !d.log.target.easy) ?? done[0] ?? null;
+}
 
 export type Bests = { kg: number; max: number; reps: number; seconds: number };
 export type RecordKind = 'Heaviest set' | 'Best estimated max' | 'Most reps' | 'Longest hold';

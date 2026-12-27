@@ -1,6 +1,7 @@
 import { expo } from '@better-auth/expo';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { runTask } from 'expo-server';
+import { canMail, sendResetLink } from './mail.ts';
 import { neonDialect } from './neon-dialect.ts';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -16,7 +17,11 @@ export const authOptions = {
   // Without a public address, use whichever one the request came in on. Fine locally; set it when deployed.
   baseURL: process.env.BETTER_AUTH_URL || undefined,
   trustedOrigins: ['fitnessapp://', ...(development ? ['exp://', 'exp://**'] : [])],
-  emailAndPassword: { enabled: true, minPasswordLength: 8 },
+  emailAndPassword: {
+    enabled: true, minPasswordLength: 8, revokeSessionsOnPasswordReset: true,
+    // Links to our own page. The address comes from the server's settings, never from what the browser sent.
+    ...(canMail && { sendResetPassword: ({ user, url, token }: { user: { email: string }; url: string; token: string }) => sendResetLink(user.email, new URL(`/reset?token=${token}`, url).href) }),
+  },
   socialProviders: googleId && googleSecret
     ? { google: { clientId: googleId, clientSecret: googleSecret, prompt: 'select_account' } }
     : {},
@@ -35,7 +40,11 @@ export const authOptions = {
   // Slows down guessing passwords and mass sign-ups. There is nothing to guess in the others, so they don't wait for the count.
   rateLimit: {
     enabled: true, storage: 'database',
-    customRules: { '/sign-in/social': false, '/callback/*': false, '/get-session': false },
+    customRules: {
+      '/sign-in/social': false, '/callback/*': false, '/get-session': false,
+      // Each one sends an email.
+      '/request-password-reset': { window: 900, max: 3 },
+    },
   },
   advanced: {
     ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },

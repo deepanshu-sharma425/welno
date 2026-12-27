@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import type { Program } from '@/data/programs';
 import { categoryFor, categoryIcon, minutesFor, type Routine } from '@/data/routines';
 import { tap } from '@/lib/haptics';
 import type { Category, Session } from '@/lib/training';
@@ -40,6 +41,11 @@ export const RoutineRow = ({ routine }: { routine: Routine }) => (
     detail={`${minutesFor(routine)} min, ${routine.items.length} exercise${routine.items.length === 1 ? '' : 's'}`}
     onPress={() => router.push(`/workout/${routine.id}`)}
   />
+);
+
+export const ProgramRow = ({ program: p }: { program: Program }) => (
+  <LinkRow category="Strength" title={p.title} detail={`${p.weeks} weeks, ${p.days.length} days a week, ${p.level.toLowerCase()}`}
+    onPress={() => router.push({ pathname: '/program/[id]', params: { id: p.id } })} />
 );
 
 export const SessionRow = ({ session }: { session: Session }) => (

@@ -53,6 +53,11 @@
 
 - Log sets, drop sets, holds, and walks and runs with their speed and slope, from 897 exercises, nearly all with written steps and a clear 3D picture of the start and end positions, with the muscles it works in red.
 - The rest timer starts itself, picks a rest that suits the exercise, and can alert you while the phone is locked.
+- Swap an exercise when a machine is taken, link two into a superset, and add your own exercises.
+- Lighter warm-up sets are worked out before the first heavy one. After a set you can say how many reps you had left, which changes the next weight.
+- Keep a note with an exercise, such as the seat height, or with a whole workout.
+- Follow one of 6 programmes of 6 to 8 weeks, with a lighter week now and then if you like.
+- Get reminded on the days you want to train.
 - Each exercise shows what you did last time and when to go up in weight. A new record gets a cheer.
 - Start from 8 ready-made plans, make your own routines, or let the app build a workout from your time, your equipment and the muscles that have recovered.
 - Rate how a muscle felt, and the next workout’s number of sets goes up or down to match.
@@ -61,15 +66,20 @@
 
 - Every workout gets a score for *your* goal (build muscle, lose fat or get stronger), with the changes that would help most.
 - A coach writes a short note about the workout, using the actual numbers.
+- Ask the coach anything about your own training and food. It sees what you have logged.
+- Share a finished workout as a picture.
 
 **Recover**
 
 - A detailed 3D body shows how tired each of 15 muscles is now, and in 12, 24 and 48 hours. Tap a muscle and it turns and zooms in.
+- With a watch that saves to Health Connect, sleep, resting heart rate and heart rate variability show how ready you are today, compared with your own normal.
 
 **Eat**
 
 - Search 5,943 foods from the USDA and 56 everyday Indian foods, or add your own.
 - Type a meal the way you’d say it, such as `100 g soya chunks + 200 g dahi`.
+- Or say it out loud, or take a photo of the plate. Either becomes text that you check before it’s logged.
+- Scan the barcode on a pack, or type its number.
 - Save meals and log them again with one tap.
 - The day’s calories are green while there’s room, amber in the last tenth, and red once you go over, with how far over you are and which meal was the biggest. You see it before you add a food, too.
 
@@ -79,12 +89,15 @@
 - Graphs over one month to a year: body weight against your target, how much stronger you’re getting over all your lifts, and the weight lifted, calories and training time of each week.
 - Your streak of weeks sits in the top corner of Home.
 - Three 3D models change as you train: a body that lights up where you worked, a barbell loaded with the plates you lifted, and a trophy that fills.
+- Body measurements over time, and progress photos side by side. The photos never leave the phone.
 - Weight history with a target, records for every exercise and comparisons with last week.
 
 **Make it yours**
 
 - Vibrations for taps, dials, finished sets and records, with an off switch in Settings.
 - Light and dark, six colours, metric or imperial.
+- An Android home screen widget with your week, the next workout and the calories left.
+- Export workouts, food and measurements as files for Excel or Google Sheets.
 - Works without a connection: what you log is saved on the phone first and backed up later.
 - Lighter on Android phones with 4 GB of memory or less: 3D is drawn smaller and less often, and pictures leave memory while the app is in the background. On a virtual phone with 2 GB and Android 9, it used about 100 MB on Home and 170 MB after opening nine screens.
 
@@ -156,7 +169,7 @@ There’s also an iPhone file, `Welno.ipa`, for iOS 16.4 or newer. Apple only ac
 
 With a free Apple ID the app stops opening after 7 days and has to be installed again. With a paid developer account it lasts up to a year.
 
-The same account works everywhere. Steps, vibrations and rest alerts are only in the installed app.
+The same account works everywhere. Vibrations, rest alerts, reminders and progress photos are only in the installed app. Steps, sleep, heart rate and the widget are only on Android.
 
 ## How the numbers are worked out
 
@@ -173,6 +186,8 @@ These are estimates, not medical advice. All of this maths runs on the phone.
 | When to add weight | Every planned set reached its reps last time | Double progression |
 | Number of sets next time | Your ratings for pump, work and soreness | A muscle that is still sore never gets more |
 | Muscle recovery | Hard sets, then up to 24 to 72 hours depending on the muscle. A walk needs none, and half an hour of running about a day | Typical recovery times |
+| Readiness today | Last night’s sleep, and resting heart rate and heart rate variability compared with your own last four weeks | Simple rules, not a medical measure |
+| Warm-up sets | Steps from the empty bar up to about 85% of the first heavy set, with fewer reps each time | Common strength training practice |
 | Best lift | Weight and reps of the best set, up to 12 reps | Epley formula |
 | Strength over time | Average change in the best lift, over every lift done on more than one day | The best of four weeks, so one light day changes nothing |
 
@@ -184,6 +199,10 @@ These are estimates, not medical advice. All of this maths runs on the phone.
 
 **The coach’s note** is written by a language model on the server. It gets the workout, the score, the previous session and the next steps the app worked out, so the note agrees with the rest of the screen. It gets no name or email.
 
+**The coach’s answers** come from the same kind of model. With a question it gets a short summary: recent workouts, food, weight, age, sex, goal and which muscles are recovering. It gets no name, email, photos, sleep or heart data. It is told to send anyone with pain to a doctor, and never to help someone under 18 or below a healthy weight to lose weight.
+
+**Meal photos** go to a model that can see. It names the foods and guesses the amounts; the calories still come from the app’s own food list. Treat the amounts as a first guess: nobody can weigh food in a picture.
+
 ## How it’s built
 
 ```mermaid
@@ -192,8 +211,10 @@ flowchart LR
     A["Welno app"] <--> B[("Saved on the device")]
   end
   A <-->|"login, backup, coach"| C["API routes on Expo Hosting"]
+  A -->|"barcode"| G["Open Food Facts"]
   C <--> D[("Neon Postgres")]
-  C <--> E["Groq writes the coach’s note"]
+  C <--> E["Groq: coach, meal photos, voice"]
+  C --> H["Brevo: password emails"]
   C <--> F["Google login"]
 ```
 
@@ -206,10 +227,13 @@ One codebase makes the Android app, the website and the server.
 | Server | Expo Router API routes on Expo Hosting |
 | Database | Neon Postgres, over HTTP |
 | Accounts | Better Auth: email and password, or Google |
-| Coach’s note | `gpt-oss-120b` on Groq, with `gpt-oss-20b` as the spare |
+| Coach | `gpt-oss-120b` and `gpt-oss-20b` on Groq, each the other’s spare |
+| Meal photos and voice | `qwen3.8-27b` and `whisper-large-v3-turbo` on Groq |
+| Barcodes | `expo-camera`, and Open Food Facts for the numbers |
+| Widget | `expo-widgets`, on Android only |
 | Workout score | Our own small neural networks, running on the phone |
 | 3D models | Our own shapes and lighting on `expo-gl`, about 5,500 to 40,000 triangles each |
-| Steps | Android Health Connect |
+| Steps, sleep and heart rate | Android Health Connect |
 | Storage on the phone | SQLite, and secure storage for the login |
 
 **Nothing gets lost in the gym.** Each set goes into a table on the phone the moment it’s logged. It’s sent when there’s a connection, and sending it twice changes nothing. If the app closes halfway through a workout, or you switch phones that day, the workout is picked up from its logged sets.
@@ -238,6 +262,9 @@ BETTER_AUTH_URL=
 # Only for Google login. See below
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# Only for forgotten passwords. See below
+BREVO_API_KEY=
+MAIL_FROM=
 ```
 
 These are secrets. Never commit this file, and never start a name with `EXPO_PUBLIC_`, because that would put it inside the app.
@@ -249,7 +276,7 @@ npm run db:migrate
 npx expo start
 ```
 
-Press `w` for the browser, or scan the code with Expo Go. Steps and Google login don’t work in Expo Go: use the browser for Google login, and an installed build for both.
+Press `w` for the browser, or scan the code with Expo Go. Google login, Health Connect and the widget don’t work in Expo Go: use the browser for Google login, and an installed build for all of them.
 
 | Command | What it does |
 | --- | --- |
@@ -271,13 +298,21 @@ Press `w` for the browser, or scan the code with Expo Go. Steps and Google login
 4. Under **Branding**, fill in the app name, support email, home page (`https://YOUR-ADDRESS/about`) and privacy policy (`https://YOUR-ADDRESS/privacy`). Google needs these before it lets you publish. Its brand check is optional: it only adds the app’s name to the login page.
 5. Under **Audience**, choose **Publish app**. Until then, only the test users you list there are meant to log in with Google.
 
+### Emails for forgotten passwords
+
+Without these two values the app tells people that resets aren’t available yet. [Brevo](https://www.brevo.com) sends 300 emails a day for free.
+
+1. Make a Brevo account. Under **Senders, domains & dedicated IPs**, add the address the emails should come from and confirm it.
+2. Under **SMTP & API**, create an **API key**.
+3. Put the key in `BREVO_API_KEY` and the address in `MAIL_FROM`, here and in the hosting settings below. Then deploy again.
+
 ## Release it
 
 You need an [Expo](https://expo.dev) account: `npx eas-cli@latest login`. To release under your own account, first remove `owner` and `extra.eas.projectId` from [`app.json`](app.json) and run `npx eas-cli@latest init`.
 
 ### Website and server
 
-Add the six values from `.env.local` to the project’s **production** environment on expo.dev, with `BETTER_AUTH_URL` set to your public address. Then:
+Add the values from `.env.local` to the project’s **production** environment on expo.dev, with `BETTER_AUTH_URL` set to your public address. Then:
 
 ```bash
 npm run deploy
@@ -309,18 +344,21 @@ This makes an unsigned `.ipa`, without an Apple developer account. The steps are
 src/
   app/          Screens. Each file is one page or route
     (tabs)/     Home, Workouts, Recovery, Food, Stats, Profile
-    api/        The server: login, workouts, sets, food, profile, coach
+    api/        The server: login, workouts, sets, food, profile, coach, meal photos and voice
   components/   Buttons, cards, charts, rings, dials and the 3D view
   lib/          Training, calorie, food and sync logic, mostly plain functions
   ml/           The workout score and its trained networks
   models/       Shapes of the 3D body, barbell, dumbbell and trophy, and their lighting
-  data/         Exercises, how-to steps, foods, ready-made plans and the 3D body
-  server/       Database and login setup. Never sent to the phone
+  data/         Exercises, how-to steps, foods, ready-made plans, programmes and the 3D body
+  server/       Database, login, daily limits, Groq and email. Never sent to the phone
+  widgets/      The Android home screen widget
+plugins/        Adds the widget to the Android build, and keeps Gradle from looking online for code it already has
 db/             Database tables
 ml/             Training script for the score networks
 scripts/        Database setup, and tools that built the data, pictures and 3D body
 tests/          Tests
 assets/         Icons and exercise pictures
+public/         Google’s proof of who owns the site. Deleting it undoes the check
 ```
 
 ## Server and database
@@ -334,7 +372,13 @@ Every route except login needs a logged-in account, and only returns that accoun
 | `GET` `POST` `/api/sets` | Single sets, and an unfinished workout to pick up |
 | `GET` `POST` `/api/food` | Food by day, own foods and saved meals |
 | `GET` `POST` `/api/profile` | Body details, goals and weigh-ins |
-| `POST` `/api/coach` | Writes the note. At most 30 a day per person and 1,000 a day in total. Groq’s free plan stops earlier, at 100 a day for each of the two models (December 2026) |
+| `GET` `POST` `/api/extras` | Exercise notes, own exercises, measurements and the programme being followed |
+| `POST` `/api/coach` | Writes the note after a workout. 20 a day per person |
+| `POST` `/api/chat` | Answers a question. 15 a day per person |
+| `POST` `/api/meal` | Turns a photo (10 a day) or a recording (15 a day) of a meal into text. Keeps neither |
+| `POST` `/api/account` | Deletes the account and everything in it |
+
+Groq’s free plan allows 100 requests a day for each model (December 2026). [`limits.ts`](src/server/limits.ts) stops everyone together just below that, so the coach, photos and voice cost nothing. With more than a handful of people using them every day, they’ll run out for the day, and the app says so.
 
 The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for users, sessions and login attempts.
 
@@ -344,20 +388,26 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-137 tests cover the calorie, food, recovery, progression, record and graph maths, the workout generator, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+167 tests cover the calorie, food, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, the widget, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 
-**Saved on the server:** name, email, body details, workouts, food and weigh-ins, so that they’re on every device. Passwords are stored hashed. Each login also keeps its IP address and type of browser.
+**Saved on the server:** name, email, body details, workouts, food, weigh-ins, measurements and notes, so that they’re on every device. Passwords are stored hashed. Each login also keeps its IP address and type of browser.
 
-**Never leaves the phone:** steps, water and how the app looks.
+**Never leaves the phone:** steps, sleep, heart data, progress photos, water and how the app looks.
+
+**Only after the person agrees:** meal photos, recordings and questions to the coach go to Groq.
+
+**Deleting it all:** Settings has **Delete account**, and `/delete-account` explains it to anyone, as Google Play asks. It removes everything at once.
 
 **The Android app may ask for:**
 
 | Permission | Why |
 | --- | --- |
-| Steps from Health Connect | To show steps on Home and in Stats. Read only |
-| Notifications | To say when a rest is over |
+| Steps, sleep, resting heart rate and heart rate variability from Health Connect | To show steps on Home and in Stats, and how ready you are in Recovery. Read only |
+| Camera | To scan barcodes, and to photograph a meal or your progress |
+| Microphone | To write down a meal you say out loud |
+| Notifications | To say when a rest is over, and to remind you to train |
 | Alarms and reminders | So that alert arrives on time |
 
 Every one is optional, and the rest of the app works without them. There are no ads and no trackers.
@@ -366,14 +416,15 @@ The app’s own privacy policy is at `/privacy`, in [`privacy.tsx`](src/app/priv
 
 ## Not built yet
 
-- Resetting a forgotten password
-- Deleting an account from inside the app, which both app stores require
-- Steps on iPhone
+- Logging in with Apple, which the App Store asks for next to Google login. It needs a paid Apple developer account
+- Steps, sleep, heart rate and the widget on iPhone
+- A watch app
 
 ## Sources and thanks
 
 - Exercises and written steps: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain. The pictures are our own, rendered in 3D by [`scripts/pictures`](scripts/pictures).
 - Foods: [USDA FoodData Central](https://fdc.nal.usda.gov), SR Legacy, public domain. Indian foods were written by hand and checked against published ranges.
+- Scanned products: [Open Food Facts](https://world.openfoodfacts.org), under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 - Energy costs: [2024 Adult Compendium of Physical Activities](https://pacompendium.com), [Scott et al. 2014](https://wnus.usz.edu.pl/cejssm/file/article/download/175.pdf) for single sets, [Lytle et al. 2019](https://pubmed.ncbi.nlm.nih.gov/30768553/) for whole sessions, and the ACSM and Pandolf walking equations as listed by [Looney et al. 2018](https://academic.oup.com/milmed/article/183/9-10/e357/5025891).
 - Font: Apple’s own San Francisco on iPhones and Macs, and [Inter](https://rsms.me/inter/) everywhere else, under the SIL Open Font License.
 - 3D body, in the app and in the pictures: shaped from the [MakeHuman](https://static.makehumancommunity.org) base figure, CC0, by [`scripts/build-body.py`](scripts/build-body.py). The muscles on it are our own.

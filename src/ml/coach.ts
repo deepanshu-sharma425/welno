@@ -65,26 +65,28 @@ function leastRecovered(s: Session, earlier: Session[]) {
 /** Turns a session into model inputs. A null means there was nothing to measure. */
 function measure(s: Session, history: Session[], recovered: number | null): Record<Factor, number | null> {
   const previous = previousOf(s, history);
+  // A lighter week is meant to be light, so it is judged only on whether it got done.
+  const light = s.exercises.some((e) => e.target.easy);
   const planned = s.exercises.reduce((n, e) => n + e.target.sets, 0);
   const done = s.exercises.reduce((n, e) => n + setsDone(e), 0);
 
   const ratios = s.exercises.flatMap((e) => {
     const before = previous?.exercises.find((p) => p.name === e.name && p.kind === 'reps');
     const [now, then] = [workPerSet(e), before ? workPerSet(before) : null];
-    return e.kind === 'reps' && now && then ? [now / then] : [];
+    return e.kind === 'reps' && now && then && !e.target.easy && !before?.target.easy ? [now / then] : [];
   });
   const weighted = s.exercises.flatMap((e) => e.sets.map((x) => x.parts[0])).filter((p) => p.kg > 0);
 
   return {
     completion: planned ? done / planned : 0,
     reps: mean(s.exercises.flatMap((e) => (e.kind === 'reps' ? reached(e) : []))),
-    effort: s.effort / 10,
-    pace: s.plannedMinutes ? s.seconds / 60 / s.plannedMinutes : null,
+    effort: light ? null : s.effort / 10,
+    pace: s.plannedMinutes && !light ? s.seconds / 60 / s.plannedMinutes : null,
     progress: mean(ratios),
     // These describe lifting, so they mean nothing for cardio or stretching.
-    repRange: s.category === 'Strength' ? mean(weighted.map((p) => p.reps)) : null,
-    volume: s.category === 'Strength' ? s.exercises.reduce((n, e) => n + e.sets.length, 0) : null,
-    minutes: s.category === 'Mobility' ? null : s.seconds / 60,
+    repRange: s.category === 'Strength' && !light ? mean(weighted.map((p) => p.reps)) : null,
+    volume: s.category === 'Strength' && !light ? s.exercises.reduce((n, e) => n + e.sets.length, 0) : null,
+    minutes: s.category === 'Mobility' || light ? null : s.seconds / 60,
     recovery: recovered,
   };
 }

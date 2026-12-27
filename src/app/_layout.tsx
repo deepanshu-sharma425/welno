@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } fr
 import { AppState, Platform, useColorScheme, View } from 'react-native';
 import { Image } from 'expo-image';
 import About from './about';
+import DeleteAccount from './delete-account';
 import Privacy from './privacy';
 import { Opening } from '@/components/Opening';
 import { backFromGoogle, checkSession, useOpening, wait } from '@/lib/account';
@@ -13,16 +14,21 @@ import { sync, syncNow } from '@/lib/api';
 import { light } from '@/lib/device';
 import { toLoad } from '@/lib/fonts';
 import { restOver } from '@/lib/haptics';
-import { setRestAlert, setTimerOnScreen } from '@/lib/rest-alert';
+import { alertAccess, setRestAlert, setTimerOnScreen } from '@/lib/rest-alert';
+import { progressOf } from '@/lib/programs';
+import { setReminders } from '@/lib/reminders';
 import { refreshSteps } from '@/lib/steps';
-import { get, setRest, useStore } from '@/lib/store';
+import { refreshVitals } from '@/lib/vitals';
+import { updateWidget } from '@/lib/widget';
+import { get, programOf, setRest, useStore } from '@/lib/store';
+import { dayKey } from '@/lib/training';
 import { getTheme, ThemeContext } from '@/theme';
 
 // Keeps the tabs underneath when a workout is opened from a link.
 export const unstable_settings = { anchor: '(tabs)' };
 
 /** Pages with nothing personal on them. The server can write these out in full, for visitors and checks that don't run JavaScript. */
-const readable: Record<string, () => ReactNode> = { '/about': About, '/privacy': Privacy };
+const readable: Record<string, () => ReactNode> = { '/about': About, '/privacy': Privacy, '/delete-account': DeleteAccount };
 
 const never = () => () => {};
 
@@ -45,6 +51,31 @@ function useRestTimer() {
   }, [until]);
 }
 
+/** Keeps the reminders for the weeks ahead right: after a workout, a change of plan, a new day, or once the phone allows them on time. */
+function useReminders() {
+  const remind = useStore((s) => s.look.remind);
+  const loggedIn = useStore((s) => s.account !== null);
+  const program = useStore((s) => s.program);
+  const last = useStore((s) => s.sessions[0]?.startedAt ?? 0);
+  const [today, setToday] = useState(() => dayKey(Date.now()));
+  const [access, setAccess] = useState('');
+  useEffect(() => {
+    const check = () => void alertAccess().then(setAccess, () => {});
+    check();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      setToday(dayKey(Date.now()));
+      check();
+    });
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    const plan = programOf(program);
+    const next = plan && program ? progressOf(plan, program, get().sessions).next : null;
+    setReminders(remind.on && loggedIn ? remind : null, dayKey(last) === today, plan && next ? plan.days[next.day].title : null);
+  }, [remind, loggedIn, program, last, today, access]);
+}
+
 export default function RootLayout() {
   // On the web, wait for the browser: prerendered pages can't know what is saved on this device.
   const hydrated = useSyncExternalStore(never, () => true, () => false);
@@ -56,12 +87,17 @@ export default function RootLayout() {
   const opening = useOpening();
   const path = usePathname();
   useRestTimer();
+  useReminders();
   const ready = useStore((s) => s.profile.ready);
   // With nobody logged in here, ask the server first: a Google login may have just come back.
   const [checked, setChecked] = useState(() => get().account !== null);
 
+  useEffect(() => updateWidget(), [account]);
+  // Steps are saved with whoever is logged in.
+  const id = account?.id;
+  useEffect(() => void refreshSteps(), [id]);
   useEffect(() => {
-    void refreshSteps();
+    void refreshVitals();
     const session = checkSession(backFromGoogle);
     void session.then(sync);
     // Don't keep a new visitor waiting on a slow connection. Someone back from Google is logging in, so never send them to the start.
@@ -71,8 +107,11 @@ export default function RootLayout() {
     });
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'background' && light) void Image.clearMemoryCache();
+      // The widget is out of sight until now.
+      if (next === 'background') updateWidget();
       if (next !== 'active') return;
       void refreshSteps();
+      void refreshVitals();
       void sync();
     });
     // Gyms often have no signal, so send what was logged as soon as it comes back.
@@ -125,9 +164,17 @@ export default function RootLayout() {
             <Stack.Screen name="settings" />
             <Stack.Screen name="weight" />
             <Stack.Screen name="weigh-ins" />
+            <Stack.Screen name="steps" />
             <Stack.Screen name="records" />
             <Stack.Screen name="exercises" />
             <Stack.Screen name="exercise" />
+            <Stack.Screen name="new-exercise" />
+            <Stack.Screen name="swap" />
+            <Stack.Screen name="note" />
+            <Stack.Screen name="program/[id]" />
+            <Stack.Screen name="body" />
+            <Stack.Screen name="coach" />
+            <Stack.Screen name="food/scan" />
             <Stack.Screen name="routine" />
             <Stack.Screen name="generate" />
             <Stack.Screen name="progress" />
@@ -137,6 +184,7 @@ export default function RootLayout() {
             <Stack.Screen name="food/create" />
             <Stack.Screen name="food/meals" />
             <Stack.Screen name="history/[id]" />
+            <Stack.Screen name="share" />
             <Stack.Screen name="session/index" options={{ gestureEnabled: false }} />
             <Stack.Screen name="workout/[id]" />
           </Stack.Protected>

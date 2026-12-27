@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Field } from '@/components/Field';
+import { MealCapture } from '@/components/MealCapture';
 import { MealRow } from '@/components/MealRow';
 import { Toast } from '@/components/Toast';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
@@ -17,7 +18,7 @@ import { deleteMeal, saveMeal, useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
 import { makeStyles, space, useTheme } from '@/theme';
 
-/** Type a whole meal at once, then log it or keep it for next time. */
+/** Type, photograph or say a whole meal at once, then log it or keep it for next time. */
 export default function MealsScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -46,8 +47,9 @@ export default function MealsScreen() {
           <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
           <T variant="title" style={{ flex: 1 }}>Meals</T>
         </View>
-        <Field label={`Type your ${meal === 'Snacks' ? 'snack' : meal.toLowerCase()}`} value={text} onChangeText={setText} autoCorrect={false}
+        <Field label={`Type your ${meal === 'Snacks' ? 'snack' : meal.toLowerCase()}`} value={text} onChangeText={setText} autoCorrect={false} multiline style={styles.text}
           placeholder="100 g soya chunks + 200 g dahi" placeholderTextColor={colors.muted} hint="Use +, commas or “and” between foods. Grams, katori, cups and pieces all work." />
+        <MealCapture onText={setText} />
         {readings.length > 0 && (
           <Card style={{ gap: space.md }}>
             {readings.map((r, i) => (
@@ -102,5 +104,6 @@ export default function MealsScreen() {
 
 const useStyles = makeStyles(() => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  text: { height: undefined, minHeight: 54, paddingVertical: 15 },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 }));

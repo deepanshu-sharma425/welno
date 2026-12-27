@@ -3,23 +3,26 @@ import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { syncSoon } from '@/lib/api';
-import { describePart, describeSet, duration, shortDate, useWeight } from '@/lib/format';
+import { describePart, describeSet, duration, MANY_LEFT, shortDate, useWeight } from '@/lib/format';
 import { celebrate, complete, remove, success, tap } from '@/lib/haptics';
 import { activeKcal, hasIncline, hasPace, speedOf } from '@/lib/calories';
 import { isPair } from '@/lib/moves';
-import { nextStep, suggestPart, withTime } from '@/lib/progression';
+import { nextStep, spent, suggestPart, withTime } from '@/lib/progression';
 import { bestsIn, lastTime, recordsBySet, type SetRecord } from '@/lib/records';
-import { logDrop, logSet, removeExercise, undoSet, useStore } from '@/lib/store';
-import { nextDrop, type ExerciseLog, type Muscle, type Part } from '@/lib/training';
+import { findExercise } from '@/data/routines';
+import { logDrop, logSet, removeExercise, setRepsLeft, setWarm, toggleLink, undoSet, useStore } from '@/lib/store';
+import { warmUps } from '@/lib/warmup';
+import { nextDrop, type ExerciseLog, type Muscle, type Part, type Target } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { ExercisePhoto } from './ExercisePhoto';
 import { SorePrompt } from './RateMuscle';
-import { Button, IconButton, Stepper, T } from './ui';
+import { Button, Chip, IconButton, Stepper, T, Tool, Touch } from './ui';
 
 const same = (a: Part, b: Part) => a.reps === b.reps && a.kg === b.kg && a.seconds === b.seconds && a.km === b.km && a.incline === b.incline;
 
-export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, onToggle, onRecord }: {
-  exercise: ExerciseLog; open: boolean; /** The muscle to ask about soreness, if this is the place to. */ sore?: Muscle; onToggle: (name: string) => void; onRecord: (record: SetRecord & { name: string }) => void;
+export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, partners, last: isLast, sore, onToggle, onRecord }: {
+  exercise: ExerciseLog; open: boolean; /** Nothing has warmed its muscle up yet. */ cold: boolean;
+  /** The others in its superset. */ partners: string; /** Nothing comes after it to make a superset with. */ last: boolean; /** The muscle to ask about soreness, if this is the place to. */ sore?: Muscle; onToggle: (name: string) => void; onRecord: (record: SetRecord & { name: string }) => void;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -29,6 +32,8 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
   const last = useMemo(() => lastTime(name, sessions), [name, sessions]);
   const bests = useMemo(() => bestsIn(name, sessions), [name, sessions]);
   const records = useMemo(() => recordsBySet(sets, bests), [sets, bests]);
+  // In these weeks the plan asks for something else than last time, so repeating that would be wrong.
+  const differs = target.easy || (target.wave && last !== null && last.log.target.reps !== target.reps);
   const suggestion = (i: number) => suggestPart(i, target, last?.log ?? null, (kg) => weight.step(kg, 1));
 
   const [part, setPart] = useState(() => suggestion(sets.length));
@@ -36,6 +41,8 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
   const [dropFrom, setDropFrom] = useState<Part | null>(null);
   const timed = target.seconds > 0;
   const allDone = sets.length >= target.sets;
+  const note = useStore((s) => s.exerciseNotes[name]);
+  const asksLeft = useStore((s) => s.look.repsLeft) && !timed && exercise.kind === 'reps';
   const secondStep = part.seconds >= 300 ? 60 : 15;
 
   const add = (parts: Part[]) => {
@@ -81,7 +88,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
         <ExercisePhoto name={name} done={allDone} />
         <View style={{ flex: 1 }}>
           <T variant="label" color={colors.onPanel}>{name}</T>
-          <T variant="small" color={colors.onPanelMuted}>{sets.length} of {target.sets} sets</T>
+          <T variant="small" color={colors.onPanelMuted}>{sets.length} of {target.sets} sets{partners && `, superset with ${partners}`}</T>
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.onPanelMuted} />
       </Pressable>
@@ -89,37 +96,50 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
       {open && (
         <View style={styles.body}>
           {sore && <SorePrompt muscle={sore} />}
-          <Button title="How to do it" icon="help-circle-outline" bg={colors.panel} color={colors.onPanel} style={styles.action}
-            onPress={() => router.push({ pathname: '/exercise', params: { name } })} />
+          <View style={styles.actions}>
+            <Tool dark icon="help-circle-outline" label="How to" onPress={() => router.push({ pathname: '/exercise', params: { name } })} />
+            <Tool dark icon="create-outline" label="Note" onPress={() => router.push({ pathname: '/note', params: { exercise: name } })} />
+            <Tool dark icon="swap-horizontal" label="Swap" onPress={() => router.push({ pathname: '/swap', params: { name } })} />
+            <Tool dark icon="link" label="Superset" on={target.link} disabled={isLast && !target.link} onPress={() => toggleLink(name)} />
+          </View>
+          {note && (
+            <Touch accessibilityLabel={`Your note: ${note}. Change it`} onPress={() => router.push({ pathname: '/note', params: { exercise: name } })}>
+              <T color={colors.onPanel}>{note}</T>
+            </Touch>
+          )}
+          {cold && sets.length === 0 && !timed && <WarmUp exercise={exercise} kg={part.kg} />}
           {last && <Advice last={last.log} at={last.at} first={suggestion(0)} target={target} />}
           <View>
             {Array.from({ length: Math.max(target.sets, sets.length) }, (_, i) => {
               const done = sets[i];
-              const before = last?.log.sets[i];
+              const before = differs ? undefined : last?.log.sets[i];
               const planned = suggestion(i);
               return (
-                <View key={i} style={[styles.set, i > 0 && styles.divider]}>
-                  <T variant="label" color={colors.onPanelMuted} style={{ width: 20 }}>{i + 1}</T>
-                  <View style={{ flex: 1 }}>
-                    {done && <T variant="label" color={colors.onPanel}>{describeSet(done, weight)}</T>}
-                    {(before || !done) && (
-                      <T variant="small" color={colors.onPanelMuted}>
-                        {before ? `Last time ${describeSet(before, weight)}` : `Plan ${describePart(planned, weight)}`}
-                      </T>
+                <View key={i} style={i > 0 && styles.divider}>
+                  <View style={styles.set}>
+                    <T variant="label" color={colors.onPanelMuted} style={{ width: 20 }}>{i + 1}</T>
+                    <View style={{ flex: 1 }}>
+                      {done && <T variant="label" color={colors.onPanel}>{describeSet(done, weight)}</T>}
+                      {(before || !done) && (
+                        <T variant="small" color={colors.onPanelMuted}>
+                          {before ? `Last time ${describeSet(before, weight)}` : `Plan ${describePart(planned, weight)}`}
+                        </T>
+                      )}
+                    </View>
+                    {records[i] && <Ionicons name="trophy" size={20} color={colors.accent} accessibilityLabel="New record" />}
+                    {i === sets.length - 1 && !dropFrom && (
+                      <IconButton name="arrow-undo" label="Undo last set" bg={colors.panel} color={colors.onPanel} onPress={() => {
+                        remove();
+                        undoSet(name);
+                        syncSoon();
+                      }} />
+                    )}
+                    {i === sets.length && !dropFrom && (
+                      <Button title={before ? 'Repeat' : 'Done'} bg={colors.panel} color={colors.onPanel} style={styles.repeat}
+                        onPress={() => add(before?.parts ?? [planned])} />
                     )}
                   </View>
-                  {records[i] && <Ionicons name="trophy" size={20} color={colors.accent} accessibilityLabel="New record" />}
-                  {i === sets.length - 1 && !dropFrom && (
-                    <IconButton name="arrow-undo" label="Undo last set" bg={colors.panel} color={colors.onPanel} onPress={() => {
-                      remove();
-                      undoSet(name);
-                      syncSoon();
-                    }} />
-                  )}
-                  {i === sets.length && !dropFrom && (
-                    <Button title={before ? 'Repeat' : 'Done'} bg={colors.panel} color={colors.onPanel} style={styles.repeat}
-                      onPress={() => add(before?.parts ?? [planned])} />
-                  )}
+                  {asksLeft && done && i === sets.length - 1 && !dropFrom && <RepsLeft name={name} value={done.rir} />}
                 </View>
               );
             })}
@@ -154,6 +174,46 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, sore, o
   );
 });
 
+/** How close the last set was to the limit. Tapping the same answer again clears it. */
+function RepsLeft({ name, value }: { name: string; value?: number }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={styles.left}>
+      <T variant="small" color={colors.onPanelMuted}>Reps you had left</T>
+      <View style={styles.actions}>
+        {Array.from({ length: MANY_LEFT + 1 }, (_, n) => (
+          <Chip key={n} dark fill label={n === MANY_LEFT ? `${n}+` : String(n)} name={n === MANY_LEFT ? `${n} or more reps left` : `${n} ${n === 1 ? 'rep' : 'reps'} left`}
+            selected={value === n} onPress={() => {
+              setRepsLeft(name, n);
+              syncSoon();
+            }} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Lighter sets to do first. Ticking them off changes nothing else. */
+function WarmUp({ exercise: { name, warm = 0 }, kg }: { exercise: ExerciseLog; kg: number }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const weight = useWeight();
+  const on = useStore((s) => s.look.warmUps);
+  const list = on ? warmUps(kg, findExercise(name)?.equipment ?? '', weight.round) : [];
+  if (!list.length) return null;
+  return (
+    <View style={{ gap: space.sm }}>
+      <T variant="small" color={colors.onPanelMuted}>Warm up first</T>
+      <View style={[styles.actions, { flexWrap: 'wrap' }]}>
+        {list.map((s, i) => (
+          <Chip key={i} dark label={`${s.reps} × ${weight.show(s.kg)}`} selected={i < warm} onPress={() => setWarm(name, warm === i + 1 ? i : i + 1)} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** Speed and slope for a walk or run. With them, and body weight, the calories no longer depend on a guess at the effort. */
 function Pace({ exercise, part, onChange }: { exercise: ExerciseLog; part: Part; onChange: (change: (p: Part) => Part) => void }) {
   const { colors } = useTheme();
@@ -183,7 +243,7 @@ function Pace({ exercise, part, onChange }: { exercise: ExerciseLog; part: Part;
 }
 
 /** What last time means for today, in one line. */
-function Advice({ last, at, first, target }: { last: ExerciseLog; at: number; first: Part; target: Part }) {
+function Advice({ last, at, first, target }: { last: ExerciseLog; at: number; first: Part; target: Target }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const weight = useWeight();
@@ -191,14 +251,17 @@ function Advice({ last, at, first, target }: { last: ExerciseLog; at: number; fi
   const top = last.sets[0].parts[0];
   let text = '';
   if (last.kind !== 'reps') text = '';
+  else if (target.easy) text = 'This is a lighter week, so keep it easy and leave plenty in the tank.';
+  else if (target.wave && target.reps < last.target.reps && first.kg > top.kg) text = `Your plan drops to ${target.reps} reps, so go up to ${weight.show(first.kg)}.`;
   else if (top.kg > 0 && first.kg < top.kg) text = `Your plan now has ${target.reps} reps, so start lighter at ${weight.show(first.kg)}.`;
-  else if (step?.kind === 'weight') text = `You hit every rep, so go up to ${weight.show(first.kg)} today.`;
+  else if (step?.kind === 'weight') text = `You hit every rep${step.by > 2.5 ? ' with plenty left' : ''}, so go up to ${weight.show(first.kg)} today.`;
   else if (step?.kind === 'reps') text = `You hit every rep, so try ${first.reps} today.`;
   else if (step?.kind === 'time') text = `You held every set, so try ${duration(first.seconds)} today.`;
+  else if (spent(last) && top.kg > 0) text = `You had nothing left last time, so stay at ${weight.show(top.kg)}.`;
   else if (top.kg > 0) text = `Stay at ${weight.show(top.kg)} until all ${last.target.sets} sets reach ${last.target.reps} reps.`;
   return (
     <View style={styles.advice}>
-      {step && <Ionicons name="trending-up" size={22} color={colors.accent} />}
+      {step && !target.easy && <Ionicons name="trending-up" size={22} color={colors.accent} />}
       <View style={{ flex: 1 }}>
         <T variant="small" color={colors.onPanelMuted}>Last time: {shortDate(at)}</T>
         {text !== '' && <T color={colors.onPanel}>{text}</T>}
@@ -214,6 +277,7 @@ const useStyles = makeStyles(({ colors }) => ({
   advice: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   set: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 58, paddingVertical: space.xs },
   divider: { borderTopWidth: 1, borderTopColor: colors.panel },
+  left: { gap: space.sm, paddingBottom: space.md },
   repeat: { minHeight: 46, paddingHorizontal: space.lg },
   actions: { flexDirection: 'row', gap: space.sm },
   action: { flex: 1, minHeight: 48, paddingHorizontal: space.sm },

@@ -3,7 +3,9 @@ import { staples, type Gear } from '../data/staples.ts';
 import { latestChange } from './adapt.ts';
 import { nextStep, suggestPart } from './progression.ts';
 import { lastTime } from './records.ts';
-import { muscleNames, muscleStatus, restFor, setSeconds, type Exertion, type Goal, type Muscle, type MuscleStatus, type Part, type Session } from './training.ts';
+import {
+  muscleNames, muscleStatus, restFor, setSeconds, type Exertion, type Goal, type Kind, type Muscle, type MuscleStatus, type Part, type Session, type Target,
+} from './training.ts';
 
 export type Built = Part & { name: string; sets: number };
 export type Library = (name: string) => (Exertion & { equipment: string }) | undefined;
@@ -37,13 +39,16 @@ export function readyMuscles(status: MuscleStatus[]): Muscle[] {
 
 const START: Record<string, number> = { Barbell: 20, Dumbbell: 10, Kettlebells: 12.5, Cable: 15, Machine: 20 };
 
-function targetFor(name: string, library: Library, goal: Goal, sessions: Session[]): Omit<Built, 'sets'> {
+const isHold = (name: string) => /plank|side bridge/i.test(name);
+/** A light weight for someone who has never done an exercise. Raises, curls and flyes with dumbbells start lightest. */
+export const startWeight = (e: Exertion & { equipment: string }) => (e.equipment === 'Dumbbell' && !e.secondary.length ? 5 : (START[e.equipment] ?? 0));
+
+function targetFor(name: string, library: Library, goal: Goal, sessions: Session[], ask?: number): Omit<Built, 'sets'> {
   const e = library(name)!;
-  if (/plank|side bridge/i.test(name)) return { name, reps: 0, kg: 0, seconds: 45 };
-  const big = e.secondary.length > 0;
-  // Raises, curls and flyes with dumbbells start light.
-  const start = e.equipment === 'Dumbbell' && !big ? 5 : (START[e.equipment] ?? 0);
-  const reps = goal === 'Lose fat' ? 15 : goal === 'Get stronger' ? (big && start > 0 ? 5 : 8) : big && start > 0 ? 10 : 12;
+  if (isHold(name)) return { name, reps: 0, kg: 0, seconds: 45 };
+  const start = startWeight(e);
+  const big = e.secondary.length > 0 && start > 0;
+  const reps = ask || (goal === 'Lose fat' ? 15 : goal === 'Get stronger' ? (big ? 5 : 8) : big ? 10 : 12);
   const plan = { name, reps, kg: start, seconds: 0 };
   const last = lastTime(name, sessions)?.log;
   if (!last) return plan;
@@ -114,6 +119,36 @@ export function swap(items: Built[], name: string, { gear, goal }: Pick<Wish, 'g
   const from = list.indexOf(name);
   const next = [...list.slice(from + 1), ...list.slice(0, Math.max(from, 0))].find((n) => !items.some((i) => i.name === n));
   return next ? items.map((i) => (i.name === name ? { ...targetFor(next, library, goal, sessions), sets: i.sets } : i)) : null;
+}
+
+const kit: Record<string, Gear | null> = {
+  Bodyweight: null, Barbell: 'Barbell', 'EZ bar': 'Barbell', Dumbbell: 'Dumbbells', Cable: 'Cables', Machine: 'Machines', Kettlebells: 'Kettlebells', Bands: 'Bands',
+};
+const ENOUGH = 8;
+type Listed = Exertion & { name: string; equipment: string; kind: Kind };
+
+/**
+ * Exercises that do the same job with the equipment someone has: well-known ones first, and among those the same movement.
+ * `taken` are the ones that are in the workout already.
+ */
+export function alternatives(name: string, taken: string[], gear: Gear[], all: Listed[]): string[] {
+  const e = all.find((x) => x.name === name);
+  if (!e) return [];
+  const free = (n: string) => n !== name && !taken.includes(n);
+  const known = e.kind === 'reps' ? usable(e.primary[0], gear).filter(free) : [];
+  const like = (n: string) => Number(movement(n) === movement(name));
+  known.sort((a, b) => like(b) - like(a));
+  const others = all.filter((x) => x.kind === e.kind && x.primary[0] === e.primary[0] && free(x.name) && !known.includes(x.name)
+    && (x.kind === 'reps' ? x.equipment in kit && (kit[x.equipment] === null || gear.includes(kit[x.equipment]!)) : true));
+  return [...known, ...others.slice(0, Math.max(ENOUGH - known.length, 0)).map((x) => x.name)];
+}
+
+/** What to ask of an exercise that stands in for another: the same sets, reps or time, with a weight that suits it. */
+export function targetLike(name: string, like: Target, library: Library, goal: Goal, sessions: Session[]): Target {
+  const { km: _, incline: __, planned: ___, ...plan } = like;
+  if (library(name)?.kind !== 'reps') return { ...plan, reps: 0, kg: 0 };
+  const { reps, kg, seconds } = targetFor(name, library, goal, sessions, like.reps || undefined);
+  return { ...plan, reps, kg, seconds };
 }
 
 /** "Chest and triceps", from the muscles that get the most sets. */

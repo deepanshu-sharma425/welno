@@ -5,7 +5,7 @@ import type { Goal } from './training.ts';
 export type Macros = { kcal: number; protein: number; carbs: number; fat: number };
 export type Portion = { label: string; grams: number };
 /** Nutrients are per 100 g. */
-export type Food = Macros & { name: string; portions: Portion[]; custom?: boolean };
+export type Food = Macros & { name: string; portions: Portion[]; custom?: boolean; /** The barcode it was scanned from. */ code?: string };
 export type Meal = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snacks';
 /** Keeps its own copy of the nutrients, so later edits to a food don't rewrite history. */
 export type FoodEntry = { id: string; meal: Meal; food: Food; portion: Portion; count: number };

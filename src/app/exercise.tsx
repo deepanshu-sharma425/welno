@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseMotion } from '@/components/ExercisePhoto';
 import { TrendChart } from '@/components/TrendChart';
 import { HeatBody } from '@/components/HeatBody';
-import { Button, Card, IconButton, Screen, T } from '@/components/ui';
+import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
 import { defaultTarget, exerciseIndex, findExercise } from '@/data/routines';
 import { describeSet, shortDate, useWeight } from '@/lib/format';
-import { success } from '@/lib/haptics';
+import { remove, success } from '@/lib/haptics';
+import { sync } from '@/lib/api';
 import { lastTime, maxHistory } from '@/lib/records';
-import { toggleExercise, useStore } from '@/lib/store';
+import { deleteOwnExercise, swapExercise, toggleExercise, useStore } from '@/lib/store';
 import { muscleNames, type Heat } from '@/lib/training';
 import { makeStyles, space, useTheme } from '@/theme';
 
@@ -22,13 +23,16 @@ export default function ExerciseScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { name = '', to } = useLocalSearchParams<{ name: string; to?: string }>();
+  const { name = '', to, swap } = useLocalSearchParams<{ name: string; to?: string; swap?: string }>();
   const target = to === 'routine' || to === 'workout' ? to : null;
   const exercise = findExercise(name);
   const items = useStore((s) => (target === 'routine' ? s.draft?.items : target === 'workout' ? s.active?.exercises : undefined));
   const entry = items?.find((i) => i.name === name);
   const logged = !!entry && Array.isArray(entry.sets) && entry.sets.length > 0;
 
+  const mine = useStore((s) => s.ownExercises.some((e) => e.name === name));
+  const note = useStore((s) => s.exerciseNotes[name]);
+  const [deleting, setDeleting] = useState(false);
   const [guide, setGuide] = useState(library);
   useEffect(() => {
     if (library) return;
@@ -46,7 +50,7 @@ export default function ExerciseScreen() {
     ...(exercise?.secondary ?? []).map((m) => [m, 0.35]), ...(exercise?.primary ?? []).map((m) => [m, 0.85]),
   ]), [exercise]);
   if (!exercise) return <Redirect href="/workouts" />;
-  const [level, steps] = guide?.[exerciseIndex(name)] ?? ['', null];
+  const [level, steps] = (mine ? null : guide?.[exerciseIndex(name)]) ?? ['', null];
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/workouts'));
 
   return (
@@ -59,7 +63,17 @@ export default function ExerciseScreen() {
           <T color={colors.muted}>{[exercise.equipment, level && level[0].toUpperCase() + level.slice(1)].filter(Boolean).join(', ')}</T>
         </View>
         <Progress name={name} />
-        <View style={{ gap: space.lg }}>
+        {note ? (
+          <Touch accessibilityLabel={`Your note: ${note}. Change it`} onPress={() => router.push({ pathname: '/note', params: { exercise: name } })}>
+            <Card style={{ gap: space.xs }}>
+              <T variant="heading">Your note</T>
+              <T>{note}</T>
+            </Card>
+          </Touch>
+        ) : (
+          <Button title="Add a note" icon="create-outline" bg={colors.surface} onPress={() => router.push({ pathname: '/note', params: { exercise: name } })} />
+        )}
+        {!mine && <View style={{ gap: space.lg }}>
           <T variant="heading">How to do it</T>
           {steps?.map((step, i) => (
             <View key={i} style={styles.step}>
@@ -68,7 +82,7 @@ export default function ExerciseScreen() {
             </View>
           ))}
           {steps?.length === 0 && <T color={colors.muted}>There are no written steps for this one yet.</T>}
-        </View>
+        </View>}
         <Card style={{ gap: space.lg }}>
           <View>
             <T variant="heading">Muscles worked</T>
@@ -79,14 +93,28 @@ export default function ExerciseScreen() {
           </View>
           <HeatBody heat={heat} />
         </Card>
+        {mine && !logged && (
+          <Button title={deleting ? 'Tap again to delete' : 'Delete this exercise'} bg={colors.sunken} onPress={() => {
+            remove();
+            if (!deleting) return setDeleting(true);
+            goBack();
+            if (entry && target) toggleExercise(target, { name, ...defaultTarget(exercise) });
+            deleteOwnExercise(name);
+            void sync();
+          }} />
+        )}
       </Screen>
       {target && items && (
         <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
           <Button
-            title={logged ? 'Already has logged sets' : entry ? `Remove from ${target}` : `Add to ${target}`} icon={entry ? undefined : 'checkmark'}
+            title={logged ? 'Already has logged sets' : entry ? `Remove from ${target}` : swap ? 'Do this instead' : `Add to ${target}`} icon={entry ? undefined : swap ? 'swap-horizontal' : 'checkmark'}
             disabled={logged} bg={entry ? colors.surface : undefined}
             onPress={() => {
               success();
+              if (swap && !entry) {
+                swapExercise(swap, name);
+                return router.dismissTo('/session');
+              }
               toggleExercise(target, { name, ...defaultTarget(exercise) });
               if (!entry) goBack();
             }}

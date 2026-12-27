@@ -10,9 +10,9 @@ const prompts: Record<Exclude<AlertAccess, 'on'>, string> = {
   blocked: 'Alerts are blocked. Open phone settings',
 };
 
-/** The next step towards rest alerts that work with the phone locked. Shows nothing once they do, or when switched off in Settings. */
-export function AlertPrompt({ color }: { color: string }) {
-  const wanted = useStore((s) => s.look.alerts);
+/** The next step towards alerts that come on time with the phone locked. Shows nothing once they do. */
+export function AlertPrompt({ color, forReminders = false }: { color: string; forReminders?: boolean }) {
+  const wanted = useStore((s) => (forReminders ? s.look.remind.on : s.look.alerts));
   const [access, setAccess] = useState<AlertAccess>('on');
   useEffect(() => {
     let current = true;

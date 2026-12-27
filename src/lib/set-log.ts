@@ -7,6 +7,8 @@ export type SetRow = {
   reps: number; kg: number; seconds: number;
   /** Only on this phone: the server's copy of a set leaves these out, and the finished workout has them. */
   km?: number; incline?: number;
+  /** Reps left in the tank, on the first part of a set. Null when the person didn't say. */
+  rir?: number | null;
   /** Grows with every change. The server keeps whichever version of a set is newest. */
   changedAt: number;
   /** 1 when the set was undone. Kept so that the undo reaches the server too. */
@@ -32,14 +34,18 @@ const idOf = (workoutId: string, exercise: string, setNo: number, partNo: number
 /** The rows that must change for `existing` to match `sets`. */
 function changes(existing: SetRow[], workout: Workout, exercise: string, sets: SetEntry[], now: number): SetRow[] {
   const old = new Map(existing.map((r) => [r.id, r]));
-  const wanted = sets.flatMap((s, i) => s.parts.map((p, j) => ({ id: idOf(workout.id, exercise, i + 1, j + 1), setNo: i + 1, partNo: j + 1, ...p })));
+  const wanted = sets.flatMap((s, i) => s.parts.map((p, j) => ({
+    id: idOf(workout.id, exercise, i + 1, j + 1), setNo: i + 1, partNo: j + 1, ...p, rir: j ? null : (s.rir ?? null),
+  })));
   const out: SetRow[] = [];
-  for (const { id, setNo, partNo, reps, kg, seconds, km = 0, incline = 0 } of wanted) {
+  for (const { id, setNo, partNo, reps, kg, seconds, km = 0, incline = 0, rir } of wanted) {
     const was = old.get(id);
     old.delete(id);
-    if (was && !was.deleted && was.reps === reps && was.kg === kg && was.seconds === seconds && (was.km ?? 0) === km && (was.incline ?? 0) === incline) continue;
+    const same = was && !was.deleted && was.reps === reps && was.kg === kg && was.seconds === seconds
+      && (was.km ?? 0) === km && (was.incline ?? 0) === incline && (was.rir ?? null) === rir;
+    if (same) continue;
     out.push({
-      id, workoutId: workout.id, title: workout.title, startedAt: workout.startedAt, exercise, setNo, partNo, reps, kg, seconds, km, incline,
+      id, workoutId: workout.id, title: workout.title, startedAt: workout.startedAt, exercise, setNo, partNo, reps, kg, seconds, km, incline, rir,
       changedAt: Math.max(now, (was?.changedAt ?? 0) + 1), deleted: 0,
     });
   }
@@ -50,13 +56,13 @@ function changes(existing: SetRow[], workout: Workout, exercise: string, sets: S
 /** The parts of expo-sqlite's database this needs. */
 export type Database = {
   execSync(sql: string): void;
-  runSync(sql: string, params: (string | number)[]): unknown;
-  getAllSync<T>(sql: string, params: (string | number)[]): T[];
+  runSync(sql: string, params: (string | number | null)[]): unknown;
+  getAllSync<T>(sql: string, params: (string | number | null)[]): T[];
   withTransactionSync(work: () => void): void;
 };
 
 const COLUMNS = `id, workout_id as workoutId, title, started_at as startedAt, exercise, set_no as setNo, part_no as partNo,
-  reps, kg, seconds, km, incline, changed_at as changedAt, deleted`;
+  reps, kg, seconds, km, incline, rir, changed_at as changedAt, deleted`;
 
 export function sqliteSetLog(db: Database): SetLog {
   db.execSync(`
@@ -65,20 +71,21 @@ export function sqliteSetLog(db: Database): SetLog {
       id text primary key, workout_id text not null, title text not null, started_at integer not null,
       exercise text not null, set_no integer not null, part_no integer not null,
       reps integer not null, kg real not null, seconds integer not null,
-      km real not null default 0, incline real not null default 0,
+      km real not null default 0, incline real not null default 0, rir integer,
       changed_at integer not null, deleted integer not null default 0, sent integer not null default 0
     );
     create index if not exists sets_unsent on sets (changed_at) where sent = 0;
     create index if not exists sets_workout on sets (workout_id, exercise);`);
-  // Phones that had the app before walks and runs could have a speed.
+  // Phones that had the app before walks and runs could have a speed, and before a set could say how many reps were left.
   const has = new Set(db.getAllSync<{ name: string }>('select name from pragma_table_info(?)', ['sets']).map((c) => c.name));
   for (const column of ['km', 'incline']) if (!has.has(column)) db.execSync(`alter table sets add column ${column} real not null default 0`);
+  if (!has.has('rir')) db.execSync('alter table sets add column rir integer');
   const put = (r: SetRow) => db.runSync(
-    `insert into sets (id, workout_id, title, started_at, exercise, set_no, part_no, reps, kg, seconds, km, incline, changed_at, deleted, sent)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+    `insert into sets (id, workout_id, title, started_at, exercise, set_no, part_no, reps, kg, seconds, km, incline, rir, changed_at, deleted, sent)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
      on conflict (id) do update set reps = excluded.reps, kg = excluded.kg, seconds = excluded.seconds, km = excluded.km, incline = excluded.incline,
-       changed_at = excluded.changed_at, deleted = excluded.deleted, sent = 0`,
-    [r.id, r.workoutId, r.title, r.startedAt, r.exercise, r.setNo, r.partNo, r.reps, r.kg, r.seconds, r.km ?? 0, r.incline ?? 0, r.changedAt, r.deleted]);
+       rir = excluded.rir, changed_at = excluded.changed_at, deleted = excluded.deleted, sent = 0`,
+    [r.id, r.workoutId, r.title, r.startedAt, r.exercise, r.setNo, r.partNo, r.reps, r.kg, r.seconds, r.km ?? 0, r.incline ?? 0, r.rir ?? null, r.changedAt, r.deleted]);
   return {
     save(workout, exercise, sets, now) {
       const existing = db.getAllSync<SetRow>(`select ${COLUMNS} from sets where workout_id = ? and exercise = ?`, [workout.id, exercise]);
@@ -143,7 +150,7 @@ export function setsFrom(rows: SetRow[]): Map<string, SetEntry[]> {
     const sets = out.get(r.exercise) ?? [];
     out.set(r.exercise, sets);
     const part = { reps: r.reps, kg: r.kg, seconds: r.seconds, ...(r.km && { km: r.km }), ...(r.incline && { incline: r.incline }) };
-    if (r.partNo === 1) sets.push({ parts: [part] });
+    if (r.partNo === 1) sets.push({ parts: [part], ...(typeof r.rir === 'number' && { rir: r.rir }) });
     else sets.at(-1)?.parts.push(part);
   }
   return out;

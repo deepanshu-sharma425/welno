@@ -1,10 +1,6 @@
-import { db } from '@/server/db';
+import { ask } from '@/server/groq';
+import { spend } from '@/server/limits';
 import { ownerFrom, fail, readJson } from '@/server/request';
-
-/** Groq limits each model on its own (100 a day on the free plan), so the second steps in when the first has run out. */
-const MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
-const DEVICE_LIMIT = 30;
-const TOTAL_LIMIT = 1000;
 
 const SYSTEM = `You are a strength and conditioning coach writing to the person who just trained.
 You receive JSON describing one workout, the score another model gave it, and the previous session of the same plan if there is one.
@@ -29,49 +25,22 @@ const SCHEMA = {
 };
 
 export async function POST(request: Request) {
-  const device = await ownerFrom(request);
-  if (!device) return fail(401, 'Not logged in');
+  const owner = await ownerFrom(request);
+  if (!owner) return fail(401, 'Not logged in');
   const body = (await readJson(request, 20_000)) as { workout?: unknown } | null | undefined;
   if (typeof body?.workout !== 'object' || body.workout === null) return fail(400, 'Invalid workout');
 
-  const usage = (await db()`
-    insert into coach_usage (device) values (${device}), ('*')
-    on conflict (device, day) do update set requests = coach_usage.requests + 1
-    returning device, requests
-  `) as { device: string; requests: number }[];
-  if (usage.some((u) => u.requests > (u.device === '*' ? TOTAL_LIMIT : DEVICE_LIMIT))) {
-    return fail(429, 'Daily coach limit reached');
-  }
+  if (!(await spend(owner, 'note'))) return fail(429, 'Daily coach limit reached');
 
+  const answer = await ask({
+    models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], temperature: 0.4, tokens: 1200, seconds: 9,
+    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: JSON.stringify(body.workout) }],
+    schema: { name: 'coach_note', schema: SCHEMA },
+  });
   try {
-    const signal = AbortSignal.timeout(9000);
-    const ask = (model: string) => fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
-      signal,
-      body: JSON.stringify({
-        model,
-        reasoning_effort: 'low',
-        temperature: 0.4,
-        max_completion_tokens: 1200,
-        messages: [
-          { role: 'system', content: SYSTEM },
-          { role: 'user', content: JSON.stringify(body.workout) },
-        ],
-        response_format: { type: 'json_schema', json_schema: { name: 'coach_note', strict: true, schema: SCHEMA } },
-      }),
-    });
-    let response = await ask(MODELS[0]);
-    if (!response.ok) response = await ask(MODELS[1]);
-    if (!response.ok) {
-      console.error('Groq returned', response.status);
-      return fail(502, 'Coach is unavailable');
-    }
-    const result = await response.json();
-    const note = JSON.parse(result.choices[0].message.content) as { summary: string; next: string[] };
+    const note = JSON.parse(answer ?? '') as { summary: string; next: string[] };
     return Response.json({ summary: note.summary, next: note.next.slice(0, 3) });
-  } catch (error) {
-    console.error('Coach request failed:', error instanceof Error ? error.name : 'unknown');
+  } catch {
     return fail(502, 'Coach is unavailable');
   }
 }

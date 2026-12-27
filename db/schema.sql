@@ -51,3 +51,13 @@ create table if not exists sets (
   primary key (device, id)
 );
 create index if not exists sets_device_started on sets (device, started_at desc);
+create table if not exists extras (
+  device text primary key,           -- same owner key as workouts
+  data jsonb not null                -- exercise notes, own exercises, measurements and the programme being followed
+);
+create table if not exists step_days (
+  device text not null,              -- same owner key as workouts
+  day date not null,
+  steps int not null,                -- the most any of the person's phones counted that day
+  primary key (device, day)
+);

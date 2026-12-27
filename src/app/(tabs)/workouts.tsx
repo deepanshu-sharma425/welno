@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Dumbbell } from '@/components/Dumbbell';
 import { MetalText } from '@/components/MetalText';
-import { RoutineRow, SessionRow } from '@/components/rows';
-import { Button, Card, Screen, Segments, T } from '@/components/ui';
+import { ProgramCard } from '@/components/ProgramCard';
+import { ProgramRow, RoutineRow, SessionRow } from '@/components/rows';
+import { Button, Card, Page, Screen, Segments, T } from '@/components/ui';
+import { programs } from '@/data/programs';
 import { builtIn } from '@/data/routines';
 import { light } from '@/lib/device';
 import { editRoutine, startWorkout, useStore } from '@/lib/store';
@@ -30,6 +31,7 @@ function Plans() {
   const { colors } = useTheme();
   const active = useStore((s) => s.active);
   const routines = useStore((s) => s.routines);
+  const following = useStore((s) => s.program?.id);
   return (
     <>
       <Card style={{ backgroundColor: colors.panel, alignItems: 'center', gap: space.lg, paddingTop: 0 }}>
@@ -63,7 +65,12 @@ function Plans() {
         </View>
       )}
       <View style={{ gap: space.md }}>
-        <T variant="heading">Ready-made plans</T>
+        <T variant="heading">Programmes</T>
+        <ProgramCard />
+        {programs.filter((p) => p.id !== following).map((p) => <ProgramRow key={p.id} program={p} />)}
+      </View>
+      <View style={{ gap: space.md }}>
+        <T variant="heading">Single workouts</T>
         {builtIn.map((r) => <RoutineRow key={r.id} routine={r} />)}
       </View>
     </>
@@ -72,19 +79,19 @@ function Plans() {
 
 function History({ header }: { header: React.ReactNode }) {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const sessions = useStore((s) => s.sessions);
   return (
-    <FlatList
-      style={{ backgroundColor: colors.bg }}
-      data={sessions}
-      keyExtractor={(s) => s.id}
-      renderItem={({ item }) => <SessionRow session={item} />}
-      initialNumToRender={8} windowSize={light ? 5 : 9}
-      ListHeaderComponent={<View style={{ gap: space.xl, marginBottom: space.sm }}>{header}</View>}
-      ListEmptyComponent={<T color={colors.muted}>Workouts you finish show up here with their calories and score.</T>}
-      contentContainerStyle={{ padding: space.xl, paddingTop: insets.top + space.lg, gap: space.md }}
-      showsVerticalScrollIndicator={false}
-    />
+    <Page>
+      <FlatList
+        data={sessions}
+        keyExtractor={(s) => s.id}
+        renderItem={({ item }) => <SessionRow session={item} />}
+        initialNumToRender={8} windowSize={light ? 5 : 9}
+        ListHeaderComponent={<View style={{ gap: space.xl, marginBottom: space.sm }}>{header}</View>}
+        ListEmptyComponent={<T color={colors.muted}>Workouts you finish show up here with their calories and score.</T>}
+        contentContainerStyle={{ padding: space.xl, paddingTop: space.lg, gap: space.md }}
+        showsVerticalScrollIndicator={false}
+      />
+    </Page>
   );
 }

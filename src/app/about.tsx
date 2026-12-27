@@ -9,16 +9,20 @@ export const generateMetadata = () => intro;
 const parts: { title: string; points: string[] }[] = [
   { title: 'What Welno does', points: [
     'Log your sets from 897 exercises, with pictures, steps and a rest timer that starts itself.',
+    'Follow a plan of several weeks, build your own workouts, and swap an exercise when a machine is taken.',
     'See on a 3D body which muscles are tired and which are ready to train.',
     'Get a score for each workout, with what to change next time.',
-    'Log your food and weight, and find out how many calories you really burn in a day.',
+    'Log food by searching, scanning a barcode, taking a photo or saying what you ate.',
+    'Log your weight and measurements, and find out how many calories you really burn in a day.',
     'Follow your weight, strength and weekly training on graphs over months.',
+    'Ask a coach about your own training and food.',
     'Calories, scores and plans are estimates to help you train. They aren’t medical advice.',
   ] },
   { title: 'Why Welno asks to log in', points: [
     'Your account keeps your workouts, food and goals safe, and the same on your phone and in the browser.',
     'You can sign up with an email and a password, or continue with Google. From Google, Welno uses your name and email address only to make your account and log you in. It can’t read your Gmail, Drive or anything else.',
   ] },
+  { title: 'Thanks to', points: ['Scanned products come from Open Food Facts, a free and open food list, under the Open Database Licence.'] },
 ];
 
 /** What Welno is, for anyone without an account. The server writes it out in full, so search engines and Google's checks can read it. */

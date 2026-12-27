@@ -1,11 +1,10 @@
 import type { ComponentProps } from 'react';
 import type Ionicons from '@expo/vector-icons/Ionicons';
-import { categoryOf, setSeconds, type Category, type ExerciseLog, type Goal, type Kind, type Muscle } from '@/lib/training';
+import { categoryOf, setSeconds, type Category, type ExerciseLog, type Goal, type Kind, type Muscle, type Target } from '@/lib/training';
 import rows from './exercises.json';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 export type Exercise = { name: string; equipment: string; kind: Kind; primary: Muscle[]; secondary: Muscle[] };
-export type Target = ExerciseLog['target'];
 export type RoutineItem = Target & { name: string };
 export type Routine = { id: string; title: string; summary: string; items: RoutineItem[]; custom?: boolean };
 
@@ -16,7 +15,14 @@ const byName = new Map(exercises.map((e) => [e.name, e]));
 const position = new Map(exercises.map((e, i) => [e.name, i]));
 /** Place in exercises.json, which the pictures and how-to steps share. */
 export const exerciseIndex = (name: string) => position.get(name) ?? -1;
-export const findExercise = (name: string) => byName.get(name);
+/** Exercises the person made themselves. */
+let own = new Map<string, Exercise>();
+export const setOwnExercises = (list: Exercise[]) => {
+  own = new Map(list.map((e) => [e.name, e]));
+};
+/** The person's own exercises come first. */
+export const allExercises = (mine: Exercise[]) => (mine.length ? [...mine, ...exercises] : exercises);
+export const findExercise = (name: string) => byName.get(name) ?? own.get(name);
 
 export const goals = { minutes: 30, steps: 10000, water: 8 };
 

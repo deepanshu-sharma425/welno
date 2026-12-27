@@ -13,7 +13,8 @@ import { complete, remove } from '@/lib/haptics';
 import { useBack, useNow } from '@/lib/hooks';
 import { recordText, type SetRecord } from '@/lib/records';
 import { discardWorkout, elapsedMs, finishWorkout, get, setRest, toggleClock, useStore } from '@/lib/store';
-import { setCount } from '@/lib/training';
+import { blockOf, setCount } from '@/lib/training';
+import { isCold } from '@/lib/warmup';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 const efforts = [
@@ -32,6 +33,13 @@ export default function SessionScreen() {
   const sessions = useStore((s) => s.sessions);
   const sore = useMemo(() => (active ? soreOn(active, sessions, active.startedAt) : null), [active, sessions]);
   const [open, setOpen] = useState(() => get().active?.exercises[0]?.name ?? '');
+  // In a superset the next exercise opens by itself, and a swapped-in one takes the old one's place.
+  const turn = active?.turn;
+  const [seen, setSeen] = useState(turn);
+  if (turn !== seen) {
+    setSeen(turn);
+    if (turn) setOpen(turn);
+  }
   const [rating, setRating] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [record, setRecord] = useState<(SetRecord & { name: string }) | null>(null);
@@ -41,6 +49,11 @@ export default function SessionScreen() {
 
   if (!active) return leaving ? <View style={styles.root} /> : <Redirect href="/workouts" />;
   const sets = setCount(active.exercises);
+  const links = active.exercises.map((e) => e.target.link);
+  const partnersOf = (i: number) => {
+    const [from, to] = blockOf(links, i);
+    return active.exercises.slice(from, to + 1).filter((_, j) => from + j !== i).map((e) => e.name).join(' and ');
+  };
   const running = active.resumedAt !== null;
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/workouts'));
 
@@ -86,7 +99,10 @@ export default function SessionScreen() {
       ) : (
         <>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-            {active.exercises.map((e) => <ExerciseCard key={e.name} exercise={e} open={open === e.name} sore={sore?.get(e.name)} onToggle={toggle} onRecord={setRecord} />)}
+            {active.exercises.map((e, i) => (
+              <ExerciseCard key={e.name} exercise={e} open={open === e.name} cold={isCold(active.exercises, i)} partners={partnersOf(i)}
+                last={i === active.exercises.length - 1} sore={sore?.get(e.name)} onToggle={toggle} onRecord={setRecord} />
+            ))}
             <Button title="Add exercise" icon="add" bg={colors.panelRaised} color={colors.onPanel}
               onPress={() => router.push('/exercises?to=workout')} />
           </ScrollView>

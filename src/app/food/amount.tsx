@@ -9,12 +9,15 @@ import { number } from '@/lib/format';
 import { remove, success } from '@/lib/haptics';
 import { calorieState, GRAMS, macrosFor, meals, total, type Food, type FoodEntry, type Meal } from '@/lib/nutrition';
 import { deleteEntry, saveEntry, useStore } from '@/lib/store';
+import { dayKey } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 export default function AmountScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
-  const { day = '', name, meal, entry: id } = useLocalSearchParams<{ day: string; name?: string; meal?: string; entry?: string }>();
+  const { day: asked, name, meal, entry: id } = useLocalSearchParams<{ day?: string; name?: string; meal?: string; entry?: string }>();
+  const [today] = useState(() => dayKey(Date.now()));
+  const day = asked || today;
   const log = useStore((s) => s.food);
   const index = useFoodIndex();
   const entry = log[day]?.find((e) => e.id === id);

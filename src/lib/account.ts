@@ -1,8 +1,9 @@
 import * as Linking from 'expo-linking';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
-import { pull, sync } from './api';
+import { eraseAccount, pull, sync } from './api';
 import { authClient, keepLogin, sessionHeaders } from './auth-client';
+import { deletePhotos } from './photos';
 import { clearAccountData, get, set, unsent, type Account } from './store';
 
 type AuthError = { code?: string; message?: string; status?: number } | null | undefined;
@@ -14,11 +15,26 @@ const messages: Record<string, string> = {
   INVALID_EMAIL: 'Check the email address.',
   PASSWORD_TOO_SHORT: 'Use at least 8 characters for the password.',
   PASSWORD_TOO_LONG: 'That password is too long.',
+  INVALID_TOKEN: 'This link has expired or was used already. Ask for a new one.',
+  RESET_PASSWORD_DISABLED: 'Reset emails aren’t available yet. Write to us at the address on the privacy page, from the email you log in with.',
   PROVIDER_NOT_FOUND: 'Google login isn’t set up yet. Use an email and password for now.',
 };
 function explain(error: AuthError) {
   if (error?.status === 429) return 'Too many tries. Wait a few seconds and try again.';
   return messages[error?.code ?? ''] ?? 'Couldn’t reach the server. Check your connection and try again.';
+}
+
+/** Asks for an email with a link to set a new password. Returns a message to show when it didn't work. */
+export const forgotPassword = (email: string) => attempt(() => authClient.requestPasswordReset({ email }));
+/** Sets a new password with the token from that email. */
+export const setNewPassword = (token: string, newPassword: string) => attempt(() => authClient.resetPassword({ token, newPassword }));
+async function attempt(request: () => Promise<{ error: AuthError }>) {
+  try {
+    const { error } = await request();
+    return error ? explain(error) : null;
+  } catch {
+    return explain(null);
+  }
 }
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -135,15 +151,17 @@ export async function logInWithGoogle() {
   }
 }
 
-/** Whether this account can log in with Google, or null when offline. */
-export async function hasGoogle(): Promise<boolean | null> {
+async function canUse(provider: 'google' | 'credential'): Promise<boolean | null> {
   try {
     const { data } = await authClient.listAccounts();
-    return data?.some((a) => a.providerId === 'google') ?? null;
+    return data?.some((a) => a.providerId === provider) ?? null;
   } catch {
     return null;
   }
 }
+/** Whether this account can log in with Google, or null when offline. */
+export const hasGoogle = () => canUse('google');
+export const hasPassword = () => canUse('credential');
 /** Adds Google to the account that is logged in. */
 export async function connectGoogle() {
   try {
@@ -167,4 +185,18 @@ export async function logOut(force = false): Promise<'done' | 'unsaved' | 'offli
   }
   clearAccountData();
   return 'done';
+}
+
+/** Deletes the account and everything in it, here and on the server. Returns a message to show when it didn't work. */
+export async function deleteAccount(password?: string): Promise<string | null> {
+  const { account } = get();
+  const result = await eraseAccount(password);
+  if (result === 'password') return 'That password isn’t right.';
+  if (result === 'tries') return 'Too many tries. Wait until tomorrow and try again.';
+  if (result !== 'done') return 'Couldn’t reach the server, so nothing was deleted. Check your connection and try again.';
+  if (account) deletePhotos(account.id);
+  // The login is already gone on the server. This forgets it here.
+  await authClient.signOut().catch(() => {});
+  clearAccountData();
+  return null;
 }

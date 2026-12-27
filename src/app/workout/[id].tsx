@@ -5,18 +5,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { categoryColor } from '@/components/rows';
 import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
+import { programs } from '@/data/programs';
 import { builtIn, categoryFor, categoryIcon, minutesFor, toLog } from '@/data/routines';
 import { plannedKcal } from '@/lib/calories';
 import { duration, useWeight } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
-import { editRoutine, planFor, startWorkout, useStore } from '@/lib/store';
+import { suggestPart } from '@/lib/progression';
+import { dayOfPlan, progressOf } from '@/lib/programs';
+import { lastTime } from '@/lib/records';
+import { editRoutine, planFor, programDay, startWorkout, useStore } from '@/lib/store';
 import { muscleNames } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 export default function WorkoutDetailScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, week } = useLocalSearchParams<{ id: string; week?: string }>();
   const insets = useSafeAreaInsets();
   const weight = useWeight();
   const profile = useStore((s) => s.profile);
@@ -25,7 +29,14 @@ export default function WorkoutDetailScreen() {
   const sessions = useStore((s) => s.sessions);
   const now = useNow(60_000);
   const custom = useStore((s) => s.routines).find((r) => r.id === id);
-  const plan = custom ?? builtIn.find((r) => r.id === id);
+  const following = useStore((s) => s.program);
+  // A day of a programme: the week in the link, or the week they have reached.
+  const day = dayOfPlan(id);
+  const program = programs.find((p) => p.id === day?.id);
+  const own = following?.id === program?.id ? following : null;
+  const at = Number(week ?? (program && own && progressOf(program, own, sessions).next?.week) ?? 0);
+  const plan = custom ?? builtIn.find((r) => r.id === id)
+    ?? (program && day && day.day < program.days.length ? programDay(program, { week: Math.min(Math.max(at || 0, 0), program.weeks - 1), day: day.day }, own?.lighter ?? false) : undefined);
   if (!plan) return <Redirect href="/workouts" />;
 
   const { routine, changes } = planFor(plan, goal, sessions, now);
@@ -48,7 +59,7 @@ export default function WorkoutDetailScreen() {
           <Ionicons name={categoryIcon[category]} size={130} color={colors.onFill} style={styles.art} />
           <T variant="title" color={colors.onFill} style={{ maxWidth: '70%' }}>{routine.title}</T>
         </View>
-        <T>{routine.summary}{!custom && category === 'Strength' ? ` Sets and weights are for your goal: ${goal.toLowerCase()}.` : ''}</T>
+        <T>{routine.summary}{program ? '.' : ''}{routine.items.some((i) => i.easy) ? ' This is a lighter week.' : ''}{!custom && !program && category === 'Strength' ? ` Sets and weights are for your goal: ${goal.toLowerCase()}.` : ''}</T>
         <View style={styles.bar}>
           <Fact value={`${minutes} min`} label="Duration" />
           <Fact value={`${plannedKcal(routine.items.map(toLog), goal, profile)} kcal`} label="Estimated burn" />
@@ -61,19 +72,23 @@ export default function WorkoutDetailScreen() {
           </Card>
         )}
         <Card style={{ paddingVertical: space.sm }}>
-          {routine.items.map((e, i) => (
+          {routine.items.map((e, i) => {
+            // A programme has no weights of its own, so show what the last time suggests.
+            const kg = program ? suggestPart(0, e, lastTime(e.name, sessions)?.log ?? null, (x) => weight.step(x, 1)).kg : e.kg;
+            return (
             <Touch key={e.name} accessibilityRole="button" accessibilityLabel={`How to do ${e.name}`} style={[styles.exercise, i > 0 && styles.divider]}
               onPress={() => router.push({ pathname: '/exercise', params: { name: e.name } })}>
               <ExercisePhoto name={e.name} />
               <View style={{ flex: 1, gap: 2 }}>
                 <T variant="label">{e.name}</T>
                 <T variant="small" color={colors.muted}>
-                  {e.sets} × {e.seconds ? duration(e.seconds) : `${e.reps} reps`}{e.kg ? `, ${weight.show(e.kg)}` : ''}
+                  {e.sets} × {e.seconds ? duration(e.seconds) : `${e.reps} reps`}{kg ? `, ${weight.show(kg)}` : ''}{e.link && i < routine.items.length - 1 ? ', superset with the next one' : ''}
                 </T>
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />
             </Touch>
-          ))}
+            );
+          })}
         </Card>
       </Screen>
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>

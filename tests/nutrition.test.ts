@@ -80,6 +80,14 @@ test('reads a typed Indian meal', () => {
   assert.deepEqual(read(' + , '), []);
 });
 
+test('reads a meal the way people say it', () => {
+  assert.deepEqual(read('two roti and a bowl of dahi'), [['Roti (chapati), homemade', 80], ['Dahi (curd), whole milk', 200]]);
+  assert.deepEqual(read('One and a half katori rajma, half a banana.'), [['Rajma curry (kidney beans)', 225], ['Banana', 59]]);
+  assert.deepEqual(read('do roti aur ek katori dahi'), [['Roti (chapati), homemade', 80], ['Dahi (curd), whole milk', 150]]);
+  assert.deepEqual(read('3 pieces of roti + 1/2 katori rice'), [['Roti (chapati), homemade', 120], ['Rice (chawal), white, cooked', 75]]);
+  assert.deepEqual(read('Ten eggs with 100 g dahi'), [['Egg, boiled', 500], ['Dahi (curd), whole milk', 100]]);
+});
+
 test('soya chunks and dahi add up to the label values', () => {
   const meals = starters();
   const [first] = meals;
@@ -97,5 +105,22 @@ test('Indian food values are consistent', () => {
     const fromMacros = protein * 4 + carbs * 4 + fat * 9;
     assert.ok(Math.abs(fromMacros - kcal) / kcal < 0.12, `${name}: ${kcal} against ${fromMacros}`);
     assert.ok(portions.length >= 2 && portions.length % 2 === 0, name);
+  }
+});
+
+test('a meal said out loud can start with who ate it', () => {
+  const index = buildIndex(indianFoods.map(toFood), true);
+  for (const start of ['I had ', 'Today I ate ', 'For breakfast, I have had ', 'maine ', 'Okay so I’ve just had ', '']) {
+    assert.deepEqual(readMeal(`${start}2 roti and a glass of milk.`, index).map((r) => [r.item?.food.name, r.item?.count]), [['Roti (chapati), homemade', 2], ['Milk, toned', 1]], start);
+  }
+});
+
+test('what the camera is told to call a food is found again', () => {
+  const index = buildIndex(indianFoods.map(toFood), true);
+  for (const [name] of indianFoods) {
+    const short = name.split(' (')[0].replace(/,/g, '').toLowerCase();
+    const found = readMeal(`100 g ${short}`, index)[0].item?.food.name;
+    // Curd and milk come in two kinds, and dal in several; either will do.
+    assert.ok(found && found.split(/[ ,]/)[0] === name.split(/[ ,]/)[0], `${short} -> ${found}`);
   }
 });

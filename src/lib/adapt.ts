@@ -1,5 +1,5 @@
 // Turns how each muscle felt into next week's number of sets. Pure, so it can be tested in Node.
-import type { ExerciseLog, Feedback, Muscle, Rating, Session } from './training.ts';
+import type { ExerciseLog, Feedback, Muscle, Rating, Session, Target } from './training.ts';
 
 const DAY = 86_400_000;
 /** After a gap this long, start from the routine again. */
@@ -35,15 +35,16 @@ export const recentlyTrained = (muscle: Muscle, sessions: Session[], now: number
   sessions.some((s) => now - s.startedAt < 10 * DAY && now - s.startedAt > DAY / 2 && trained(s.exercises).includes(muscle));
 
 export type Change = { muscle: Muscle; by: -1 | 1; exercise: string };
-type Item = { name: string; sets: number; planned?: number };
+type Item = Pick<Target, 'sets' | 'planned' | 'easy'> & { name: string };
 
 /**
  * A routine with the sets that ratings have earned or cost it. Each week builds on the last, until the routine is
  * edited or there's a long break.
  */
 export function adapt<I extends Item>(items: I[], planId: string, sessions: Session[], now: number): { items: I[]; changes: Change[] } {
-  const last = sessions.find((s) => s.planId === planId);
-  if (!last || now - last.startedAt > BREAK) return { items, changes: [] };
+  const last = sessions.find((s) => s.planId === planId && !s.exercises.some((e) => e.target.easy));
+  // A lighter week is meant to be short, so ratings don't touch it.
+  if (!last || now - last.startedAt > BREAK || items.some((i) => i.easy)) return { items, changes: [] };
   const logs = new Map(last.exercises.map((e) => [e.name, e]));
   const next = items.map((i) => {
     const target = logs.get(i.name)?.target;

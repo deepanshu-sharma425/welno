@@ -12,9 +12,10 @@ const empty = { grams: '100', kcal: '', protein: '', carbs: '', fat: '' };
 
 export default function CreateFoodScreen() {
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ day?: string; meal?: string; name?: string }>();
+  // From the barcode scanner it can start with a code and with numbers for 100 g.
+  const params = useLocalSearchParams<{ day?: string; meal?: string; name?: string; code?: string } & Partial<typeof empty>>();
   const [name, setName] = useState(params.name ?? '');
-  const [values, setValues] = useState(empty);
+  const [values, setValues] = useState(() => Object.fromEntries(fields.map(([k]) => [k, params[k] ?? empty[k]])) as typeof empty);
   const [error, setError] = useState('');
 
   const refuse = (problem: string) => {
@@ -32,7 +33,7 @@ export default function CreateFoodScreen() {
     const per100 = (v: number) => (v * 100) / n.grams;
     success();
     addCustomFood({
-      name: name.trim(), custom: true, kcal: per100(n.kcal), protein: per100(n.protein), carbs: per100(n.carbs), fat: per100(n.fat),
+      name: name.trim(), custom: true, ...(params.code && { code: params.code }), kcal: per100(n.kcal), protein: per100(n.protein), carbs: per100(n.carbs), fat: per100(n.fat),
       portions: [{ label: 'serving', grams: n.grams }],
     });
     router.replace({ pathname: '/food/amount', params: { day: params.day ?? '', meal: params.meal ?? '', name: name.trim() } });

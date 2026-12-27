@@ -14,7 +14,7 @@ const weights: Record<string, number> = {
 };
 /** Kitchen measures, used when the food doesn't list its own size for them. */
 const measures: Record<string, number> = { katori: 150, bowl: 200, cup: 240, glass: 250, plate: 250, tbsp: 15, tsp: 5, handful: 30, scoop: 30 };
-const NUMBER = String.raw`(\d+(?:[.,]\d+)?|\d+\s*/\s*\d+|half|quarter)`;
+const NUMBER = String.raw`(\d+\s*/\s*\d+|\d+(?:[.,]\d+)?|half|quarter)`;
 const PIECE = new RegExp(String.raw`^${NUMBER}?\s*([a-z]+)?\b\s*(?:of\s+)?(.*)$`, 'i');
 
 const VOLUME = /cup|tbsp|tsp|\boz\b|serving|\blb\b|package|container/i;
@@ -27,23 +27,40 @@ function amountOf(text: string | undefined): number | null {
   return b ? a / b : a;
 }
 
+/** Numbers as people say them, in English and in Hindi written with English letters. */
+const spoken: Record<string, string> = {
+  one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', twelve: '12', dozen: '12',
+  a: '1', an: '1', ek: '1', do: '2', teen: '3', chaar: '4', paanch: '5', aadha: 'half', aadhi: 'half', dedh: '1.5', dhai: '2.5',
+};
+const SPOKEN = new RegExp(String.raw`(^|[+,\n&]\s*|\b(?:and|with|aur)\s+)(${Object.keys(spoken).join('|')})(?=\s)`, 'gi');
+const digits = (text: string) => text
+  .replace(SPOKEN, (_, before: string, word: string) => before + spoken[word.toLowerCase()])
+  .replace(/\b(\d+)\s+and\s+(?:a\s+|1\s+)?half\b/gi, '$1.5')
+  .replace(/\b(half|quarter)\s+an?\b/gi, '$1')
+  .replace(/\b1\s+(half|quarter)\b/gi, '$1');
+/** How people start when they say it out loud. */
+const OPENING = /^\s*(?:(?:so|ok|okay|today|yesterday|for (?:breakfast|lunch|dinner|snacks?))[\s,]+)*(?:(?:i|we)(?:'ve|’ve| have)?(?: just)? (?:had|have|ate|eaten|eat|drank|drunk)|maine)\s+/i;
+/** "2 pieces of cake" counts the food itself. */
+const PIECES = /^(?:pieces?|pcs?|nos?|slices?)$/;
+
 export type Reading = { /** What was typed for this item. */ text: string; item: MealItem | null };
 
 /** Reads each part of a typed meal. Items that match no food come back as null, so they can be shown rather than dropped. */
 export function readMeal(text: string, index: Index): Reading[] {
-  return text.split(/\s*(?:\+|,(?!\d)|\n|&|\band\b|\bwith\b)\s*/i).map((t) => t.trim()).filter(Boolean).map((part) => {
+  return digits(text.replace(OPENING, '')).split(/\s*(?:\+|,(?!\d)|\n|&|\band\b|\bwith\b|\baur\b)\s*|\.\s+|\.$/i).map((t) => t.trim()).filter(Boolean).map((part) => {
     const [, number, word = '', rest = ''] = PIECE.exec(part) ?? [];
     const count = amountOf(number);
     const unit = word.toLowerCase().replace(/(?<=katori|bowl|cup|plate|scoop|handful)s$/, '');
     const counted = unit in weights || unit in measures;
     // Without a unit, the word belongs to the food: "3 roti".
-    const query = (counted && count !== null ? rest : [word, rest].join(' ')).trim() || part;
+    const query = ((counted || PIECES.test(unit)) && count !== null && rest ? rest : [word, rest].join(' ')).trim() || part;
     const food = searchFoods(index, query, 1)[0];
     if (!food || count === 0) return { text: part, item: null };
     if (count !== null && unit in weights) return { text: part, item: { food, portion: GRAMS, count: count * weights[unit] } };
-    const own = food.portions.find((p) => p.label.toLowerCase().startsWith(unit)) as Portion | undefined;
+    const own = food.portions.find((p) => p.label.toLowerCase().startsWith(unit.replace(/s$/, ''))) as Portion | undefined;
     const portion = counted && count !== null
       ? own ?? { label: unit, grams: measures[unit] }
+      : PIECES.test(unit) && own ? own
       // "3 eggs" means three of the food, not three cups of it.
       : food.portions.find((p) => !VOLUME.test(p.label)) ?? food.portions[0] ?? { label: '100 g', grams: 100 };
     return { text: part, item: { food, portion, count: count ?? 1 } };

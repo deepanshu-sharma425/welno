@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { SectionList, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Card, IconButton, T } from '@/components/ui';
+import { Card, IconButton, Page, T } from '@/components/ui';
 import { light } from '@/lib/device';
 import { shortDate, useWeight } from '@/lib/format';
 import { remove } from '@/lib/haptics';
@@ -27,44 +27,46 @@ export default function WeighInsScreen() {
   const first = all.at(-1);
 
   return (
-    <SectionList
-      style={{ backgroundColor: colors.bg }} contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.xxl }}
-      showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false} initialNumToRender={14} windowSize={light ? 5 : 9}
-      sections={months} keyExtractor={(w) => w.day}
-      ListHeaderComponent={
-        <View style={{ gap: space.xl }}>
-          <View style={styles.header}>
-            <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/weight'))} />
-            <T variant="title" style={{ flex: 1 }}>Weight history</T>
+    <Page>
+      <SectionList
+        contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl }}
+        showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false} initialNumToRender={14} windowSize={light ? 5 : 9}
+        sections={months} keyExtractor={(w) => w.day}
+        ListHeaderComponent={
+          <View style={{ gap: space.xl }}>
+            <View style={styles.header}>
+              <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/weight'))} />
+              <T variant="title" style={{ flex: 1 }}>Weight history</T>
+            </View>
+            {first && all.length > 1 && (
+              <Card style={{ gap: space.lg }}>
+                <View>
+                  <T variant="small" color={colors.muted}>Since {longDate(first.at)}</T>
+                  <T variant="title">{moved(all[0].kg - first.kg, weight.show)}</T>
+                  <T color={colors.muted}>{weight.show(first.kg)} then, {weight.show(all[0].kg)} now</T>
+                </View>
+                <View style={styles.header}>
+                  <Fact label="Lowest" value={weight.show(Math.min(...all.map((w) => w.kg)))} />
+                  <Fact label="Highest" value={weight.show(Math.max(...all.map((w) => w.kg)))} />
+                  <Fact label="Weigh-ins" value={String(all.length)} />
+                </View>
+              </Card>
+            )}
           </View>
-          {first && all.length > 1 && (
-            <Card style={{ gap: space.lg }}>
-              <View>
-                <T variant="small" color={colors.muted}>Since {longDate(first.at)}</T>
-                <T variant="title">{moved(all[0].kg - first.kg, weight.show)}</T>
-                <T color={colors.muted}>{weight.show(first.kg)} then, {weight.show(all[0].kg)} now</T>
-              </View>
-              <View style={styles.header}>
-                <Fact label="Lowest" value={weight.show(Math.min(...all.map((w) => w.kg)))} />
-                <Fact label="Highest" value={weight.show(Math.max(...all.map((w) => w.kg)))} />
-                <Fact label="Weigh-ins" value={String(all.length)} />
-              </View>
-            </Card>
-          )}
-        </View>
-      }
-      renderSectionHeader={({ section }) => (
-        <View style={styles.month}>
-          <T variant="heading" style={{ flex: 1 }}>{monthName(section.at)}</T>
-          <T variant="small" color={colors.muted}>Average {weight.show(section.average)}</T>
-        </View>
-      )}
-      renderItem={({ item, index, section }) => (
-        <Row item={item} top={index === 0} bottom={index === section.data.length - 1} only={all.length === 1} kg={weight.show(item.kg)}
-          change={item.change === null ? 'First weigh-in' : moved(item.change, weight.show)} />
-      )}
-      ListEmptyComponent={<T color={colors.muted} style={{ marginTop: space.xl }}>Nothing logged yet. Save today’s weight and it will show here with its date.</T>}
-    />
+        }
+        renderSectionHeader={({ section }) => (
+          <View style={styles.month}>
+            <T variant="heading" style={{ flex: 1 }}>{monthName(section.at)}</T>
+            <T variant="small" color={colors.muted}>Average {weight.show(section.average)}</T>
+          </View>
+        )}
+        renderItem={({ item, index, section }) => (
+          <Row item={item} top={index === 0} bottom={index === section.data.length - 1} only={all.length === 1} kg={weight.show(item.kg)}
+            change={item.change === null ? 'First weigh-in' : moved(item.change, weight.show)} />
+        )}
+        ListEmptyComponent={<T color={colors.muted} style={{ marginTop: space.xl }}>Nothing logged yet. Save today’s weight and it will show here with its date.</T>}
+      />
+    </Page>
   );
 }
 

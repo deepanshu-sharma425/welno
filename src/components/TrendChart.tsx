@@ -86,8 +86,8 @@ export function TrendChart({ points, dots = [], goal, fromZero, show, caption, h
         )}
       </View>
       <View style={[styles.dates, { marginLeft: margin }]}>
-        <T variant="small" color={colors.muted}>{day(from)}</T>
-        {day(to) !== day(from) && <T variant="small" color={colors.muted}>{day(to)}</T>}
+        <T variant="small" color={colors.muted} style={{ flex: 1 }}>{day(from)}</T>
+        {day(to) !== day(from) && <T variant="small" color={colors.muted} style={{ flex: 1, textAlign: 'right' }}>{day(to)}</T>}
       </View>
     </View>
   );
@@ -96,5 +96,5 @@ export function TrendChart({ points, dots = [], goal, fromZero, show, caption, h
 const styles = StyleSheet.create({
   tick: { position: 'absolute', left: 0, lineHeight: TICK, paddingRight: 8, pointerEvents: 'none' },
   hit: { position: 'absolute', top: 0, bottom: 0 },
-  dates: { flexDirection: 'row', justifyContent: 'space-between' },
+  dates: { flexDirection: 'row' },
 });

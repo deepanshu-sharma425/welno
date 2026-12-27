@@ -5,7 +5,9 @@ import { AboutYou } from '@/components/AboutYou';
 import { AlertPrompt } from '@/components/AlertPrompt';
 import { GearPicker, GoalPicker, GymDaysPicker, HapticsPicker, LengthPicker, LookPicker, onOff } from '@/components/choices';
 import { ConnectGoogle } from '@/components/ConnectGoogle';
+import { ExportData } from '@/components/ExportData';
 import { LogOut } from '@/components/LogOut';
+import { RemindPicker } from '@/components/RemindPicker';
 import { Button, Card, IconButton, PrivacyLink, Screen, Segments, Stepper, T } from '@/components/ui';
 import { number } from '@/lib/format';
 import { get, saveFoodGoals, saveProfile, setLook, useStore } from '@/lib/store';
@@ -23,6 +25,8 @@ export default function SettingsScreen() {
   const units = useStore((s) => s.profile.units);
   const vivid = useStore((s) => s.look.vivid);
   const alerts = useStore((s) => s.look.alerts);
+  const warm = useStore((s) => s.look.warmUps);
+  const left = useStore((s) => s.look.repsLeft);
   // Back up once on the way out rather than after every tap.
   useEffect(() => () => void sync(), []);
   return (
@@ -44,6 +48,15 @@ export default function SettingsScreen() {
           <AlertPrompt color={colors.ink} />
         </Section>
       )}
+      {Platform.OS !== 'web' && <Section title="Workout reminders"><RemindPicker /></Section>}
+      <Section title="Warm-up sets">
+        <Segments options={onOff} value={onOff[warm ? 0 : 1]} onChange={(v) => setLook({ warmUps: v === 'On' })} />
+        <T variant="small" color={colors.muted}>Suggests lighter sets before the first heavy one for a muscle.</T>
+      </Section>
+      <Section title="Reps left">
+        <Segments options={onOff} value={onOff[left ? 0 : 1]} onChange={(v) => setLook({ repsLeft: v === 'On' })} />
+        <T variant="small" color={colors.muted}>After a set, say how many more reps you could have done. Your next weights follow it.</T>
+      </Section>
       <Section title="Goal"><GoalPicker /></Section>
       <Section title="Gym days a week">
         <GymDaysPicker />
@@ -56,10 +69,12 @@ export default function SettingsScreen() {
       </Section>
       <Section title="About you"><AboutYou /></Section>
       <FoodGoals />
+      <Section title="Export your data"><ExportData /></Section>
       <Section title="Account">
         <T color={colors.muted}>{email}</T>
         <ConnectGoogle />
         <LogOut bg={colors.surface} />
+        <Button title="Delete account" icon="trash-outline" bg={colors.surface} color={colors.error} onPress={() => router.push('/delete-account')} />
         <PrivacyLink />
       </Section>
     </Screen>

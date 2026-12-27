@@ -1,16 +1,20 @@
 import { View } from 'react-native';
+import { router } from 'expo-router';
+import { goals } from '@/data/routines';
 import { walkingKcal } from '@/lib/calories';
-import { useWeight } from '@/lib/format';
+import { number, useWeight } from '@/lib/format';
 import { connectSteps, useSteps } from '@/lib/steps';
 import { useStore } from '@/lib/store';
+import { dayKey } from '@/lib/training';
 import { space, useTheme } from '@/theme';
+import { BarChart } from './BarChart';
 import { Button, Card, T } from './ui';
 
 const copy = {
   checking: ['Checking for step data', null],
   unsupported: ['Step counting works in the Android app.', null],
   install: ['Get Health Connect to see your steps here.', 'Get Health Connect'],
-  disconnected: ['See your daily steps here.', 'Connect steps'],
+  disconnected: ['See your steps for every day here. They’re saved with your account.', 'Connect steps'],
   blocked: ['Steps access is off. In Health Connect, choose Welno and allow all.', 'Open Health Connect'],
   connected: ['Your steps are connected.', null],
   error: ['Couldn’t read your steps.', 'Try again'],
@@ -41,6 +45,29 @@ export function StepsCard() {
       </View>
       <WalkingNote />
       {action && <Button title={action} icon="footsteps" onPress={() => void connectSteps()} />}
+    </Card>
+  );
+}
+
+/** The last seven days, with the way to all the others. */
+export function StepsWeek({ days, selected, onSelect }: { days: Date[]; selected: string; onSelect: (day: string) => void }) {
+  const { colors, data } = useTheme();
+  const { status, days: all } = useSteps();
+  const keys = days.map(dayKey);
+  const steps = all[selected] ?? 0;
+  const again = status === 'connected' || status === 'checking' || status === 'unsupported' ? null : copy[status];
+  return (
+    <Card style={{ gap: space.lg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.md }}>
+        <T variant="heading" style={{ flex: 1 }}>Steps</T>
+        <T color={colors.muted}>{number(steps)} of {number(goals.steps)}</T>
+      </View>
+      <BarChart height={84} color={data.steps} selected={keys.indexOf(selected)} onSelect={(i) => onSelect(keys[i])} bars={days.map((d, i) => ({
+        label: d.toLocaleDateString('en', { weekday: 'short' }), value: all[keys[i]] ?? 0,
+        description: `${d.toLocaleDateString('en', { weekday: 'long' })}, ${number(all[keys[i]] ?? 0)} steps`,
+      }))} />
+      {again && <Button title={again[1]} icon="footsteps" onPress={() => void connectSteps()} />}
+      <Button title="See every day" icon="calendar" bg={colors.bg} onPress={() => router.push('/steps')} />
     </Card>
   );
 }

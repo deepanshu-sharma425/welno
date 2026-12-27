@@ -30,26 +30,30 @@ export function T({ variant = 'body', color, style, ...rest }: TProps) {
   return <Text {...rest} style={[variants[variant], color !== undefined && { color }, style]} />;
 }
 
-type ScreenProps = { children: ReactNode; topInset?: boolean; bottomInset?: boolean };
+type ScreenProps = { children: ReactNode; bottomInset?: boolean };
 
-export function Screen({ children, topInset = true, bottomInset = false }: ScreenProps) {
+/** Keeps what scrolls inside it from sliding under the phone’s clock. */
+export function Page({ children }: { children: ReactNode }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  return <View style={[styles.screen, { paddingTop: insets.top }]}>{children}</View>;
+}
+
+export function Screen({ children, bottomInset = false }: ScreenProps) {
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollView
-      style={styles.screen}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      contentContainerStyle={{
-        paddingHorizontal: space.xl,
-        paddingTop: topInset ? insets.top + space.lg : space.lg,
-        paddingBottom: space.xxl + (bottomInset ? insets.bottom : 0),
-        gap: space.xl,
-      }}
-    >
-      {children}
-    </ScrollView>
+    <Page>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{
+          paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.xxl + (bottomInset ? insets.bottom : 0), gap: space.xl,
+        }}
+      >
+        {children}
+      </ScrollView>
+    </Page>
   );
 }
 
@@ -139,6 +143,23 @@ export function IconButton({ name, label, onPress, disabled, bg, color }: {
   );
 }
 
+/** A small button with its word under the icon, for a row of side actions. `dark` is for panels that are always dark. */
+export function Tool({ icon, label, onPress, on, disabled, dark }: { icon: IconName; label: string; onPress: () => void; on?: boolean; disabled?: boolean; dark?: boolean }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const color = dark ? (on ? colors.onFill : colors.onPanel) : on ? colors.onInk : colors.ink;
+  const bg = dark ? (on ? colors.onPanel : colors.panel) : on ? colors.ink : colors.surface;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, disabled }} disabled={disabled} onPress={() => {
+      tap();
+      onPress();
+    }} style={({ pressed }) => [styles.tool, { backgroundColor: bg }, pressed && styles.pressed, disabled && styles.disabled]}>
+      <Ionicons name={icon} size={20} color={color} />
+      <T variant="small" color={color} numberOfLines={1} style={{ fontSize: 13 }}>{label}</T>
+    </Pressable>
+  );
+}
+
 /** Row of mutually exclusive options. Null means none has been chosen yet. `dark` is for panels that are always dark. */
 export function Segments<V extends string>({ options, value, onChange, dark }: {
   options: readonly V[]; value: V | null; onChange: (v: V) => void; dark?: boolean;
@@ -172,16 +193,19 @@ export function Segments<V extends string>({ options, value, onChange, dark }: {
 }
 
 /** One of several things to pick, side by side. `fill` shares a row out between them, so five short ones fit on a phone. */
-export function Chip({ label, selected, onPress, fill }: { label: string; selected: boolean; onPress: () => void; fill?: boolean }) {
+export function Chip({ label, selected, onPress, fill, dark, name }: {
+  label: string; selected: boolean; onPress: () => void; fill?: boolean; /** For panels that are always dark. */ dark?: boolean; /** What a screen reader says, when the label is short. */ name?: string;
+}) {
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} style={[styles.chip, fill && styles.fill, selected && { backgroundColor: colors.ink }]}
+    <Pressable accessibilityRole="button" accessibilityLabel={name ?? label} accessibilityState={{ selected }}
+      style={[styles.chip, dark && { backgroundColor: colors.panel }, fill && styles.fill, selected && { backgroundColor: dark ? colors.onPanel : colors.ink }]}
       onPress={() => {
         tap();
         onPress();
       }}>
-      <T variant="small" color={selected ? colors.onInk : colors.ink}>{label}</T>
+      <T variant="small" color={dark ? (selected ? colors.onFill : colors.onPanel) : selected ? colors.onInk : colors.ink}>{label}</T>
     </Pressable>
   );
 }
@@ -219,6 +243,7 @@ const useStyles = makeStyles(({ colors }) => ({
   iconButton: {
     width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center',
   },
+  tool: { flex: 1, minHeight: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2 },
   pressed: { opacity: 0.75 },
   disabled: { opacity: 0.4 },
   chip: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.sunken, justifyContent: 'center' },

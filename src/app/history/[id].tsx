@@ -32,6 +32,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
   const previous = useMemo(() => previousOf(session, sessions), [session, sessions]);
 
   const records = useMemo(() => sessionRecords(session, sessions), [session, sessions]);
+  const writeNote = () => router.push({ pathname: '/note', params: { session: session.id } });
 
   return (
     <Screen bottomInset>
@@ -43,6 +44,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
             {new Date(session.startedAt).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' })}
           </T>
         </View>
+        <IconButton name="share-social" label="Share this workout" onPress={() => router.push({ pathname: '/share', params: { id: session.id } })} />
       </View>
 
       <Card style={styles.verdict}>
@@ -60,6 +62,14 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
           </T>
         </View>
       </Card>
+
+      {session.note ? (
+        <Card style={{ gap: space.md }}>
+          <T variant="heading">Your note</T>
+          <T>{session.note}</T>
+          <Button title="Change note" bg={colors.bg} onPress={writeNote} />
+        </Card>
+      ) : <Button title="Add a note" icon="create" bg={colors.surface} onPress={writeNote} />}
 
       {records.length > 0 && (
         <Card style={{ gap: space.sm, backgroundColor: colors.light }}>
@@ -79,6 +89,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
       <NextTime session={session} />
       <MuscleRatings session={session} />
       <CoachNote session={session} result={result} />
+      <Button title="Ask the coach" icon="chatbubble-ellipses" bg={colors.surface} onPress={() => router.push({ pathname: '/coach', params: { ask: `How was my last ${session.title} workout?` } })} />
       <Compare session={session} previous={previous} />
       <Card><HeatReplay frames={frames} /></Card>
 
@@ -207,6 +218,7 @@ function Compare({ session, previous }: { session: Session; previous?: Session }
   }
   const weighted = averageKg(session.exercises) > 0 && averageKg(previous.exercises) > 0;
   const before = intensity(previous, weighted);
+  const light = session.exercises.some((e) => e.target.easy);
   const change = before ? Math.round((intensity(session, weighted) / before - 1) * 100) : 0;
   const rows: [string, (s: Session) => number, (n: number) => string][] = [
     ['Effort', (s) => s.effort, (n) => `${n}/10`],
@@ -222,6 +234,7 @@ function Compare({ session, previous }: { session: Session; previous?: Session }
       <T variant="heading">
         {change === 0 ? 'Same intensity as last time' : `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} intense than last time`}
       </T>
+      {light && <T color={colors.muted}>This was a lighter week, so it should feel easier.</T>}
       <View style={styles.row}>
         <T variant="small" color={colors.muted} style={{ flex: 1.3 }}> </T>
         <T variant="small" color={colors.muted} style={styles.cell}>Last time</T>

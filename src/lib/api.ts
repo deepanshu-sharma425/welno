@@ -8,7 +8,15 @@ import type { Routine } from '@/data/routines';
 import { sessionHeaders } from './auth-client';
 import { describeNext, describeSet, duration, weightIn, type Weight } from './format';
 import { outcome } from './progression';
-import { countKcal, get, needsCount, resumeFrom, set, unsent, type CoachNote, type Profile } from './store';
+import { mergeSteps, type StepDays } from './step-days';
+import { countKcal, extrasOf, get, needsCount, resumeFrom, set, unsent, type CoachNote, type Profile } from './store';
+
+/** The server answered, but with a refusal. */
+class Refused extends Error {
+  constructor(readonly status: number) {
+    super(`Refused with ${status}`);
+  }
+}
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
@@ -18,11 +26,12 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   });
   const { account } = get();
   if (response.status === 401 && account) set({ account: { ...account, expired: true } });
-  if (!response.ok) throw new Error(`${path} returned ${response.status}`);
+  if (!response.ok) throw new Refused(response.status);
   return response.json() as Promise<T>;
 }
 
 const BATCH = 20;
+const STEP_BATCH = 200;
 let syncing: Promise<boolean> | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const [SOONEST, LATEST] = [5_000, 300_000];
@@ -68,6 +77,19 @@ async function push(): Promise<boolean> {
       await call('/api/profile', { profile: { ...profile, foodGoals } });
       set({ profilePending: get().profile !== profile || get().foodGoals !== foodGoals });
     }
+    if (get().extrasPending) {
+      const extras = extrasOf(get());
+      await call('/api/extras', { extras });
+      const now = extrasOf(get());
+      set({ extrasPending: (Object.keys(extras) as (keyof typeof extras)[]).some((k) => now[k] !== extras[k]) });
+    }
+    while (get().stepsPending.length) {
+      const { steps, stepsPending } = get();
+      const batch = stepsPending.slice(0, STEP_BATCH);
+      await call('/api/steps', { days: batch.map((day) => ({ day, steps: steps[day] })) });
+      // A day that went up while this was in flight stays pending.
+      set({ stepsPending: get().stepsPending.filter((d) => !batch.includes(d) || get().steps[d] !== steps[d]) });
+    }
     while (get().pending.length || get().routinesPending) {
       const { pending, sessions, routines } = get();
       const batch = pending.slice(0, BATCH);
@@ -97,16 +119,20 @@ async function push(): Promise<boolean> {
 
 /** Downloads the account's data and merges it with what is already here. */
 export async function pull(): Promise<void> {
-  const [remote, eaten, { profile: saved }, unfinished] = await Promise.all([
+  const [remote, eaten, { profile: saved }, unfinished, { extras }, { days: walked }] = await Promise.all([
     call<{ sessions: Session[]; routines: Routine[] }>('/api/workouts'),
     call<Eaten>('/api/food'),
     call<{ profile: (Profile & { foodGoals: Macros }) | null }>('/api/profile'),
     call<{ sets: SetRow[] }>('/api/sets'),
+    call<{ extras: Partial<ReturnType<typeof extrasOf>> | null }>('/api/extras'),
+    call<Walked>('/api/steps'),
   ]);
   if (saved && !get().profile.ready) {
     const { foodGoals, ...profile } = saved;
     set({ profile: { ...get().profile, ...profile }, foodGoals, profilePending: false });
   }
+  mergeExtras(extras ?? {});
+  mergeWalked(walked);
   const { sessions, routines } = get();
   const stored = new Set(remote.sessions.map((s) => s.id));
   const have = new Set(sessions.map((s) => s.id));
@@ -125,6 +151,34 @@ export async function pull(): Promise<void> {
   mergeFood(eaten);
   // A workout started on another phone, or before the app was reinstalled.
   resumeFrom(unfinished.sets);
+}
+
+/** What is on this phone was written by the same person more recently, so it wins. */
+function mergeExtras({ exerciseNotes = {}, ownExercises = [], measures = {}, program = null }: Partial<ReturnType<typeof extrasOf>>) {
+  const here = extrasOf(get());
+  const names = new Set(here.ownExercises.map((e) => e.name));
+  const days = new Set([...Object.keys(measures), ...Object.keys(here.measures)]);
+  set({
+    exerciseNotes: { ...exerciseNotes, ...here.exerciseNotes },
+    ownExercises: [...here.ownExercises, ...ownExercises.filter((e) => !names.has(e.name))],
+    measures: Object.fromEntries([...days].map((d) => [d, { ...measures[d], ...here.measures[d] }])),
+    program: here.program ?? program,
+    extrasPending: Object.keys(here.exerciseNotes).length + here.ownExercises.length + Object.keys(here.measures).length > 0 || here.program !== null,
+  });
+}
+
+type Walked = { days: { day: string; steps: number }[] };
+function mergeWalked(list: Walked['days']) {
+  const saved: StepDays = Object.fromEntries(list.map((d) => [d.day, d.steps]));
+  const { days: steps } = mergeSteps(get().steps, saved);
+  set({ steps, stepsPending: Object.keys(steps).filter((d) => steps[d] > (saved[d] ?? 0)) });
+}
+/** Brings in the steps that the person's phone has saved, for places that can't count any. */
+export async function pullSteps(): Promise<void> {
+  const { account } = get();
+  if (!account || account.expired) return;
+  const { days } = await call<Walked>('/api/steps');
+  if (get().account?.id === account.id) mergeWalked(days);
 }
 
 type Eaten = { days: { day: string; entries: FoodEntry[] }[]; foods: Food[]; /** Null until this account first saves its meals. */ meals: SavedMeal[] | null };
@@ -182,4 +236,33 @@ export function fetchNote(s: Session, a: Assessment): Promise<void> {
     .finally(() => inFlight.delete(s.id));
   inFlight.set(s.id, request);
   return request;
+}
+
+export type Reply = { text: string; error?: undefined } | { text?: undefined; error: string };
+/** Asks the server for some text and turns whatever went wrong into words. `limit` is what to say once today's share is used up. */
+async function reply(path: string, body: unknown, limit: string, failed: string): Promise<Reply> {
+  try {
+    return { text: (await call<{ text: string }>(path, body)).text };
+  } catch (error) {
+    if (!(error instanceof Refused)) return { error: 'Couldn’t connect. Check your connection and try again.' };
+    return { error: error.status === 429 ? limit : error.status === 401 ? 'Log in again to use this.' : failed };
+  }
+}
+/** A photo of a meal as text that can be checked, such as "2 roti + 1 katori dal". */
+export const readPhoto = (photo: string) =>
+  reply('/api/meal', { photo }, 'That’s all the photos for today. Type your meal instead.', 'Couldn’t read that photo. Try again, or type your meal.');
+export const readVoice = (voice: string, type: 'm4a' | 'webm') =>
+  reply('/api/meal', { voice, type }, 'That’s all the recordings for today. Type your meal instead.', 'Couldn’t make that out. Try again, or type your meal.');
+export const askCoach = (about: unknown, lines: { role: 'user' | 'assistant'; text: string }[]) =>
+  reply('/api/chat', { about, lines }, 'That’s all the questions for today. Ask again tomorrow.', 'The coach can’t answer right now. Try again in a minute.');
+
+/** Deletes the account on the server. Returns the reason when it couldn't. */
+export async function eraseAccount(password?: string): Promise<'done' | 'password' | 'tries' | 'offline'> {
+  try {
+    await call('/api/account', { sure: true, password });
+    return 'done';
+  } catch (error) {
+    if (!(error instanceof Refused)) return 'offline';
+    return error.status === 403 ? 'password' : error.status === 429 ? 'tries' : 'offline';
+  }
 }

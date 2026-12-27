@@ -38,6 +38,7 @@ export default function AddFoodScreen() {
       <View style={styles.header}>
         <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
         <T variant="title" style={{ flex: 1 }}>Add to {meal.toLowerCase()}</T>
+        <IconButton name="barcode-outline" label="Scan a barcode" onPress={() => router.push({ pathname: '/food/scan', params: { day, meal } })} />
       </View>
       <View style={styles.search}>
         <Ionicons name="search" size={20} color={colors.muted} />
