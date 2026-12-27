@@ -1,6 +1,7 @@
 import { expo } from '@better-auth/expo';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { runTask } from 'expo-server';
+import { db } from './db.ts';
 import { canMail, sendResetLink } from './mail.ts';
 import { neonDialect } from './neon-dialect.ts';
 
@@ -20,7 +21,9 @@ export const authOptions = {
   emailAndPassword: {
     enabled: true, minPasswordLength: 8, revokeSessionsOnPasswordReset: true,
     // Links to our own page. The address comes from the server's settings, never from what the browser sent.
-    ...(canMail && { sendResetPassword: ({ user, url, token }: { user: { email: string }; url: string; token: string }) => sendResetLink(user.email, new URL(`/reset?token=${token}`, url).href) }),
+    ...(canMail && { sendResetPassword: ({ user, url, token }: { user: { email: string }; url: string; token: string }) => Promise.all([
+      sendResetLink(user.email, new URL(`/reset?token=${token}`, url).href), db()`delete from verification where "expiresAt" < now()`,
+    ]).then(() => {}) }),
   },
   socialProviders: googleId && googleSecret
     ? { google: { clientId: googleId, clientSecret: googleSecret, prompt: 'select_account' } }
@@ -34,6 +37,9 @@ export const authOptions = {
     storeStateStrategy: 'cookie',
     updateAccountOnSignIn: false,
   },
+  // Expo's free hosting stops a request after 10 calls to the database, and setting a new password came to 13.
+  // So its code, which can't be guessed, isn't counted above, and old codes are cleared when a new one is asked for.
+  verification: { disableCleanup: true },
   // Anything that goes wrong with Google is explained on the login screen.
   onAPIError: { errorURL: '/account?failed=google' },
   session: { cookieCache: { enabled: true, maxAge: 300 } },
@@ -41,7 +47,7 @@ export const authOptions = {
   rateLimit: {
     enabled: true, storage: 'database',
     customRules: {
-      '/sign-in/social': false, '/callback/*': false, '/get-session': false,
+      '/sign-in/social': false, '/callback/*': false, '/get-session': false, '/reset-password': false,
       // Each one sends an email.
       '/request-password-reset': { window: 900, max: 3 },
     },

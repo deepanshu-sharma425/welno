@@ -412,6 +412,8 @@ Every route except login needs a logged-in account, and only returns that accoun
 
 Groq’s free plan allows 100 requests a day for each model (December 2026). [`limits.ts`](src/server/limits.ts) stops everyone together just below that, so the coach, photos and voice cost nothing. With more than a handful of people using them every day, they’ll run out for the day, and the app says so.
 
+Expo’s free hosting stops a request after 10 calls to other servers, and every database query is one (December 2026). Nothing shows this on your own computer. Setting a new password comes closest, with 9, so count the queries before adding to a route.
+
 The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for users, sessions and login attempts.
 
 ## Tests
