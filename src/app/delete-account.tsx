@@ -14,7 +14,7 @@ export const generateMetadata = (): Metadata => ({ title: 'Delete your account |
 const goes = [
   'Your name, email, password and Google connection',
   'Every workout, set, routine and programme',
-  'Your food, saved meals, weight, measurements and notes',
+  'Your food, saved meals, steps, weight, measurements and notes',
   'Progress photos on this phone',
 ];
 
