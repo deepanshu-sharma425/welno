@@ -20,7 +20,7 @@
   <tr>
     <td><img src="docs/screenshots/welcome.png" width="200" alt="Welcome screen with a turning 3D dumbbell"></td>
     <td><img src="docs/screenshots/home.png" width="200" alt="Home screen with the streak in the top corner, activity rings, calories and minutes"></td>
-    <td><img src="docs/screenshots/workout.png" width="200" alt="A workout in progress with a new record and a rest timer"></td>
+    <td><img src="docs/screenshots/workout.png" width="200" alt="A workout in progress, asking how many reps were left, with the rest timer running"></td>
     <td><img src="docs/screenshots/recovery.png" width="200" alt="3D body with every muscle drawn, showing which are tired and which have recovered"></td>
   </tr>
   <tr>
@@ -87,6 +87,7 @@
 
 - After two weeks of food and weight logs, the app works out what you really burn in a day.
 - Graphs over one month to a year: body weight against your target, how much stronger you’re getting over all your lifts, and the weight lifted, calories and training time of each week.
+- With Health Connect on an Android phone, your steps for every day, with the distance, the calories, your average and your best day. They’re saved with your account, so the website shows them too.
 - Your streak of weeks sits in the top corner of Home.
 - Three 3D models change as you train: a body that lights up where you worked, a barbell loaded with the plates you lifted, and a trophy that fills.
 - Body measurements over time, and progress photos side by side. The photos never leave the phone.
@@ -97,7 +98,7 @@
 - Vibrations for taps, dials, finished sets and records, with an off switch in Settings.
 - Light and dark, six colours, metric or imperial.
 - An Android home screen widget with your week, the next workout and the calories left.
-- Export workouts, food and measurements as files for Excel or Google Sheets.
+- Export workouts, food, steps and measurements as files for Excel or Google Sheets.
 - Works without a connection: what you log is saved on the phone first and backed up later.
 - Lighter on Android phones with 4 GB of memory or less: 3D is drawn smaller and less often, and pictures leave memory while the app is in the background. On a virtual phone with 2 GB and Android 9, it used about 100 MB on Home and 170 MB after opening nine screens.
 
@@ -140,9 +141,39 @@
     <td align="center">Total lifted</td>
     <td align="center">Dark mode</td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/programme.png" width="200" alt="A programme of 8 weeks with the next workout and the weeks already done"></td>
+    <td><img src="docs/screenshots/steps.png" width="200" alt="Steps for each day, with the average and the best day"></td>
+    <td><img src="docs/screenshots/readiness.png" width="200" alt="How ready you are today, from sleep, resting heart rate and heart rate variability"></td>
+    <td><img src="docs/screenshots/chat.png" width="200" alt="Asking the coach what to train today"></td>
+  </tr>
+  <tr>
+    <td align="center">Programme</td>
+    <td align="center">Steps by day</td>
+    <td align="center">Readiness</td>
+    <td align="center">Ask the coach</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/meal.png" width="200" alt="Foods and amounts found in a photo of a meal, to check before adding them"></td>
+    <td><img src="docs/screenshots/barcode.png" width="200" alt="A scanned pack of noodles with its calories, protein, carbs and fat"></td>
+    <td><img src="docs/screenshots/body.png" width="200" alt="Progress photos and a graph of waist measurements"></td>
+    <td><img src="docs/screenshots/share.png" width="200" alt="A finished workout as a picture to share"></td>
+  </tr>
+  <tr>
+    <td align="center">Meal photo</td>
+    <td align="center">Barcode</td>
+    <td align="center">Photos and measurements</td>
+    <td align="center">Share a workout</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/widget.png" width="200" alt="The widget on an Android home screen, with the week, the next workout and the calories left"></td>
+  </tr>
+  <tr>
+    <td align="center">Widget</td>
+  </tr>
 </table>
 
-These pictures are from the app. The person and the numbers in them are made up.
+These pictures are from the app. The person, their numbers, the coach’s chat answer and the foods found in the photo are made up for the pictures.
 
 ## Install it
 
@@ -169,7 +200,7 @@ There’s also an iPhone file, `Welno.ipa`, for iOS 16.4 or newer. Apple only ac
 
 With a free Apple ID the app stops opening after 7 days and has to be installed again. With a paid developer account it lasts up to a year.
 
-The same account works everywhere. Vibrations, rest alerts, reminders and progress photos are only in the installed app. Steps, sleep, heart rate and the widget are only on Android.
+The same account works everywhere. Vibrations, rest alerts, reminders and progress photos are only in the installed app. Steps are counted on Android, and shown on the website too. Sleep, heart rate and the widget are only on Android.
 
 ## How the numbers are worked out
 
@@ -373,6 +404,7 @@ Every route except login needs a logged-in account, and only returns that accoun
 | `GET` `POST` `/api/food` | Food by day, own foods and saved meals |
 | `GET` `POST` `/api/profile` | Body details, goals and weigh-ins |
 | `GET` `POST` `/api/extras` | Exercise notes, own exercises, measurements and the programme being followed |
+| `GET` `POST` `/api/steps` | Steps for each day. Of two counts for a day, the larger is kept |
 | `POST` `/api/coach` | Writes the note after a workout. 20 a day per person |
 | `POST` `/api/chat` | Answers a question. 15 a day per person |
 | `POST` `/api/meal` | Turns a photo (10 a day) or a recording (15 a day) of a meal into text. Keeps neither |
@@ -388,13 +420,13 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-167 tests cover the calorie, food, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, the widget, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+170 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, the widget, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 
-**Saved on the server:** name, email, body details, workouts, food, weigh-ins, measurements and notes, so that they’re on every device. Passwords are stored hashed. Each login also keeps its IP address and type of browser.
+**Saved on the server:** name, email, body details, workouts, food, weigh-ins, steps for each day, measurements and notes, so that they’re on every device. Passwords are stored hashed. Each login also keeps its IP address and type of browser.
 
-**Never leaves the phone:** steps, sleep, heart data, progress photos, water and how the app looks.
+**Never leaves the phone:** sleep, heart data, progress photos, water and how the app looks.
 
 **Only after the person agrees:** meal photos, recordings and questions to the coach go to Groq.
 
@@ -404,11 +436,11 @@ npm test
 
 | Permission | Why |
 | --- | --- |
-| Steps, sleep, resting heart rate and heart rate variability from Health Connect | To show steps on Home and in Stats, and how ready you are in Recovery. Read only |
+| Steps, sleep, resting heart rate and heart rate variability from Health Connect | To show your steps for each day, and how ready you are in Recovery. Read only |
 | Camera | To scan barcodes, and to photograph a meal or your progress |
 | Microphone | To write down a meal you say out loud |
 | Notifications | To say when a rest is over, and to remind you to train |
-| Alarms and reminders | So that alert arrives on time |
+| Alarms and reminders | So that those alerts and reminders arrive on time |
 
 Every one is optional, and the rest of the app works without them. There are no ads and no trackers.
 
