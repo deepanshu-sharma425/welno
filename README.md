@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://welno.expo.app"><b>Open the web app</b></a> ·
+  <a href="https://github.com/deepanshu-sharma425/welno/releases/latest">Download for Android</a> ·
   <a href="#install-it">Install it</a> ·
   <a href="#run-it-yourself">Run it yourself</a> ·
   <a href="#how-the-numbers-are-worked-out">How the numbers work</a>
@@ -179,10 +180,10 @@ These pictures are from the app. The person, their numbers, the coach’s chat a
 
 ### On an Android phone
 
-Welno isn’t in the Play Store. It’s one file, `Welno.apk`, for Android 8 or newer.
+Welno isn’t in the Play Store. It’s one file, for Android 8 or newer, on the **[download page](https://github.com/deepanshu-sharma425/welno/releases/latest)**.
 
-1. Send `Welno.apk` to the phone, for example through Google Drive, WhatsApp or a USB cable.
-2. Open the file on the phone. Android asks whether to allow installing from there: allow it.
+1. Open the download page on the phone and tap the file that ends in `.apk`, under **Assets**.
+2. Open the file. Android asks whether to allow installing from there: allow it.
 3. If Play Protect says it doesn’t know the app, choose **More details**, then **Install anyway**.
 4. Open Welno and create an account.
 
@@ -274,8 +275,8 @@ One codebase makes the Android app, the website and the server.
 You need [Node.js](https://nodejs.org) 24.3 or newer, a [Neon](https://neon.com) database and a [Groq](https://console.groq.com) key.
 
 ```bash
-git clone https://github.com/deepanshu-sharma425/welno-.git
-cd welno-
+git clone https://github.com/deepanshu-sharma425/welno.git
+cd welno
 npm install
 ```
 
