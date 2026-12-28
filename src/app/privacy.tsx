@@ -53,7 +53,7 @@ const parts: { title: string; points: string[] }[] = [
 export default function PrivacyScreen() {
   const { colors } = useTheme();
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <T variant="title">Privacy policy</T>

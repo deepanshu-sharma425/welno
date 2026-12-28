@@ -9,6 +9,7 @@ import { LogOut } from '@/components/LogOut';
 import { Count } from '@/components/motion';
 import { StepsCard } from '@/components/StepsCard';
 import { StreakRow } from '@/components/Streak';
+import { TrophyCard } from '@/components/Trophies';
 import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
 import type { IconName } from '@/data/routines';
 import { sync } from '@/lib/api';
@@ -27,11 +28,11 @@ export default function ProfileScreen() {
     ['Workouts', sessions.length, 0], ['Hours', sessions.reduce((n, s) => n + s.seconds, 0) / 3600, 1], ['Kcal burned', sessions.reduce((n, s) => n + s.kcal, 0), 0],
   ] as const;
   const links: [title: string, icon: IconName, to: Href][] = [
-    ['Personal records', 'trophy-outline', '/records'], ['Weight progress and target', 'trending-down', '/weight'],
+    ['Personal records', 'star-outline', '/records'], ['Weight progress and target', 'trending-down', '/weight'],
     ['Photos and measurements', 'body-outline', '/body'], [`Goal: ${goal.toLowerCase()}`, 'flag-outline', '/settings'],
   ];
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <T variant="title" style={{ flex: 1 }}>Profile</T>
@@ -49,6 +50,7 @@ export default function ProfileScreen() {
         ))}
       </View>
       <StreakRow />
+      <TrophyCard />
       <Card style={{ paddingVertical: space.sm }}>
         {links.map(([title, icon, to], i) => (
           <Touch key={title} style={[styles.link, i > 0 && styles.divider]} onPress={() => router.push(to)}>

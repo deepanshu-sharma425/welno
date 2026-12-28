@@ -24,7 +24,7 @@ export default function DeleteAccountScreen() {
   const account = useStore((s) => s.account);
   const [done, setDone] = useState(false);
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <T variant="title">{done ? 'Account deleted' : 'Delete your account'}</T>

@@ -57,7 +57,7 @@ function Editor({ food, day, meal, entry, onLeave }: { food: Food; day: string; 
   };
 
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={styles.row}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
         <T variant="heading" style={{ flex: 1 }}>{entry ? 'Edit food' : `Add to ${meal.toLowerCase()}`}</T>

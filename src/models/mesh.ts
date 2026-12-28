@@ -37,29 +37,69 @@ export const circle = (steps: number): Section => Array.from({ length: steps + 1
   return { x, y, nx: x, ny: y, far: 1, around };
 });
 
-/** Six flat sides, one of them at the bottom, with rounded corners. Its corners are 1 from the middle. */
-export const hexagon = (round = 0.16): Section => {
+/** Flat sides with rounded corners, which are 1 from the middle. `first` is where the first corner is. */
+export const polygon = (sides: number, round: number, first = 0, fine = 3): Section => {
   const steps: Section = [];
-  const inner = 1 - round / Math.cos(Math.PI / 6);
-  for (let corner = 0; corner <= 6; corner++) {
-    const middle = (corner * Math.PI) / 3;
+  const each = TURN / sides;
+  const inner = 1 - round / Math.cos(each / 2);
+  for (let corner = 0; corner <= sides; corner++) {
+    const middle = first + corner * each;
     // The last corner only closes the loop.
-    for (let k = 0; k <= (corner === 6 ? 0 : 3); k++) {
-      const a = middle + ((k / 3 - 0.5) * Math.PI) / 3;
+    for (let k = 0; k <= (corner === sides ? 0 : fine); k++) {
+      const a = middle + (k / fine - 0.5) * each;
       const nx = Math.cos(a);
       const ny = Math.sin(a);
       const x = Math.cos(middle) * inner + nx * round;
       const y = Math.sin(middle) * inner + ny * round;
-      steps.push({ x, y, nx, ny, far: x * nx + y * ny, around: Math.atan2(y, x) + (corner === 6 ? TURN : 0) });
+      steps.push({ x, y, nx, ny, far: x * nx + y * ny, around: Math.atan2(y, x) + (corner === sides ? TURN : 0) });
     }
   }
   return steps;
 };
+/** Six flat sides, one of them at the bottom. */
+export const hexagon = (round = 0.16) => polygon(6, round);
+
+/** A place on a smooth curve through every one of some points (Catmull-Rom), as `t` goes from 0 to 1. */
+export function curve(points: readonly (readonly number[])[], t: number): number[] {
+  const at = t * (points.length - 1);
+  const i = Math.min(Math.floor(at), points.length - 2);
+  const f = at - i;
+  const [a, b, c, d] = [points[Math.max(i - 1, 0)], points[i], points[i + 1], points[Math.min(i + 2, points.length - 1)]];
+  return b.map((_, j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * f * f * f));
+}
 
 /** A ring of an outline, with which way it faces along the axis (`a`) and away from it (`n`). */
 type Ring = { along: number; radius: number; a: number; n: number; open: number };
 
 const EIGHTHS = circle(8);
+
+/** The part of a flat face on one side of a height. */
+const cutAt = (keep: 1 | -1) => (points: Vec[], height: number): Vec[] => (Math.abs(height) === Infinity ? points : points.flatMap((p, i) => {
+  const q = points[(i + 1) % points.length];
+  const [from, to] = [(p[1] - height) * keep, (q[1] - height) * keep];
+  const t = from / (from - to);
+  const crossing: Vec[] = from * to < 0 ? [[p[0] + (q[0] - p[0]) * t, height, p[2] + (q[2] - p[2]) * t]] : [];
+  return from >= 0 ? [p, ...crossing] : crossing;
+}));
+const [above, below] = [cutAt(1), cutAt(-1)];
+
+type Spot = readonly [x: number, y: number];
+/** Cuts a flat outline, which may have dents, into triangles. It takes off one corner after another. */
+function triangles(outline: Spot[]): Spot[][] {
+  const left = [...outline];
+  const side = (a: Spot, b: Spot, c: Spot) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const out: Spot[][] = [];
+  while (left.length > 3) {
+    const at = left.findIndex((b, i) => {
+      const [a, c] = [left[(i + left.length - 1) % left.length], left[(i + 1) % left.length]];
+      return side(a, b, c) > 0 && !left.some((p) => p !== a && p !== b && p !== c && side(a, b, p) >= 0 && side(b, c, p) >= 0 && side(c, a, p) >= 0);
+    });
+    if (at < 0) break;
+    out.push([left[(at + left.length - 1) % left.length], left[at], left[(at + 1) % left.length]]);
+    left.splice(at, 1);
+  }
+  return [...out, left];
+}
 
 /** Collects triangles. `part` and `finish` apply to whatever is added next. */
 export class Shape {
@@ -67,14 +107,15 @@ export class Shape {
   finish: keyof typeof finishes = 'metal';
   /** Swaps left and right, to build a pair of things once. */
   mirror = false;
-  /** Moves everything up by this much. */
+  /** Moves everything up by this much, after making it this many times as large. */
   up = 0;
+  size = 1;
   private corners = new Float32Array(4096 * STRIDE);
-  private size = 0;
+  private count = 0;
   private readonly faces: number[] = [];
 
   private corner(x: number, y: number, z: number, nx: number, ny: number, nz: number, open: number, u = 0, v = 0) {
-    let at = this.size * STRIDE;
+    let at = this.count * STRIDE;
     if (at === this.corners.length) {
       const bigger = new Float32Array(at * 2);
       bigger.set(this.corners);
@@ -82,15 +123,15 @@ export class Shape {
     }
     const c = this.corners;
     const s = this.mirror ? -1 : 1;
-    c[at++] = x * s; c[at++] = y + this.up; c[at++] = z; c[at++] = this.part;
+    c[at++] = x * s * this.size; c[at++] = y * this.size + this.up; c[at++] = z * this.size; c[at++] = this.part;
     c[at++] = nx * s; c[at++] = ny; c[at++] = nz; c[at++] = open;
     c[at++] = 9; c[at++] = u; c[at++] = finishes[this.finish]; c[at] = v;
-    this.size++;
+    this.count++;
   }
 
   /** Joins the corners added last, which came row by row, into a sheet. */
   private weave(rows: number, columns: number) {
-    let at = this.size - rows * columns;
+    let at = this.count - rows * columns;
     const { faces } = this;
     for (let r = 1; r < rows; r++, at++) {
       for (let c = 1; c < columns; c++, at++) faces.push(at, at + 1, at + columns, at + 1, at + columns + 1, at + columns);
@@ -206,9 +247,9 @@ export class Shape {
   /** A small raised dot at a place, facing `(ox, oy, oz)`, which must be 1 long. */
   dot(x: number, y: number, z: number, ox: number, oy: number, oz: number, radius: number, height: number) {
     // Two directions along the surface.
-    const l = Math.hypot(ox, oz) || 1;
-    const sx = oz / l;
-    const sz = -ox / l;
+    const l = Math.hypot(ox, oz);
+    const sx = l ? oz / l : 1;
+    const sz = l ? -ox / l : 0;
     const [ux, uy, uz] = [oy * sz, oz * sx - ox * sz, -oy * sx];
     for (let ring = 0; ring < 3; ring++) {
       const r = ring === 0 ? radius : ring === 1 ? radius * 0.78 : 0;
@@ -273,18 +314,52 @@ export class Shape {
     }
   }
 
-  /** One flat triangle. */
-  facet(a: Vec, b: Vec, c: Vec) {
-    const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    const l = Math.hypot(nx, ny, nz);
-    this.faces.push(this.size, this.size + 1, this.size + 2);
-    for (const [x, y, z] of [a, b, c]) this.corner(x, y, z, nx / l, ny / l, nz / l, 1);
+  /** One flat face without dents, however many corners it has. `cuts` are the heights where the part changes. */
+  face(points: Vec[], { cuts = [], partAt }: { cuts?: number[]; partAt?: (y: number) => number } = {}) {
+    let [nx, ny, nz] = [0, 0, 0];
+    points.forEach(([x, y, z], i) => {
+      const [a, b, c] = points[(i + 1) % points.length];
+      nx += (y - b) * (z + c);
+      ny += (z - c) * (x + a);
+      nz += (x - a) * (y + b);
+    });
+    const l = Math.hypot(nx, ny, nz) || 1;
+    for (let i = 0; i <= cuts.length; i++) {
+      const piece = below(above(points, cuts[i - 1] ?? -Infinity), cuts[i] ?? Infinity);
+      if (piece.length < 3) continue;
+      if (partAt) this.part = partAt(piece.reduce((n, p) => n + p[1], 0) / piece.length);
+      for (let k = 2; k < piece.length; k++) this.faces.push(this.count, this.count + k - 1, this.count + k);
+      for (const [x, y, z] of piece) this.corner(x, y, z, nx / l, ny / l, nz / l, 1);
+    }
+  }
+
+  /** Something flat cut out of a thick plate, such as a lightning bolt, with sloping edges. The outline goes round anticlockwise. */
+  plate(outline: (readonly [x: number, y: number])[], half: number, slope: number, bands: Parameters<Shape['face']>[1] = {}) {
+    const count = outline.length;
+    const inner = outline.map(([x, y], i) => {
+      const [before, after] = [outline[(i + count - 1) % count], outline[(i + 1) % count]];
+      const [l1, l2] = [Math.hypot(x - before[0], y - before[1]), Math.hypot(after[0] - x, after[1] - y)];
+      const [ax, ay, bx, by] = [(before[1] - y) / l1, (x - before[0]) / l1, (y - after[1]) / l2, (after[0] - x) / l2];
+      const reach = slope / (1 + ax * bx + ay * by);
+      return [x + (ax + bx) * reach, y + (ay + by) * reach] as const;
+    });
+    const edge = half - slope * 0.7;
+    for (const side of [1, -1]) {
+      const add = (points: Vec[]) => this.face(side > 0 ? points : points.toReversed(), bands);
+      for (const corners of triangles(inner)) add(corners.map(([x, y]): Vec => [x, y, half * side]));
+      outline.forEach(([x, y], i) => {
+        const next = (i + 1) % count;
+        add([[x, y, edge * side], [...outline[next], edge * side], [...inner[next], half * side], [...inner[i], half * side]]);
+      });
+    }
+    outline.forEach(([x, y], i) => {
+      const [a, b] = outline[(i + 1) % count];
+      this.face([[x, y, -edge], [a, b, -edge], [a, b, edge], [x, y, edge]], bands);
+    });
   }
 
   done(key: string, lean = false): Model {
-    return { key, corners: this.corners.slice(0, this.size * STRIDE), faces: new Uint16Array(this.faces), lean };
+    return { key, corners: this.corners.slice(0, this.count * STRIDE), faces: new Uint16Array(this.faces), lean };
   }
 }
 

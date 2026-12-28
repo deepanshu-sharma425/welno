@@ -6,15 +6,11 @@ import { light } from '@/lib/device';
 /** What wants to know when the page around it scrolls. */
 export const Scrolled = createContext<Set<() => void> | null>(null);
 
-/**
- * Keeps a square free for a 3D model, and has it made once it has been scrolled to, so pages open as fast as without
- * one. Light phones also let go of it while another page is in front.
- */
-export function Stage({ size, children }: { size: number; children: () => ReactNode }) {
+/** Whether a box has been on the screen yet, on a page that may have to be scrolled to reach it. */
+export function useSeen() {
   const [seen, setSeen] = useState(false);
   const box = useRef<ComponentRef<typeof View>>(null);
   const looking = use(Scrolled);
-  const focused = useIsFocused();
   useEffect(() => {
     if (seen) return;
     const look = () => box.current?.measureInWindow((_x, y, _width, height) => {
@@ -27,5 +23,15 @@ export function Stage({ size, children }: { size: number; children: () => ReactN
       looking?.delete(look);
     };
   }, [seen, looking]);
-  return <View ref={box} collapsable={false} style={{ width: size, height: size }}>{seen && (focused || !light) && children()}</View>;
+  return [box, seen] as const;
+}
+
+/**
+ * Keeps a square free for a 3D model, or some other shape, and has it made once it has been scrolled to, so pages open as fast
+ * as without one. Light phones also let go of it while another page is in front.
+ */
+export function Stage({ size, height = size, children }: { size: number; height?: number; children: () => ReactNode }) {
+  const [box, seen] = useSeen();
+  const focused = useIsFocused();
+  return <View ref={box} collapsable={false} style={{ width: size, height }}>{seen && (focused || !light) && children()}</View>;
 }

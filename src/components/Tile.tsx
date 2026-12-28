@@ -1,10 +1,11 @@
-import { useState, type ComponentProps, type ReactElement } from 'react';
-import { View } from 'react-native';
+import { useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { IconName } from '@/data/routines';
 import type { Model } from '@/models/mesh';
-import { radius, useTheme } from '@/theme';
+import { radius, space, useTheme } from '@/theme';
 import { Model3D } from './Model3D';
+import { Beat } from './motion';
 import { Stage } from './Stage';
 
 type Props = Omit<ComponentProps<typeof Model3D>, 'model' | 'back' | 'accent' | 'onFail'> & {
@@ -13,19 +14,35 @@ type Props = Omit<ComponentProps<typeof Model3D>, 'model' | 'back' | 'accent' | 
   width?: number; height?: number;
   /** Takes its place where 3D can't be drawn. */
   instead: IconName | ReactElement;
+  /** Makes it beat like a heart, this many times a minute. */
+  beat?: number;
 };
 
 /** A small dark window with something in 3D in it. */
-export function Tile({ size, width = size, height = size, model, instead, ...rest }: Props) {
+export function Tile({ size, width = size, height = size, model, instead, beat, ...rest }: Props) {
   const { colors } = useTheme();
   const [flat, setFlat] = useState(false);
   return (
     <View style={{ width, height, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel }}>
       {!flat ? (
         <Stage size={size}>
-          {() => <Model3D returns rest={12} draggable {...rest} model={model()} size={size} back={colors.panel} accent={colors.accent} onFail={() => setFlat(true)} />}
+          {() => {
+            const drawn = <Model3D returns rest={12} draggable {...rest} model={model()} size={size} back={colors.panel} accent={colors.accent} onFail={() => setFlat(true)} />;
+            return beat ? <Beat perMinute={beat}>{drawn}</Beat> : drawn;
+          }}
         </Stage>
       ) : typeof instead === 'string' ? <Ionicons name={instead} size={44} color={colors.onPanel} accessibilityLabel={rest.label} /> : instead}
+    </View>
+  );
+}
+
+/** A tile with words beside it. It's a little smaller on narrow phones. */
+export function Beside({ children, ...tile }: Omit<Props, 'size'> & { children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+      <Tile {...tile} size={width < 350 ? 104 : 132} />
+      <View style={{ flex: 1, gap: space.sm }}>{children}</View>
     </View>
   );
 }

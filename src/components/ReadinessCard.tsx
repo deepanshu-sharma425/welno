@@ -2,8 +2,10 @@ import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { adviceFor, inHours, normalFor, readiness, type BodyDay } from '@/lib/readiness';
 import { connectVitals, useVitals } from '@/lib/vitals';
-import { makeStyles, space, useTheme } from '@/theme';
+import { heart, heartPaint } from '@/models/heart';
+import { makeStyles, radius, space, useTheme } from '@/theme';
 import { Rings } from './Rings';
+import { Beside, Tile } from './Tile';
 import { Button, Card, T } from './ui';
 
 const copy = {
@@ -30,10 +32,10 @@ export function ReadinessCard({ day }: { day: string }) {
     const [text, action] = copy[status];
     return (
       <Card style={{ gap: space.lg }}>
-        <View style={{ gap: space.xs }}>
+        <Beside model={heart} paint={heartPaint} facing={0.3} tilt={0.12} beat={62} instead="heart" label="">
           <T variant="heading">Readiness</T>
-          <T color={colors.muted}>{text}</T>
-        </View>
+          <T variant="small" color={colors.muted}>{text}</T>
+        </Beside>
         <Button title={action} icon="heart" bg={colors.bg} onPress={() => void connectVitals()} />
       </Card>
     );
@@ -41,6 +43,7 @@ export function ReadinessCard({ day }: { day: string }) {
   const today = days[day] ?? {};
   const result = readiness(days, day);
   const measured = stats.filter(({ key }) => today[key]);
+  const usually = normalFor(days, day, 'resting');
   return (
     <Card style={{ gap: space.lg }}>
       {result ? (
@@ -68,9 +71,18 @@ export function ReadinessCard({ day }: { day: string }) {
           <T style={{ flex: 1 }}>{note}</T>
         </View>
       ))}
-      {measured.length > 0 && (
+      {today.resting && (
+        <View style={styles.heart} accessible accessibilityLabel={`Resting heart rate ${today.resting} bpm${usually === null ? '' : `, usually ${usually}`}`}>
+          <Tile size={104} model={heart} paint={heartPaint} facing={0.3} tilt={0.12} beat={today.resting} instead="heart" label="" />
+          <View style={{ flex: 1 }}>
+            <T variant="title" color={colors.onPanel}>{today.resting}<T color={colors.onPanelMuted}> bpm</T></T>
+            <T variant="small" color={colors.onPanelMuted}>Resting heart rate{usually !== null && `, usually ${usually}`}</T>
+          </View>
+        </View>
+      )}
+      {measured.some(({ key }) => key !== 'resting') && (
         <View>
-          {measured.map(({ key, label, show }) => {
+          {measured.filter(({ key }) => key !== 'resting').map(({ key, label, show }) => {
             const usual = normalFor(days, day, key);
             return (
               <View key={key} style={styles.stat}>
@@ -90,6 +102,7 @@ export function ReadinessCard({ day }: { day: string }) {
 
 const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  heart: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingRight: space.lg, borderRadius: radius.md, backgroundColor: colors.panel },
   note: { flexDirection: 'row', gap: space.md },
   stat: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, borderTopWidth: 1, borderTopColor: colors.bg },
 }));

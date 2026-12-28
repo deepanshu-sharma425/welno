@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line as Rule, Path } from 'react-native-svg';
 import { tap } from '@/lib/haptics';
 import { space, useTheme } from '@/theme';
+import { Draw } from './motion';
 import { T } from './ui';
 
 export type Point = { at: number; value: number };
@@ -67,13 +68,15 @@ export function TrendChart({ points, dots = [], goal, fromZero, show, caption, h
             <Svg width={width} height={height}>
               {ticks.map((t) => <Rule key={t} x1={margin} x2={width} y1={y(t)} y2={y(t)} stroke={colors.sunken} strokeWidth={1} />)}
               {goal !== undefined && <Rule x1={margin} x2={width} y1={y(goal)} y2={y(goal)} stroke={colors.accent} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />}
-              {dots.map((d) => <Circle key={d.at} cx={x(d.at)} cy={y(d.value)} r={3} fill={colors.muted} opacity={0.4} />)}
               <Rule x1={x(selected.at)} x2={x(selected.at)} y1={PAD} y2={height - PAD} stroke={colors.muted} strokeWidth={1} />
+            </Svg>
+            <Draw width={width} height={height}><Svg width={width} height={height}>
+              {dots.map((d) => <Circle key={d.at} cx={x(d.at)} cy={y(d.value)} r={3} fill={colors.muted} opacity={0.4} />)}
               <Path d={`M${points.map((p) => `${x(p.at)} ${y(p.value)}`).join('L')}`} stroke={colors.ink} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" fill="none" />
               {points.map((p, i) => (i === index || points.length <= CROWDED) && (
                 <Circle key={p.at} cx={x(p.at)} cy={y(p.value)} r={i === index ? 7 : 4.5} fill={i === index ? colors.accent : colors.ink} stroke={colors.surface} strokeWidth={2} />
               ))}
-            </Svg>
+            </Svg></Draw>
             {points.map((p, i) => (
               <Pressable key={p.at} accessibilityRole="button" accessibilityState={{ selected: i === index }} accessibilityLabel={`${caption(p)}: ${show(p.value)}`}
                 onPress={() => {

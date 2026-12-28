@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { SectionList, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RiseRow, Rising, useOpened } from '@/components/motion';
 import { Card, IconButton, Page, T } from '@/components/ui';
 import { light } from '@/lib/device';
 import { shortDate, useWeight } from '@/lib/format';
@@ -20,6 +21,7 @@ const moved = (kg: number, show: (kg: number) => string) => (show(Math.abs(kg)).
 export default function WeighInsScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
+  const opened = useOpened();
   const insets = useSafeAreaInsets();
   const sides = useSides();
   const weight = useWeight();
@@ -35,7 +37,7 @@ export default function WeighInsScreen() {
         showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false} initialNumToRender={14} windowSize={light ? 5 : 9}
         sections={months} keyExtractor={(w) => w.day}
         ListHeaderComponent={
-          <View style={{ gap: space.xl }}>
+          <View style={{ gap: space.xl }}><Rising>
             <View style={styles.header}>
               <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/weight'))} />
               <T variant="title" style={{ flex: 1 }}>Weight history</T>
@@ -54,7 +56,7 @@ export default function WeighInsScreen() {
                 </View>
               </Card>
             )}
-          </View>
+          </Rising></View>
         }
         renderSectionHeader={({ section }) => (
           <View style={styles.month}>
@@ -63,8 +65,8 @@ export default function WeighInsScreen() {
           </View>
         )}
         renderItem={({ item, index, section }) => (
-          <Row item={item} top={index === 0} bottom={index === section.data.length - 1} only={all.length === 1} kg={weight.body(item.kg)}
-            change={item.change === null ? 'First weigh-in' : moved(item.change, weight.body)} />
+          <RiseRow at={index + 2} opened={opened}><Row item={item} top={index === 0} bottom={index === section.data.length - 1} only={all.length === 1} kg={weight.body(item.kg)}
+            change={item.change === null ? 'First weigh-in' : moved(item.change, weight.body)} /></RiseRow>
         )}
         ListEmptyComponent={<T color={colors.muted} style={{ marginTop: space.xl }}>Nothing logged yet. Save today’s weight and it will show here with its date.</T>}
       />

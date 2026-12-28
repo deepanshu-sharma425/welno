@@ -23,7 +23,7 @@ export default function SwapScreen() {
   if (!active || !taken.includes(name)) return <Redirect href="/session" />;
   const done = active.exercises.find((e) => e.name === name)!.sets.length;
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={styles.header}>
         <IconButton name="close" label="Keep this exercise" onPress={back} />
         <View style={{ flex: 1 }}>

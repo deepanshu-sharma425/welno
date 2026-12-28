@@ -3,7 +3,8 @@ import type { Heat, Muscle } from '@/lib/training';
 import { behind, bodyParts, closeUp, loadBody } from '@/models/body';
 import type { Model } from '@/models/mesh';
 import { useTheme } from '@/theme';
-import { Model3D, type Paint } from './Model3D';
+import type { Paint } from './gl';
+import { Model3D } from './Model3D';
 
 /** Colours each muscle from 0 (rested) to 1, and dims the others while one is picked. */
 export const bodyPaint = (heat: Heat, color: (value: number) => string, picked?: Muscle | null): Paint => {
@@ -36,8 +37,8 @@ export function useBody(picked: Muscle | null, onFail: () => void) {
 }
 
 /** The 3D body. Picking a muscle turns it into view. */
-export function BodyModel({ heat, size, picked, label, onFail }: { heat: Heat; size: number; picked: Muscle | null; label: string; onFail: () => void }) {
+export function BodyModel({ heat, size, picked, label, back, paused, onFail }: { heat: Heat; size: number; picked: Muscle | null; label: string; back?: string; paused?: boolean; onFail: () => void }) {
   const { colors, panelHeat } = useTheme();
   const paint = useMemo(() => bodyPaint(heat, panelHeat, picked), [heat, panelHeat, picked]);
-  return <Model3D {...useBody(picked, onFail)} paint={paint} size={size} back={colors.panel} accent={colors.accent} label={label} draggable tilt={0.08} onFail={onFail} />;
+  return <Model3D {...useBody(picked, onFail)} paint={paint} size={size} back={back ?? colors.panel} accent={colors.accent} label={label} paused={paused} draggable tilt={0.08} onFail={onFail} />;
 }

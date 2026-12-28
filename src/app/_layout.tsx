@@ -1,29 +1,34 @@
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { addNetworkStateListener } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AppState, Platform, useColorScheme, View } from 'react-native';
+import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { AppState, Keyboard, Platform, useColorScheme, View } from 'react-native';
 import { Image } from 'expo-image';
 import About from './about';
 import DeleteAccount from './delete-account';
 import Privacy from './privacy';
 import { Opening } from '@/components/Opening';
 import { Problem } from '@/components/Problem';
+import { news } from '@/data/news';
 import { backFromGoogle, checkSession, useOpening, wait } from '@/lib/account';
 import { refresh, sync, syncNow, syncSoon } from '@/lib/api';
 import { light } from '@/lib/device';
 import { toLoad } from '@/lib/fonts';
 import { restOver } from '@/lib/haptics';
+import { newestOf } from '@/lib/news';
+import { fetchNews } from '@/lib/news-feed';
 import { alertAccess, setRestAlert, setTimerOnScreen } from '@/lib/rest-alert';
 import { progressOf } from '@/lib/programs';
 import { setReminders } from '@/lib/reminders';
 import { refreshSteps } from '@/lib/steps';
-import { useNewVersion } from '@/lib/updates';
+import { useLookout, useUpdate } from '@/lib/updates';
 import { refreshVitals } from '@/lib/vitals';
 import { updateWidget } from '@/lib/widget';
-import { get, programOf, setRest, unsent, useStore } from '@/lib/store';
+import { get, programOf, set, setLook, setRest, unsent, useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
+import { allShown, fresh } from '@/lib/trophies';
+import { useTrophies } from '@/lib/use-trophies';
 import { getTheme, ThemeContext } from '@/theme';
 
 // Keeps the tabs underneath when a workout is opened from a link, and the tab bar in place when one screen can't be drawn.
@@ -89,9 +94,58 @@ function Backup() {
   return null;
 }
 
-/** A component of its own, as it renders again with every step of a download. */
-function NewVersion({ background }: { background: string }) {
-  useNewVersion(background);
+/** Does something as soon as nobody is in the middle of anything: not in a workout, not typing, and on one of these pages for a moment. */
+function useQuietMoment(due: boolean, pages: RegExp, wait: number, go: () => void) {
+  const busy = useStore((s) => s.active !== null);
+  const path = usePathname();
+  const quiet = due && !busy && pages.test(path);
+  const then = useEffectEvent(go);
+  useEffect(() => {
+    if (!quiet) return;
+    let id = setTimeout(function look() {
+      if (AppState.currentState !== 'active' || Keyboard.isVisible()) id = setTimeout(look, 1_000);
+      else then();
+    }, wait);
+    return () => clearTimeout(id);
+  }, [quiet, wait]);
+}
+/** The five tabs, and the page where a finished workout ends up. */
+const [tabs, calm] = [/^\/(workouts|recovery|food|stats)?$/, /^\/(workouts|recovery|food|stats|history\/.+)?$/];
+
+/** Brings out a trophy soon after it's won. */
+function Winner() {
+  const all = useTrophies();
+  const shown = useStore((s) => s.shown);
+  useEffect(() => {
+    // What someone won before there were trophies is on the shelf from the start.
+    if (!shown) set({ shown: allShown(all) });
+  }, [shown, all]);
+  useQuietMoment(!!shown && fresh(all, shown).length > 0, calm, 900, () => router.push('/won'));
+  return null;
+}
+
+const newest = newestOf(news);
+/** After "Later", nobody is asked again for this long. */
+const LATER = 12 * 3_600_000;
+let asked = 0;
+/** Says that there's a new version and what's in it. Afterwards, it says once what's new, unless they read that before. */
+function NewVersion() {
+  useLookout();
+  const { waiting } = useUpdate();
+  const seen = useStore((s) => s.look.news);
+  const loggedIn = useStore((s) => s.account !== null);
+  useEffect(() => {
+    // Someone who has just got the app has nothing to catch up on.
+    if (seen === undefined && !loggedIn) setLook({ news: newest });
+  }, [seen, loggedIn]);
+  const unread = loggedIn && (seen === undefined || seen < newest);
+  useQuietMoment(waiting || unread, tabs, 1_600, () => {
+    if (waiting && Date.now() - asked > LATER) {
+      asked = Date.now();
+      // What it brings is there when the sheet opens, unless the connection is slow.
+      void Promise.race([fetchNews(), wait(3_000)]).then(() => router.push('/news?get=1'));
+    } else if (unread) router.push('/news?unread=1');
+  });
   return null;
 }
 
@@ -168,9 +222,11 @@ export default function RootLayout() {
     <ThemeContext value={theme}>
       <ThemeProvider value={navigation}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        <NewVersion background={colors.bg} />
+        <NewVersion />
         <Backup />
-        <Stack screenOptions={{ headerShown: false }}>
+        {account && ready && <Winner />}
+        {/* Android's own way of opening a page barely moves. This one slides in, and the page behind it gives way. */}
+        <Stack screenOptions={{ headerShown: false, animation: Platform.OS === 'android' ? 'ios_from_right' : 'default' }}>
           <Stack.Protected guard={!account} redirectTo={inside}>
             <Stack.Screen name="welcome" />
           </Stack.Protected>
@@ -188,6 +244,10 @@ export default function RootLayout() {
             <Stack.Screen name="weigh-ins" />
             <Stack.Screen name="steps" />
             <Stack.Screen name="records" />
+            <Stack.Screen name="trophies" />
+            <Stack.Screen name="trophy/[kind]" />
+            <Stack.Screen name="won" options={{ animation: 'fade', gestureEnabled: false }} />
+            <Stack.Screen name="news" options={{ animation: 'fade', presentation: 'transparentModal' }} />
             <Stack.Screen name="exercises" />
             <Stack.Screen name="exercise" />
             <Stack.Screen name="new-exercise" />

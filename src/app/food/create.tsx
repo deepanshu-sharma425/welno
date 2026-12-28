@@ -40,7 +40,7 @@ export default function CreateFoodScreen() {
   };
 
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
       <View>
         <T variant="title">Create a food</T>

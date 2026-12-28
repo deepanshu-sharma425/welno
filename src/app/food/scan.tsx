@@ -59,7 +59,7 @@ export default function ScanScreen() {
   };
 
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={styles.header}>
         <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
         <T variant="title">Scan a barcode</T>

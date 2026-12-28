@@ -42,7 +42,7 @@ export default function MealsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen bottomInset>
+      <Screen bottomInset rising>
         <View style={styles.header}>
           <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
           <T variant="title" style={{ flex: 1 }}>Meals</T>

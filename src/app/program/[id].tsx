@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { onOff } from '@/components/choices';
 import { useProgram } from '@/components/ProgramCard';
+import { Tile } from '@/components/Tile';
 import { Button, Card, IconButton, Screen, Segments, T } from '@/components/ui';
 import { programs, type Program } from '@/data/programs';
 import { minutesFor } from '@/data/routines';
@@ -12,6 +13,7 @@ import { duration } from '@/lib/format';
 import { complete, remove, tap } from '@/lib/haptics';
 import { isLightWeek, planIdOf } from '@/lib/programs';
 import { changeProgram, get, leaveProgram, programDay, startProgram, useStore } from '@/lib/store';
+import { stairs, stairsPaint } from '@/models/stairs';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 export default function ProgramScreen() {
@@ -22,15 +24,27 @@ export default function ProgramScreen() {
   const mine = at?.program.id === id;
   if (!program) return <Redirect href="/workouts" />;
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/workouts'))} />
-      <View style={{ gap: space.sm }}>
-        <T variant="title">{program.title}</T>
-        <T color={colors.muted}>{program.weeks} weeks, {program.days.length} days a week, {program.level.toLowerCase()}</T>
-      </View>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, paddingLeft: space.xl, backgroundColor: colors.panel }}>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <T variant="title" color={colors.onPanel} style={{ fontSize: 28, lineHeight: 33 }}>{program.title}</T>
+          <T color={colors.onPanelMuted}>{program.weeks} weeks, {program.days.length} days a week, {program.level.toLowerCase()}</T>
+        </View>
+        <Climb weeks={mine ? at.weeks.map((cells) => cells.filter((c) => c.state === 'done' || c.state === 'skipped').length / cells.length) : Array.from({ length: program.weeks }, () => 0)} />
+      </Card>
       {mine ? <Following /> : <Offer program={program} replaces={at && at.next ? at.program.title : undefined} />}
     </Screen>
   );
+}
+
+/** A step for every week, in the accent as far as they have come. */
+function Climb({ weeks }: { weeks: number[] }) {
+  const { colors } = useTheme();
+  const key = weeks.join();
+  const paint = useMemo(() => stairsPaint(key.split(',').map(Number), colors.accent), [key, colors.accent]);
+  const done = weeks.filter((w) => w >= 1).length;
+  return <Tile size={132} model={() => stairs(weeks.length)} paint={paint} facing={0.45} tilt={0.2} instead="flag" label={`Stairs with a step for each of ${weeks.length} weeks, ${done} done`} />;
 }
 
 /** What someone sees before they start it. */

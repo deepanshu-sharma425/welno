@@ -1,6 +1,6 @@
 // Numbers behind the 3D progress models. Pure, so they can be tested in Node.
 import { timesDone } from './records.ts';
-import { liftedIn, setCount, setsByMuscle, type Heat, type Session } from './training.ts';
+import { setCount, setsByMuscle, type Heat, type Session } from './training.ts';
 
 /** In studies of muscle growth, ten or more hard sets a week beat fewer, so a muscle is fully lit there. */
 export const FULL_WEEK = 10;
@@ -32,5 +32,3 @@ export const topSets = (name: string, sessions: Session[]): Lift[] =>
       (p.kg > 0 && p.reps > 0 && (!top || p.kg > top.kg || (p.kg === top.kg && p.reps > top.reps)) ? { at, kg: p.kg, reps: p.reps } : top), null);
     return best ? [best] : [];
   }).sort((a, b) => a.at - b.at);
-
-export const liftedEver = (sessions: Session[]) => sessions.reduce((n, s) => n + liftedIn(s.exercises), 0);

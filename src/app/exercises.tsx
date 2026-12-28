@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
+import { RiseRow, useOpened } from '@/components/motion';
 import { Button, Chip, IconButton, T, Touch } from '@/components/ui';
 import { allExercises, defaultTarget, exercises, type Exercise } from '@/data/routines';
 import { light } from '@/lib/device';
@@ -24,6 +25,7 @@ export default function ExercisesScreen() {
   const styles = useStyles();
   const { to, swap } = useLocalSearchParams<{ to: string; swap?: string }>();
   const target = to === 'routine' ? 'routine' : 'workout';
+  const opened = useOpened();
   const insets = useSafeAreaInsets();
   const sides = useSides();
   const active = useStore((s) => s.active);
@@ -69,7 +71,7 @@ export default function ExercisesScreen() {
         data={shown}
         extraData={[added, logged]}
         keyExtractor={(e) => e.name}
-        renderItem={({ item }) => <Row exercise={item} added={added.has(item.name)} logged={logged.has(item.name)} to={target} swap={swap} />}
+        renderItem={({ item, index }) => <RiseRow at={index} opened={opened}><Row exercise={item} added={added.has(item.name)} logged={logged.has(item.name)} to={target} swap={swap} /></RiseRow>}
         getItemLayout={(_, index) => ({ length: ROW, offset: ROW * index, index })}
         initialNumToRender={10} windowSize={light ? 5 : 7} removeClippedSubviews
         keyboardShouldPersistTaps="handled"

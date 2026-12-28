@@ -7,6 +7,8 @@ import { describeNext, describeSet, duration, weightIn, type Weight } from './fo
 import { letter, nothing, outgoing, receive, type News } from './merge';
 import { outcome } from './progression';
 import { countKcal, get, needsCount, resumeFrom, set, unsent, type CoachNote } from './store';
+import { shownElsewhere } from './trophies';
+import { trophiesOf } from './use-trophies';
 
 /** The server answered, but with a refusal. */
 class Refused extends Error {
@@ -103,7 +105,11 @@ async function exchange(): Promise<boolean> {
   if (get().account?.id !== account?.id) throw new Error('Someone else has logged in');
   curious = false;
   told = Date.now();
-  set(receive(get(), sent, news, unanswered !== null, (s, profile) => (needsCount(s) ? countKcal(s, profile) : s)));
+  const before = get();
+  const change = receive(before, sent, news, unanswered !== null, (s, profile) => (needsCount(s) ? countKcal(s, profile) : s));
+  const [mine, joined] = [trophiesOf(before), trophiesOf({ ...before, ...change })];
+  // Trophies that come in with it were celebrated on the device that won them.
+  set(before.shown && joined !== mine ? { ...change, shown: shownElsewhere(before.shown, mine, joined) } : change);
   return !Object.keys(news.docs).some((name) => name in sent.docs) && !news.days.some((d) => d.day in sent.days) && !news.sessions.some((s) => s.id in sent.sessions);
 }
 

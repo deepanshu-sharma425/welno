@@ -40,7 +40,7 @@ export default function ShareScreen() {
   };
 
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/workouts'))} />
         <T variant="title">Share</T>

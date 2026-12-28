@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { bodyPaint, useBody } from '@/components/BodyModel';
 import { HeatLegend } from '@/components/HeatBody';
@@ -10,19 +9,18 @@ import { Card, Chip, IconButton, Screen, Segments, T } from '@/components/ui';
 import { findExercise } from '@/data/routines';
 import { number, shortDate, useWeight } from '@/lib/format';
 import { tap } from '@/lib/haptics';
-import { FULL_WEEK, liftedEver, topSets, weeksOfSets } from '@/lib/progress';
+import { FULL_WEEK, topSets, weeksOfSets } from '@/lib/progress';
 import { useStore } from '@/lib/store';
 import { hottest, muscleNames, personalBests, type Heat, type Muscle } from '@/lib/training';
 import { barbell, barbellPaint, loadBar, racks } from '@/models/barbell';
 import { bodyParts } from '@/models/body';
-import { nextTrophy, trophy, trophyPaint } from '@/models/trophy';
 import { makeStyles, space, useTheme } from '@/theme';
 
-const views = ['Muscles', 'Strength', 'Trophy'] as const;
+const views = ['Muscles', 'Strength'] as const;
 type ViewName = (typeof views)[number];
 const day = (at: number) => new Date(at).toLocaleDateString('en', { month: 'short', day: 'numeric' });
 
-/** Three things that grow with training, each as a 3D model: the body, the bar and a trophy. */
+/** Two things that grow with training, each as a 3D model: the body and the bar. */
 export default function ProgressScreen() {
   const { colors, panelHeat } = useTheme();
   const styles = useStyles();
@@ -49,20 +47,14 @@ export default function ProgressScreen() {
   const unit = weight.unit as 'kg' | 'lb';
   const loading = useMemo(() => loadBar(top?.kg ?? 0, unit), [top, unit]);
 
-  // Trophy
-  const lifted = useMemo(() => liftedEver(sessions), [sessions]);
-  const goal = nextTrophy(lifted);
-
   const heat = useMemo<Heat>(() => Object.fromEntries(Object.entries(week.sets).map(([m, n]) => [m, Math.min(n / FULL_WEEK, 1)])), [week]);
   const body = useBody(picked, () => setBroken(true));
-  const model = useMemo(() => (view === 'Muscles' ? body.model : view === 'Trophy' ? trophy() : barbell(loading, unit)), [view, body.model, loading, unit]);
-  const paint = useMemo(() => (view === 'Strength' ? barbellPaint(unit) : view === 'Trophy' ? trophyPaint(goal.progress, colors.accent) : bodyPaint(heat, panelHeat, picked)),
-    [view, unit, goal.progress, colors.accent, heat, panelHeat, picked]);
-  const label = view === 'Muscles' ? `3D body. Most trained: ${hottest(heat, 4).join(', ') || 'nothing yet'}`
-    : view === 'Strength' ? `3D barbell loaded with ${number(loading.total, 2)} ${unit}` : `3D trophy, ${Math.floor(goal.progress * 100)}% full`;
+  const model = useMemo(() => (view === 'Muscles' ? body.model : barbell(loading, unit)), [view, body.model, loading, unit]);
+  const paint = useMemo(() => (view === 'Muscles' ? bodyPaint(heat, panelHeat, picked) : barbellPaint(unit)), [view, unit, heat, panelHeat, picked]);
+  const label = view === 'Muscles' ? `3D body. Most trained: ${hottest(heat, 4).join(', ') || 'nothing yet'}` : `3D barbell loaded with ${number(loading.total, 2)} ${unit}`;
 
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/stats'))} />
         <T variant="title">Progress</T>
@@ -86,48 +78,33 @@ export default function ProgressScreen() {
           )}
           <Muscles sets={week.sets} before={weeks[weeks.indexOf(week) - 1]?.sets} total={week.total} current={week === weeks.at(-1)} picked={picked} onPick={setPicked} />
         </>
-      ) : view === 'Strength' ? (
-        !lift || !top ? <T color={colors.muted}>Log weighted sets of 12 reps or fewer, and the plates on this bar will match your heaviest set.</T> : (
-          <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroller} contentContainerStyle={styles.chips}>
-              {lifts.map((name) => (
-                <Chip key={name} label={name} selected={name === lift} onPress={() => {
-                  setChosen(name);
-                  setLiftAt(null);
-                }} />
-              ))}
-            </ScrollView>
-            <Card style={{ gap: space.lg }}>
-              {tops.length > 1 ? (
-                <Ruler key={lift} label={`${shortDate(top.at)}, ${top.reps} ${top.reps === 1 ? 'rep' : 'reps'}`} buttons={['Earlier workout', 'Later workout']} count={tops.length} every={5} value={tops.indexOf(top)} onChange={setLiftAt}
-                  format={(i) => weight.lift(tops[i].kg)} mark={(i) => day(tops[i].at)} />
-              ) : (
-                <View>
-                  <T variant="small" color={colors.muted}>{shortDate(top.at)}, {top.reps} {top.reps === 1 ? 'rep' : 'reps'}</T>
-                  <T variant="title">{weight.lift(top.kg)}</T>
-                </View>
-              )}
-              <View style={{ gap: space.xs }}>
-                <T>{loading.side.length ? `Plates on each side: ${loading.side.join(' + ')} ${unit}.` : `Just the ${racks[unit].bar} ${unit} bar.`}</T>
-                {findExercise(lift)?.equipment !== 'Barbell' && <T variant="small" color={colors.muted}>Shown as if it were on a bar.</T>}
-                {tops.length > 1 && <Gain by={top.kg - tops[0].kg} />}
+      ) : !lift || !top ? <T color={colors.muted}>Log weighted sets of 12 reps or fewer, and the plates on this bar will match your heaviest set.</T> : (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroller} contentContainerStyle={styles.chips}>
+            {lifts.map((name) => (
+              <Chip key={name} label={name} selected={name === lift} onPress={() => {
+                setChosen(name);
+                setLiftAt(null);
+              }} />
+            ))}
+          </ScrollView>
+          <Card style={{ gap: space.lg }}>
+            {tops.length > 1 ? (
+              <Ruler key={lift} label={`${shortDate(top.at)}, ${top.reps} ${top.reps === 1 ? 'rep' : 'reps'}`} buttons={['Earlier workout', 'Later workout']} count={tops.length} every={5} value={tops.indexOf(top)} onChange={setLiftAt}
+                format={(i) => weight.lift(tops[i].kg)} mark={(i) => day(tops[i].at)} />
+            ) : (
+              <View>
+                <T variant="small" color={colors.muted}>{shortDate(top.at)}, {top.reps} {top.reps === 1 ? 'rep' : 'reps'}</T>
+                <T variant="title">{weight.lift(top.kg)}</T>
               </View>
-            </Card>
-          </>
-        )
-      ) : (
-        <Card style={{ gap: space.md }}>
-          <View>
-            <T variant="small" color={colors.muted}>Lifted in total</T>
-            <T variant="title">{weight.show(lifted)}</T>
-          </View>
-          <T>{goal.to === null ? 'You’ve filled every trophy there is.' : `${weight.show(Math.ceil(goal.to - lifted))} more fills this trophy, at ${weight.show(goal.to)}.`}</T>
-          {goal.won > 0 && (
-            <View style={styles.won} accessible accessibilityLabel={`${goal.won} ${goal.won === 1 ? 'trophy' : 'trophies'} won`}>
-              {Array.from({ length: goal.won }, (_, i) => <Ionicons key={i} name="trophy" size={26} color={colors.accent} />)}
+            )}
+            <View style={{ gap: space.xs }}>
+              <T>{loading.side.length ? `Plates on each side: ${loading.side.join(' + ')} ${unit}.` : `Just the ${racks[unit].bar} ${unit} bar.`}</T>
+              {findExercise(lift)?.equipment !== 'Barbell' && <T variant="small" color={colors.muted}>Shown as if it were on a bar.</T>}
+              {tops.length > 1 && <Gain by={top.kg - tops[0].kg} />}
             </View>
-          )}
-        </Card>
+          </Card>
+        </>
       )}
     </Screen>
   );
@@ -179,7 +156,6 @@ const useStyles = makeStyles(({ colors }) => ({
   legend: { alignSelf: 'stretch', paddingHorizontal: space.xl, paddingBottom: space.xl, paddingTop: space.sm },
   scroller: { flexGrow: 0, marginHorizontal: -space.xl },
   chips: { gap: space.sm, paddingHorizontal: space.xl },
-  won: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 54, gap: space.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.bg },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.sunken },

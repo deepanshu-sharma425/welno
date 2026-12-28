@@ -14,12 +14,13 @@ import { number, shortDate, useWeight } from '@/lib/format';
 import { tap } from '@/lib/haptics';
 import { stepsKm, walkingByDay } from '@/lib/calories';
 import { useNow } from '@/lib/hooks';
-import { liftedEver } from '@/lib/progress';
 import { maxHistory } from '@/lib/records';
 import { useSteps } from '@/lib/steps';
 import { useStore } from '@/lib/store';
 import { dayKey, lastDays, personalBests, totalsByDay } from '@/lib/training';
-import { nextTrophy, trophy, trophyPaint } from '@/models/trophy';
+import { metals, nameOf, nextLevel, tonIn } from '@/lib/trophies';
+import { useTrophies } from '@/lib/use-trophies';
+import { prizePaint, shapes } from '@/models/prizes';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 const series = { Calories: 'kcal', Minutes: 'minutes', Steps: 'steps' } as const;
@@ -96,31 +97,35 @@ export default function StatsScreen() {
         </>
       )}
       <Lifted />
-      <Button title="Personal records" icon="trophy" bg={colors.surface} onPress={() => router.push('/records')} />
+      <View style={{ gap: space.md }}>
+        <Button title="Your progress in 3D" icon="cube" bg={colors.surface} onPress={() => router.push('/progress')} />
+        <Button title="Personal records" icon="star" bg={colors.surface} onPress={() => router.push('/records')} />
+      </View>
       <Strength />
     </Screen>
   );
 }
 
-/** Everything ever lifted, in a trophy that fills up with it. The way to the other 3D models. */
+/** Everything ever lifted, in a cup that fills up on the way to its next level. */
 function Lifted() {
   const { colors } = useTheme();
   const styles = useStyles();
   const weight = useWeight();
-  const sessions = useStore((s) => s.sessions);
-  const lifted = useMemo(() => liftedEver(sessions), [sessions]);
-  const { progress, to } = nextTrophy(lifted);
-  const paint = useMemo(() => trophyPaint(progress, colors.accent), [progress, colors.accent]);
-  const detail = to === null ? 'Every trophy is full' : `${weight.show(Math.ceil(to - lifted))} more fills the trophy`;
+  const { lifted } = useTrophies();
+  const { level, to, share } = nextLevel('lifted', lifted);
+  const name = nameOf('lifted', level).toLowerCase();
+  const ton = tonIn(weight.unit === 'kg' ? 'Metric' : 'Imperial');
+  const paint = useMemo(() => prizePaint('lifted', metals[level].color, share, colors.accent), [level, share, colors.accent]);
+  const detail = share === 1 ? `You have the ${name}, the last one there is` : `${weight.show(Math.ceil((to - lifted.have) * ton))} more for the ${name}`;
   return (
-    <Touch accessibilityLabel={`Lifted in total: ${weight.show(Math.round(lifted))}. ${detail}. See your progress in 3D`} style={styles.lifted} onPress={() => router.push('/progress')}>
-      <Tile size={140} width={118} model={trophy} paint={paint} facing={null} tilt={0.12} draggable={false} returns={false} rest={Infinity} instead="trophy" label="" />
+    <Touch accessibilityLabel={`Lifted in total: ${weight.show(Math.round(lifted.have * ton))}. ${detail}. See all trophies`} style={styles.lifted} onPress={() => router.push('/trophies')}>
+      <Tile size={140} width={118} model={() => shapes.lifted(String(to))} paint={paint} facing={null} tilt={0.12} draggable={false} returns={false} rest={Infinity} instead="trophy" label="" />
       <View style={{ flex: 1, gap: 2 }}>
         <T variant="small" color={colors.onPanelMuted}>Lifted in total</T>
-        <T variant="title" color={colors.onPanel} numberOfLines={1} adjustsFontSizeToFit><Count to={lifted} show={(n) => weight.show(Math.round(n))} /></T>
+        <T variant="title" color={colors.onPanel} numberOfLines={1} adjustsFontSizeToFit><Count to={lifted.have * ton} show={(n) => weight.show(Math.round(n))} /></T>
         <T variant="small" color={colors.onPanelMuted}>{detail}</T>
         <View style={styles.more}>
-          <T variant="label" color={colors.onPanel}>See it in 3D</T>
+          <T variant="label" color={colors.onPanel}>See all trophies</T>
           <Ionicons name="chevron-forward" size={18} color={colors.onPanel} />
         </View>
       </View>

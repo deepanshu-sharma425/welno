@@ -1,8 +1,9 @@
+import { useMemo } from 'react';
 import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
-import { categoryColor } from '@/components/rows';
+import { Tile } from '@/components/Tile';
 import { Button, Card, Footer, IconButton, Screen, T, Touch } from '@/components/ui';
 import { programs } from '@/data/programs';
 import { builtIn, categoryFor, categoryIcon, minutesFor, toLog } from '@/data/routines';
@@ -14,7 +15,16 @@ import { dayOfPlan, progressOf } from '@/lib/programs';
 import { lastTime } from '@/lib/records';
 import { editRoutine, planFor, programDay, startWorkout, useStore } from '@/lib/store';
 import { muscleNames } from '@/lib/training';
+import { heart, heartPaint } from '@/models/heart';
+import { looseKettlebell, looseKettlebellPaint } from '@/models/kettlebell';
+import { mat, matPaint } from '@/models/mat';
 import { makeStyles, radius, space, useTheme } from '@/theme';
+
+/** What each kind of workout looks like, and how far to look down on it. */
+const art = {
+  Strength: { model: looseKettlebell, paint: looseKettlebellPaint, tilt: 0.16 }, Cardio: { model: heart, paint: () => heartPaint, tilt: 0.12, beat: 120 },
+  Mobility: { model: mat, paint: matPaint, tilt: 0.42 },
+} as const;
 
 export default function WorkoutDetailScreen() {
   const { colors } = useTheme();
@@ -42,7 +52,7 @@ export default function WorkoutDetailScreen() {
   const minutes = minutesFor(routine, goal);
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen>
+      <Screen rising>
         <View style={styles.bar}>
           <IconButton name="arrow-back" label="Go back"
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/workouts'))} />
@@ -53,10 +63,7 @@ export default function WorkoutDetailScreen() {
             }} />
           )}
         </View>
-        <View style={[styles.banner, { backgroundColor: colors[categoryColor[category]] }]}>
-          <Ionicons name={categoryIcon[category]} size={130} color={colors.onFill} style={styles.art} />
-          <T variant="title" color={colors.onFill} style={{ maxWidth: '70%' }}>{routine.title}</T>
-        </View>
+        <Banner category={category} title={routine.title} />
         <T>{routine.summary}{program ? '.' : ''}{routine.items.some((i) => i.easy) ? ' This is a lighter week.' : ''}{!custom && !program && category === 'Strength' ? ` Sets and weights are for your goal: ${goal.toLowerCase()}.` : ''}</T>
         <View style={styles.bar}>
           <Fact value={`${minutes} min`} label="Duration" />
@@ -103,6 +110,19 @@ export default function WorkoutDetailScreen() {
   );
 }
 
+function Banner({ category, title }: { category: keyof typeof art; title: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const { paint: paintIn, ...look } = art[category];
+  const paint = useMemo(() => paintIn(colors.accent), [paintIn, colors.accent]);
+  return (
+    <View style={styles.banner}>
+      <View style={styles.art}><Tile {...look} size={210} paint={paint} facing={null} returns={false} instead={categoryIcon[category]} label="" /></View>
+      <T variant="title" color={colors.onPanel} style={{ maxWidth: '56%', pointerEvents: 'none' }}>{title}</T>
+    </View>
+  );
+}
+
 const Fact = ({ value, label }: { value: string; label: string }) => {
   const { colors } = useTheme();
   return (
@@ -115,8 +135,8 @@ const Fact = ({ value, label }: { value: string; label: string }) => {
 
 const useStyles = makeStyles(({ colors }) => ({
   bar: { flexDirection: 'row', justifyContent: 'space-between' },
-  banner: { height: 200, borderRadius: radius.lg, padding: space.xl, justifyContent: 'flex-end', overflow: 'hidden' },
-  art: { position: 'absolute', right: -10, top: 14 },
+  banner: { height: 210, borderRadius: radius.lg, padding: space.xl, justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: colors.panel },
+  art: { position: 'absolute', right: -12, top: 0 },
   exercise: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md, gap: space.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.bg },
 }));

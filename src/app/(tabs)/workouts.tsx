@@ -3,7 +3,7 @@ import { FlatList, View } from 'react-native';
 import { router } from 'expo-router';
 import { Dumbbell } from '@/components/Dumbbell';
 import { MetalText } from '@/components/MetalText';
-import { Rising } from '@/components/motion';
+import { RiseRow, Rising, useOpened } from '@/components/motion';
 import { ProgramCard } from '@/components/ProgramCard';
 import { ProgramRow, RoutineRow, SessionRow } from '@/components/rows';
 import { TabHeader } from '@/components/TabHeader';
@@ -83,6 +83,7 @@ function Plans() {
 function History({ header }: { header: React.ReactNode }) {
   const { colors } = useTheme();
   const sessions = useStore((s) => s.sessions);
+  const opened = useOpened();
   const bar = useBarSpace();
   const sides = useSides();
   return (
@@ -90,7 +91,7 @@ function History({ header }: { header: React.ReactNode }) {
       <FlatList
         data={sessions}
         keyExtractor={(s) => s.id}
-        renderItem={({ item }) => <SessionRow session={item} />}
+        renderItem={({ item, index }) => <RiseRow at={index} opened={opened}><SessionRow session={item} /></RiseRow>}
         initialNumToRender={8} windowSize={light ? 5 : 9}
         ListHeaderComponent={<View style={{ gap: space.xl, marginBottom: space.sm }}>{header}</View>}
         ListEmptyComponent={<T color={colors.muted}>Workouts you finish show up here with their calories and score.</T>}

@@ -53,7 +53,7 @@ export default function ExerciseScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen bottomInset={!target}>
+      <Screen bottomInset={!target} rising>
         <IconButton name="arrow-back" label="Go back" onPress={goBack} />
         <ExerciseMotion name={name} />
         <View style={{ gap: space.xs }}>

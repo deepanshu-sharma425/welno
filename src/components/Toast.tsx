@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useBarSpace, useSides } from '@/lib/hooks';
 import { makeStyles, radius, space, useTheme } from '@/theme';
-import { SlideIn } from './motion';
+import { LEAVE, SlideIn } from './motion';
 import { Button, T } from './ui';
 
 /** A short message at the bottom of the screen that leaves by itself. Give it a new `key` for each message. */
@@ -11,12 +11,13 @@ export function Toast({ text, detail, over, onUndo, onDone }: { text: string; de
   const styles = useStyles();
   const bar = useBarSpace();
   const sides = useSides(space.lg);
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
-    const id = setTimeout(onDone, 6000);
+    const id = leaving ? setTimeout(onDone, LEAVE) : setTimeout(() => setLeaving(true), 6000);
     return () => clearTimeout(id);
-  }, [onDone]);
+  }, [leaving, onDone]);
   return (
-    <SlideIn style={[styles.toast, { left: sides, right: sides, bottom: bar || space.lg }]}>
+    <SlideIn leaving={leaving} style={[styles.toast, { left: sides, right: sides, bottom: bar || space.lg }]}>
       <View style={{ flex: 1 }}>
         <T variant="label" color={colors.onPanel}>{text}</T>
         {detail && <T variant="small" color={over ? colors.onPanelOver : colors.onPanelMuted}>{detail}</T>}

@@ -49,26 +49,32 @@ export const workoutRecords = (sessions: Session[]) => ({
   seconds: top(sessions, (s) => s.seconds),
 });
 
-/** The most weeks in a row that ever reached the target number of training days. */
-export function longestStreak(sessions: Session[], target: number) {
-  const days = new Set(sessions.map((s) => dayKey(s.startedAt)));
-  const weeks = new Map<number, number>();
-  for (const day of days) {
+/** When a streak first got to one week, to two weeks and so on. A week counts from the day it reached the target number of training days. */
+export function streakTimes(sessions: Session[], target: number): number[] {
+  const days = new Map<string, number>();
+  for (const { startedAt } of sessions) {
+    const day = dayKey(startedAt);
+    days.set(day, Math.min(days.get(day) ?? Infinity, startedAt));
+  }
+  const weeks = new Map<number, number[]>();
+  for (const [day, at] of days) {
     const [y, m, d] = day.split('-').map(Number);
     // Day numbers in UTC, so clock changes can't shift a week. Day 4 of 1970 was a Monday.
     const week = Math.floor((Date.UTC(y, m - 1, d) / DAY - 4) / 7);
-    weeks.set(week, (weeks.get(week) ?? 0) + 1);
+    weeks.set(week, [...(weeks.get(week) ?? []), at]);
   }
-  let longest = 0;
+  const times: number[] = [];
   let run = 0;
   let before: number | null = null;
-  for (const week of [...weeks].filter(([, n]) => n >= target).map(([w]) => w).sort((a, b) => a - b)) {
+  for (const [week, trained] of [...weeks].filter(([, list]) => list.length >= target).sort(([a], [b]) => a - b)) {
     run = before !== null && week === before + 1 ? run + 1 : 1;
-    longest = Math.max(longest, run);
+    if (run > times.length) times.push(trained.sort((a, b) => a - b)[target - 1]);
     before = week;
   }
-  return longest;
+  return times;
 }
+/** The most weeks in a row that ever reached the target number of training days. */
+export const longestStreak = (sessions: Session[], target: number) => streakTimes(sessions, target).length;
 
 type Done = { log: ExerciseLog; at: number };
 const indexes = new WeakMap<Session[], Map<string, Done[]>>();
@@ -148,6 +154,16 @@ export function sessionRecords(s: Session, history: Session[]): (SetRecord & { n
     const earlier = timesDone(e.name, history).filter((d) => d.at < s.startedAt).map((d) => d.log);
     const found = recordsBySet(e.sets, bestsOf(e.name, earlier)).filter((r) => r !== null).at(-1);
     return found ? [{ name: e.name, ...found }] : [];
+  });
+}
+
+/** How many records each workout broke. Give it the workouts oldest first. It reads them once, where `sessionRecords` looks back from every single one. */
+export function recordsOverTime(oldestFirst: Session[]): { at: number; by: number }[] {
+  const bests = new Map<string, Bests>();
+  return oldestFirst.map((s) => {
+    const by = s.exercises.filter((e) => recordsBySet(e.sets, bests.get(e.name) ?? null).some(Boolean)).length;
+    for (const e of s.exercises) for (const p of e.sets.flatMap((x) => x.parts)) bests.set(e.name, withPart(bests.get(e.name) ?? null, p));
+    return { at: s.startedAt, by };
   });
 }
 

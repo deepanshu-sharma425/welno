@@ -22,6 +22,7 @@ import { mergeSteps, type StepDays } from './step-days';
 import {
   blockOf, categoryOf, dayKey, restFor, restOfRound, upNext, without, type Feedback, type Goal, type ExerciseLog, type Muscle, type Part, type Rating, type Session, type SetEntry,
 } from './training';
+import { bestStreak, type Shown } from './trophies';
 
 export type CoachNote = { summary: string; next: string[] };
 export type Account = { id: string; name: string; email: string; /** The login ran out; data here is still theirs. */ expired?: boolean };
@@ -82,6 +83,8 @@ export type State = {
     goal: Goal;
     /** Days a week this person plans to train. */
     gymDays: number;
+    /** When their longest streak reached each number of weeks, saved when they change that. */
+    streaks?: number[];
     /** What the workout generator may use, and how long it plans for. */
     gear: Gear[];
     minutes: number;
@@ -112,9 +115,11 @@ export type State = {
   /** Steps by day key, and the days that aren't backed up yet. */
   steps: StepDays;
   stepsPending: string[];
-  /** These two stay on the phone. */
+  /** These three stay on the phone. */
   photos: Photo[];
   chat: ChatLine[];
+  /** How many levels of each trophy were shown when they were won. Null until the ones from before are counted. */
+  shown: Shown | null;
 };
 
 export type Profile = State['profile'];
@@ -126,7 +131,7 @@ const initial: State = {
   profile: { name: null, kg: 70, cm: 170, born: null, sex: null, weights: {}, target: null, units: 'Metric', goal: 'Build muscle', gymDays: 3, gear: ['Dumbbells', 'Barbell', 'Bench', 'Cables', 'Machines', 'Pull-up bar'], minutes: 45, ready: false }, profilePending: false,
   look: { mode: 'System', accent: 'Red', haptics: true, vivid: true, alerts: true, warmUps: true, repsLeft: true, remind: { on: false, days: [0, 2, 4], at: 18 * 60 }, ai: false },
   account: null, needsPull: false, since: 0, base: { docs: {}, days: {}, sessions: {} }, sent: null, pending: [], routinesPending: false,
-  exerciseNotes: {}, ownExercises: [], measures: {}, program: null, extrasPending: false, steps: {}, stepsPending: [], photos: [], chat: [],
+  exerciseNotes: {}, ownExercises: [], measures: {}, program: null, extrasPending: false, steps: {}, stepsPending: [], photos: [], chat: [], shown: null,
 };
 const PREFIX = 'fitness.';
 const keys = Object.keys(initial) as (keyof State)[];
@@ -161,7 +166,8 @@ const subscribe = (fn: () => void) => {
 
 const unsaved = new Set<keyof State>();
 let saving: ReturnType<typeof setTimeout> | undefined;
-function save() {
+/** Writes whatever is waiting to be written, for right before the app starts again. */
+export function saveNow() {
   clearTimeout(saving);
   saving = undefined;
   for (const key of unsaved) storage?.setItem(PREFIX + key, JSON.stringify(state[key]));
@@ -169,10 +175,10 @@ function save() {
 }
 // Never leave the app with something unwritten.
 AppState.addEventListener('change', (next) => {
-  if (next !== 'active') save();
+  if (next !== 'active') saveNow();
 });
 if (typeof window !== 'undefined') {
-  window.addEventListener?.('pagehide', save);
+  window.addEventListener?.('pagehide', saveNow);
   // The website is open in another tab, and something changed there. Without this, the two would undo each other's work.
   window.addEventListener?.('storage', ({ key, newValue }) => {
     const name = keys.find((k) => PREFIX + k === key);
@@ -192,7 +198,7 @@ export function set(change: Partial<State>) {
   state = { ...state, ...patch };
   if (patch.ownExercises) setOwnExercises(patch.ownExercises);
   for (const key of Object.keys(patch) as (keyof State)[]) unsaved.add(key);
-  saving ??= setTimeout(save, 40);
+  saving ??= setTimeout(saveNow, 40);
   listeners.forEach((fn) => fn());
 }
 export const get = () => state;
@@ -214,6 +220,8 @@ export const unsent = (s: State) =>
 
 export function saveProfile(patch: Partial<Omit<Profile, 'weights'>>) {
   const profile = { ...state.profile, ...patch };
+  // More days a week would otherwise take away the streaks someone already had.
+  if (profile.gymDays !== state.profile.gymDays) profile.streaks = bestStreak(state.sessions, state.profile.gymDays, state.profile.streaks);
   if (patch.kg !== undefined) profile.weights = newestWeights({ ...profile.weights, [dayKey(Date.now())]: patch.kg });
   set({ profile, profilePending: true });
 }

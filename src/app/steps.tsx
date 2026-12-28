@@ -2,24 +2,29 @@ import { memo, useMemo } from 'react';
 import { SectionList, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Count, RiseRow, Rising, useOpened } from '@/components/motion';
 import { StepsCard } from '@/components/StepsCard';
+import { Beside } from '@/components/Tile';
 import { Card, IconButton, Page, T } from '@/components/ui';
 import { goals } from '@/data/routines';
 import { stepsKm, walkingByDay } from '@/lib/calories';
 import { light } from '@/lib/device';
 import { number, shortDate, useWeight } from '@/lib/format';
-import { useSides } from '@/lib/hooks';
+import { useNow, useSides } from '@/lib/hooks';
 import { stepMonths } from '@/lib/step-days';
 import { useSteps } from '@/lib/steps';
 import { useStore } from '@/lib/store';
+import { dayKey } from '@/lib/training';
+import { trail, trailPaint } from '@/models/mountain';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 const monthName = (at: number) => new Date(at).toLocaleDateString('en', { month: 'long', year: 'numeric' });
 
 /** How many steps someone took on each day, newest first. */
 export default function StepsScreen() {
-  const { colors } = useTheme();
+  const { colors, panelData } = useTheme();
   const styles = useStyles();
+  const opened = useOpened();
   const insets = useSafeAreaInsets();
   const sides = useSides();
   const weight = useWeight();
@@ -29,6 +34,9 @@ export default function StepsScreen() {
   const months = useMemo(() => stepMonths(days), [days]);
   const all = useMemo(() => months.flatMap((m) => m.data), [months]);
   const burned = useMemo(() => walkingByDay(days, sessions, profile), [days, sessions, profile]);
+  const today = days[dayKey(useNow(60_000))] ?? 0;
+  const share = Math.min(today / goals.steps, 1);
+  const paint = useMemo(() => trailPaint(share, panelData.steps), [share, panelData]);
   const best = all.reduce((a, b) => (b.steps > (a?.steps ?? 0) ? b : a), all[0]);
 
   return (
@@ -39,22 +47,31 @@ export default function StepsScreen() {
         sections={months} keyExtractor={(d) => d.day}
         ListHeaderComponent={
           <View style={{ gap: space.xl }}>
+            <Rising>
             <View style={styles.header}>
               <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/stats'))} />
               <T variant="title">Steps by day</T>
             </View>
             {best && (
               <Card style={{ gap: space.lg }}>
-                <View>
-                  <T variant="small" color={colors.muted}>Daily average</T>
-                  <T variant="title">{number(Math.round(all.reduce((n, d) => n + d.steps, 0) / all.length))}</T>
-                </View>
+                <Beside model={trail} paint={paint} facing={null} tilt={0.14} instead="footsteps" label={`A mountain, climbed ${Math.round(share * 100)}% of the way`}>
+                  <View>
+                    <T variant="small" color={colors.muted}>Today</T>
+                    <T variant="title"><Count to={today} /></T>
+                    <T variant="small" color={colors.muted}>{today >= goals.steps ? 'You reached the top' : `${number(goals.steps - today)} to the top`}</T>
+                  </View>
+                  <View>
+                    <T variant="small" color={colors.muted}>Daily average</T>
+                    <T variant="label">{number(Math.round(all.reduce((n, d) => n + d.steps, 0) / all.length))}</T>
+                  </View>
+                </Beside>
                 <View style={styles.header}>
                   <Fact label={`Best, ${shortDate(best.at)}`} value={number(best.steps)} />
                   <Fact label={`Days with ${number(goals.steps)}`} value={`${all.filter((d) => d.steps >= goals.steps).length} of ${all.length}`} />
                 </View>
               </Card>
             )}
+            </Rising>
           </View>
         }
         renderSectionHeader={({ section }) => (
@@ -64,8 +81,8 @@ export default function StepsScreen() {
           </View>
         )}
         renderItem={({ item, index, section }) => (
-          <Row date={shortDate(item.at)} steps={item.steps} top={index === 0} bottom={index === section.data.length - 1}
-            detail={`${weight.distance(Math.round(stepsKm(item.steps, profile.cm) * 10) / 10)}, ${number(burned[item.day] ?? 0)} kcal`} />
+          <RiseRow at={index + 3} opened={opened}><Row date={shortDate(item.at)} steps={item.steps} top={index === 0} bottom={index === section.data.length - 1}
+            detail={`${weight.distance(Math.round(stepsKm(item.steps, profile.cm) * 10) / 10)}, ${number(burned[item.day] ?? 0)} kcal`} /></RiseRow>
         )}
         ListEmptyComponent={<View style={{ marginTop: space.xl }}><StepsCard /></View>}
       />

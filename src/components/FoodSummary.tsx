@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { number } from '@/lib/format';
 import { calorieState, meals, total, type FoodEntry } from '@/lib/nutrition';
@@ -7,7 +7,7 @@ import { useStore } from '@/lib/store';
 import { apple, applePaint } from '@/models/apple';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { Bar, Count } from './motion';
-import { Tile } from './Tile';
+import { Beside } from './Tile';
 import { Card, T } from './ui';
 
 const NONE: FoodEntry[] = [];
@@ -19,7 +19,6 @@ const juice = { good: '#35C26B', close: '#F5A623', over: '#FF453A' };
 export function FoodSummary({ day, full = false }: { day: string; full?: boolean }) {
   const { colors, data } = useTheme();
   const styles = useStyles();
-  const { width } = useWindowDimensions();
   const entries = useStore((s) => s.food[day] ?? NONE);
   const goals = useStore((s) => s.foodGoals);
   const eaten = useMemo(() => total(entries), [entries]);
@@ -46,10 +45,7 @@ export function FoodSummary({ day, full = false }: { day: string; full?: boolean
   return (
     <Card style={{ gap: space.lg }}>
       {full ? (
-        <View style={styles.beside}>
-          <Tile size={width < 350 ? 104 : 132} model={apple} paint={paint} facing={0.3} tilt={0.26} instead="nutrition" label={`An apple, ${Math.round(share * 100)}% full`} />
-          <View style={{ flex: 1, gap: space.sm }}>{eatenOf}{leftOver}</View>
-        </View>
+        <Beside model={apple} paint={paint} facing={0.3} tilt={0.26} instead="nutrition" label={`An apple, ${Math.round(share * 100)}% full`}>{eatenOf}{leftOver}</Beside>
       ) : <View style={styles.head}>{eatenOf}{leftOver}</View>}
       <Bar value={eaten.kcal / goals.kcal} color={colors[level]} />
       {over > 0 && (
@@ -76,7 +72,6 @@ export function FoodSummary({ day, full = false }: { day: string; full?: boolean
 
 const useStyles = makeStyles(({ colors }) => ({
   head: { flexDirection: 'row', alignItems: 'flex-end' },
-  beside: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   alert: { flexDirection: 'row', gap: space.md, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.overTint },
   macros: { flexDirection: 'row', gap: space.md },
 }));

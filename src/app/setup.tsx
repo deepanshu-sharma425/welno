@@ -85,7 +85,7 @@ export default function SetupScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen key={step}>
+      <Screen key={step} rising>
         <View style={styles.top}>
           {step > 0 && <IconButton name="arrow-back" label="Back" onPress={() => go(step - 1)} />}
           <View style={styles.dots} accessible accessibilityLabel={`Step ${step + 1} of ${steps.length}`}>

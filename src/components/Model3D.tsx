@@ -1,84 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, PanResponder, PixelRatio, Platform, View } from 'react-native';
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import { AppState, PanResponder, PixelRatio, View } from 'react-native';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { useIsFocused } from 'expo-router';
 import { light } from '@/lib/device';
 import { tick } from '@/lib/haptics';
 import { useReducedMotion } from '@/lib/hooks';
 import { SPECK, SPECKS, specks, STRIDE, type Model } from '@/models/mesh';
-import { dust, PARTS, solid } from '@/models/shader';
+import { dust, solid } from '@/models/shader';
+import { Canvas, release } from './Canvas';
+import { compile, FILL, flatten, FRAME, LARGER, rgb, type Paint } from './gl';
 
 /** Specks that never settle. */
 const LOOSE = 140;
 const TILT = 0.32;
 const IDLE = 0.45;
-/** Phones with 120 Hz screens would otherwise draw twice as often for no visible gain. Light phones draw 30 times a second. */
-const FRAME = light ? 28 : 10;
 const EIGHTH = Math.PI / 4;
-/** Android can't smooth the edges of what it draws, so there it is drawn larger and shrunk to fit. */
-const LARGER = Platform.OS === 'android' ? 1.6 : 1;
 /** The widest it is drawn, in screen units. Each drawing is kept four times over, so 1000 pixels take 16 MB and 1600 take 40. */
 const WIDEST = light ? 1000 / PixelRatio.get() : Infinity;
-
-const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
-
-/** Colours for each part of a model, in order. `glow` dims or lifts a part, and is 1 when left out. Beads and glass have `fill` instead: how full they are, from 0 to 1. */
-export type Paint = { color: string; glow?: number; fill?: number }[];
-/** The shader is told how full a part is with this added, which no brightness ever reaches. */
-const FILL = 2;
-const flatten = (paint: Paint, empty = false) => {
-  const out = new Float32Array(PARTS * 4);
-  for (let i = 0; i < PARTS; i++) {
-    const { color, glow = 1, fill } = paint[Math.min(i, paint.length - 1)];
-    out.set([...rgb(color), fill === undefined ? glow : FILL + (empty ? 0 : fill)], i * 4);
-  }
-  return out;
-};
 
 /** Where to look: a height on the model, and how many times closer than usual. */
 export type Focus = { y: number; zoom: number };
 const WHOLE: Focus = { y: 0, zoom: 1 };
 
 type Frame = { time: number; /** From 0, all dust, to 1. */ formed: number; turn: number; tilt: number; paint: Float32Array; focus: Focus; /** How much what's in a glass leans over. */ wave: number };
-type Drawing = { load: (model: Model | null) => void; colors: (back: string, accent: string) => void; draw: (frame: Frame) => void };
-
-function compile(gl: ExpoWebGLRenderingContext, source: { vertex: string; fragment: string }) {
-  const program = gl.createProgram();
-  for (const [type, code] of [[gl.VERTEX_SHADER, source.vertex], [gl.FRAGMENT_SHADER, source.fragment]] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, code);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      console.warn('3D shader failed', gl.getShaderInfoLog(shader));
-      return null;
-    }
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  // Asking where something is makes the app wait for the graphics chip, so each answer is kept.
-  const [uniforms, attributes] = [new Map<string, WebGLUniformLocation | null>(), new Map<string, number>()];
-  return {
-    use: () => gl.useProgram(program),
-    at: (name: string) => {
-      if (!uniforms.has(name)) uniforms.set(name, gl.getUniformLocation(program, name));
-      return uniforms.get(name) ?? null;
-    },
-    /** Reads attributes of some numbers each from a buffer. */
-    read: (buffer: WebGLBuffer | null, stride: number, wanted: [name: string, count: number][]) => {
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      let offset = 0;
-      for (const [name, count] of wanted) {
-        const place = attributes.get(name) ?? gl.getAttribLocation(program, name);
-        attributes.set(name, place);
-        gl.enableVertexAttribArray(place);
-        gl.vertexAttribPointer(place, count, gl.FLOAT, false, stride * 4, offset * 4);
-        offset += count;
-      }
-    },
-  };
-}
+type Drawing = { load: (model: Model | null) => void; colors: (back: string, accent: string) => void; draw: (frame: Frame) => void; free: () => void };
 
 function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
   const [surface, cloud] = [compile(gl, solid), compile(gl, dust)];
@@ -98,8 +43,10 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
   let triangles = 0;
   let shown: Float32Array | null = null;
   let bowl: Model['bowl'];
+  let gone = false;
   return {
     load(model) {
+      if (gone) return;
       const points = new Float32Array((LOOSE + SPECKS) * SPECK);
       // Loose specks come first. Light above 1.5 marks them.
       for (let i = 0; i < LOOSE; i++) points.set([Math.sin(i * 12.9) * 1.7, Math.sin(i * 78.2) * 1.5, Math.sin(i * 37.7) * 1.2, 0, 0, 0, 0, 2], i * SPECK);
@@ -133,6 +80,7 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
       gl.uniform3f(cloud.at('accent'), ...rgb(accent));
     },
     draw({ time, formed, turn, tilt, paint, focus, wave }) {
+      if (gone) return;
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const aim = (program: typeof surface) => {
         program.use();
@@ -164,6 +112,11 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
       gl.drawArrays(gl.POINTS, 0, triangles && formed < 1 ? LOOSE + SPECKS : LOOSE);
       gl.disable(gl.BLEND);
       gl.endFrameEXP();
+    },
+    free() {
+      gone = true;
+      shown = null;
+      release(gl, [corners, faces, now, before]);
     },
   };
 }
@@ -330,11 +283,7 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size, overflow: 'hidden' }}
       {...(draggable ? pan.panHandlers : { pointerEvents: 'none' as const })}>
-      <GLView style={{ width: drawn, height: drawn, margin: (size - drawn) / 2, transform: [{ scale: size / drawn }] }} onContextCreate={(gl) => {
-        const ready = prepare(gl);
-        if (ready) setDrawing(ready);
-        else onFail?.();
-      }} />
+      <Canvas style={{ width: drawn, height: drawn, margin: (size - drawn) / 2, transform: [{ scale: size / drawn }] }} prepare={prepare} onReady={setDrawing} onFail={onFail} />
     </View>
   );
 }

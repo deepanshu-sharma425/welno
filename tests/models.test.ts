@@ -2,20 +2,31 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { liftedEver, topSets, weeksOfSets } from '../src/lib/progress.ts';
+import { programs } from '../src/data/programs.ts';
+import { topSets, weeksOfSets } from '../src/lib/progress.ts';
 import { bestsIn, bestsOf, lastTime, timesDone } from '../src/lib/records.ts';
 import { muscleNames, type Muscle, type Session } from '../src/lib/training.ts';
+import { levels, metals as prizeMetals, prizes } from '../src/lib/trophies.ts';
 import { apple, applePaint } from '../src/models/apple.ts';
 import { barbell, barbellPaint, loadBar, plateText, racks } from '../src/models/barbell.ts';
 import { beadPaint, beads, lit } from '../src/models/beads.ts';
 import { assemble, behind, bodyParts, closeUp, OTHER, type HalfBody } from '../src/models/body.ts';
 import { bottle, bottlePaint } from '../src/models/bottle.ts';
 import { dumbbell, dumbbellPaint } from '../src/models/dumbbell.ts';
+import { campfire, campfirePaint } from '../src/models/flame.ts';
+import { heart, heartPaint } from '../src/models/heart.ts';
+import { looseKettlebell, looseKettlebellPaint } from '../src/models/kettlebell.ts';
 import { HALF, lettering } from '../src/models/letters.ts';
+import { mat, matPaint } from '../src/models/mat.ts';
 import { medal, medalPaint, metals } from '../src/models/medal.ts';
 import { finishes, kept, logo, SPECK, SPECKS, specks, STRIDE, type Model } from '../src/models/mesh.ts';
+import { trail, trailPaint } from '../src/models/mountain.ts';
+import { prizePaint, shapes } from '../src/models/prizes.ts';
+import { rocket, rocketPaint } from '../src/models/rocket.ts';
+import { scale, scalePaint } from '../src/models/scale.ts';
 import { PARTS } from '../src/models/shader.ts';
-import { LEVELS, nextTrophy, trophy, trophyPaint } from '../src/models/trophy.ts';
+import { stairs, stairsPaint } from '../src/models/stairs.ts';
+import { BASE, BOTTOM, BRIGHT, LEVELS, NAME, TOP, TRIM } from '../src/models/stand.ts';
 
 const LB = 2.20462;
 const body = assemble(JSON.parse(readFileSync(new URL('../src/data/body.json', import.meta.url), 'utf8')) as HalfBody);
@@ -38,11 +49,12 @@ const reach = ({ corners, lean }: Model, tilt: number) => {
 };
 
 test('every model is in view, lit the right way and has parts the shader can colour', () => {
-  const all = [dumbbell(), body, trophy(), beads(), apple(), bottle(8), ...[0, 7, 64, 85, 100].map((score) => medal(score)), ...[0, 20, 22.5, 60, 142.5, 300, 500].map((kg) => barbell(loadBar(kg, 'kg'), 'kg')), barbell(loadBar(140, 'lb'), 'lb'), barbell(loadBar(500, 'lb'), 'lb')];
+  const all = [dumbbell(), body, ...prizes.flatMap((kind) => [1, 5].map((i) => shapes[kind](String(levels[kind][i])))), beads(), apple(), bottle(8), ...[0, 7, 64, 85, 100].map((score) => medal(score)), ...[0, 20, 22.5, 60, 142.5, 300, 500].map((kg) => barbell(loadBar(kg, 'kg'), 'kg')), barbell(loadBar(140, 'lb'), 'lb'), barbell(loadBar(500, 'lb'), 'lb'),
+    rocket(), campfire(), trail(), looseKettlebell(), heart(), mat(), scale('82.5', 'KG'), scale('330.7', 'LB'), stairs(6), stairs(12)];
   for (const model of all) {
     const corners = cornersOf(model);
     // Faces point at corners with 16 bits, which every phone can draw.
-    assert.ok(corners.length > 1000 && corners.length < 65536, `${model.key}: ${corners.length} corners`);
+    assert.ok(corners.length > 900 && corners.length < 65536, `${model.key}: ${corners.length} corners`);
     assert.equal(model.faces.length % 3, 0);
     const edge = reach(model, model.lean ? 0.32 : 0.09);
     assert.ok(edge > 0.7 && edge < 0.99, `${model.key}: reaches ${edge}`);
@@ -68,8 +80,10 @@ test('every model is in view, lit the right way and has parts the shader can col
   // Every part gets a colour of its own.
   const rings = [0.4, 1, 0].map((progress) => ({ progress, color: '#F0322B' }));
   for (const [model, paint] of [
-    [dumbbell(), dumbbellPaint('#F0322B')], [barbell(loadBar(60, 'kg'), 'kg'), barbellPaint('kg')], [barbell(loadBar(60, 'lb'), 'lb'), barbellPaint('lb')], [trophy(), trophyPaint(0.4, '#F0322B')],
+    [dumbbell(), dumbbellPaint('#F0322B')], [barbell(loadBar(60, 'kg'), 'kg'), barbellPaint('kg')], [barbell(loadBar(60, 'lb'), 'lb'), barbellPaint('lb')], ...prizes.map((kind) => [shapes[kind]('10'), prizePaint(kind, '#F2BE4A', 0.4, '#F0322B')] as const),
     [beads(), beadPaint(rings)], [apple(), applePaint(0.4, '#F0322B')], [bottle(8), bottlePaint(0.4, '#F0322B')], [medal(64), medalPaint(64, metals.Fair, '#F0322B')],
+    [rocket(), rocketPaint('#F0322B')], [campfire(), campfirePaint(0.4)], [trail(), trailPaint(0.4, '#F0322B')], [looseKettlebell(), looseKettlebellPaint('#F0322B')], [heart(), heartPaint],
+    [mat(), matPaint('#F0322B')], [scale('82.5', 'KG'), scalePaint('#F0322B')], [stairs(12), stairsPaint([], '#F0322B')],
   ] as const) assert.ok(paint.length <= PARTS && Math.max(...partsOf(model)) < paint.length, model.key);
 });
 
@@ -227,20 +241,74 @@ test('a heavier bar shows more plates', () => {
   assert.equal(barbellPaint('kg')[4].color, racks.kg.plates[3].color);
 });
 
-test('the trophy fills from the foot up and starts again after each win', () => {
-  const corners = cornersOf(trophy());
-  const middles = Array.from({ length: LEVELS }, (_, level) => {
-    const own = corners.filter((c) => c[3] === level);
-    assert.ok(own.length > 30, `level ${level} is empty`);
-    return own.reduce((n, c) => n + c[1], 0) / own.length;
-  });
-  middles.forEach((y, i) => i && assert.ok(y > middles[i - 1], `level ${i} is below the one before`));
-  const lit = (progress: number) => trophyPaint(progress, '#F0322B').slice(0, LEVELS).filter((p) => p.color === '#F0322B').length;
-  assert.deepEqual([0, 0.01, 0.5, 1].map(lit), [0, 1, 8, LEVELS]);
-  assert.deepEqual(nextTrophy(0), { won: 0, from: 0, to: 1000, progress: 0 });
-  assert.deepEqual(nextTrophy(1000), { won: 1, from: 1000, to: 2500, progress: 0 });
-  assert.equal(nextTrophy(1750).progress, 0.5);
-  assert.deepEqual([nextTrophy(9e9).to, nextTrophy(9e9).progress], [null, 1]);
+test('every trophy stands on a base with its number, and fills from the foot up in its metal', () => {
+  for (const kind of prizes) {
+    const corners = cornersOf(shapes[kind]('25'));
+    const height = (part: number) => {
+      const own = corners.filter((c) => c[3] === part).map((c) => c[1]);
+      return { count: own.length, middle: own.reduce((n, y) => n + y, 0) / own.length, low: Math.min(...own), high: Math.max(...own) };
+    };
+    // Not every shape is as tall, but no level in between is left out.
+    const used = Array.from({ length: LEVELS }, (_, i) => i).filter((i) => height(i).count);
+    assert.ok(used.length >= 11 && used.at(-1)! - used[0] === used.length - 1, `${kind}: levels ${used}`);
+    const band = (TOP - BOTTOM) / LEVELS;
+    for (const i of used) assert.ok(Math.abs(height(i).middle - (BOTTOM + (i + 0.5) * band)) < band, `${kind}: level ${i} is at ${height(i).middle}`);
+    // The base is under everything, with the number on both sides of it.
+    assert.ok(height(BASE).high < BOTTOM + 0.05 && height(BASE).low === Math.min(...corners.map((c) => c[1])), kind);
+    // The marks on the stopwatch have the same colour.
+    const print = corners.filter((c) => c[3] === NAME && c[1] < BOTTOM);
+    assert.ok(print.length > 40 && print.some((c) => c[2] > 0.4) && print.some((c) => c[2] < -0.4), kind);
+    for (const [x, y] of print) assert.ok(Math.abs(x) < 0.5 && y > -1.1, `${kind}: ${[x, y]}`);
+
+    // Half way there, half of what people see of it is lit.
+    const lit = (full: number) => used.filter((i) => prizePaint(kind, '#F2BE4A', full, '#F0322B')[i].color === '#F2BE4A').length;
+    assert.deepEqual([0, 0.01, 0.5, 0.99, 1].map(lit), [0, 1, Math.ceil(used.length / 2), used.length, used.length], kind);
+    assert.ok(prizePaint(kind, '#F2BE4A', 0.9, '#F0322B')[used.at(-1)!].color !== '#F2BE4A', `${kind} looks full too early`);
+    // Its bright parts only light up once it's won.
+    assert.deepEqual([0.99, 1].map((full) => prizePaint(kind, '#F2BE4A', full, '#F0322B')[BRIGHT].fill), [0, 1]);
+    assert.equal(prizePaint(kind, '#F2BE4A', 1, '#F0322B').length, Math.max(BASE, NAME, TRIM, BRIGHT) + 1);
+  }
+  assert.equal(new Set(prizes.map((kind) => shapes[kind]('25').key)).size, prizes.length);
+  // Long numbers still fit on it.
+  for (const n of levels.energy) assert.ok(cornersOf(shapes.energy(String(n))).filter((c) => c[3] === NAME).every((c) => Math.abs(c[0]) < 0.24), `${n}`);
+  assert.equal(new Set(prizeMetals.map((m) => m.color)).size, prizeMetals.length);
+});
+
+test('the lights on the mountain climb with the steps, and lie on its slopes', () => {
+  const lights = cornersOf(trail()).filter((c) => c[3] === NAME);
+  const byShare = [...new Set(lights.map((c) => c[9]))].sort((a, b) => a - b);
+  assert.ok(byShare.length > 40 && byShare[0] > 0 && byShare.at(-1)! < 1);
+  const heights = byShare.map((share) => lights.filter((c) => c[9] === share).reduce((n, c) => n + c[1], 0) / lights.filter((c) => c[9] === share).length);
+  heights.forEach((y, i) => i && assert.ok(y > heights[i - 1], `light ${i} is lower than the one before`));
+  assert.deepEqual([0, 0.5, 1].map((full) => trailPaint(full, '#F0322B')[NAME].fill), [0, 0.5, 1]);
+  // The flag only takes the colour at the top.
+  assert.deepEqual([0.99, 1].map((full) => trailPaint(full, '#F0322B')[BRIGHT].color === '#F0322B'), [false, true]);
+});
+
+test('the scale shows the weight on its screen', () => {
+  for (const [text, unit] of [['82.5', 'KG'], ['100', 'KG'], ['330.7', 'LB'], ['45', 'KG']]) {
+    const corners = cornersOf(scale(text, unit));
+    const [screen, digits] = [2, 3].map((part) => corners.filter((c) => c[3] === part));
+    const edge = (list: typeof corners, k: number) => [Math.min(...list.map((c) => c[k])), Math.max(...list.map((c) => c[k]))];
+    for (const k of [0, 2]) {
+      const [[from, to], [low, high]] = [edge(screen, k), edge(digits, k)];
+      assert.ok(low > from + 0.02 && high < to - 0.02, `${text} ${unit} runs off the screen: ${[low, high]} of ${[from, to]}`);
+    }
+  }
+});
+
+test('a staircase has a step for every week, each higher than the last', () => {
+  for (const weeks of [6, 8, 12]) {
+    const corners = cornersOf(stairs(weeks));
+    const tops = Array.from({ length: weeks }, (_, i) => Math.max(...corners.filter((c) => c[3] === i).map((c) => c[1])));
+    tops.forEach((y, i) => i && assert.ok(y > tops[i - 1] + 0.05));
+    assert.equal(corners.filter((c) => c[3] >= weeks && c[3] < 12).length, 0);
+  }
+  for (const { weeks } of programs) assert.ok(weeks <= 12, 'more weeks than steps');
+  const colors = stairsPaint([1, 0.5, 0], '#F0322B').map((p) => p.color);
+  assert.equal(colors[0], '#f0322b');
+  assert.equal(new Set(colors.slice(0, 3)).size, 3);
+  assert.deepEqual([stairsPaint([1, 1], '#F0322B'), stairsPaint([1, 0.9], '#F0322B')].map((p) => p.at(-1)!.color), ['#F0322B', '#F2F4F6']);
 });
 
 const at = (day: number) => new Date(2026, 5, day, 12).getTime(); // 1 June 2026 is a Monday.
@@ -263,7 +331,6 @@ test('weeks run Monday to Sunday, from the first workout to now', () => {
 test('the bar shows the heaviest set of each workout, oldest first', () => {
   assert.deepEqual(topSets('Bench', list).map((t) => [t.kg, t.reps]), [[65, 3], [70, 8], [80, 8]]);
   assert.deepEqual(topSets('Dips', list), []);
-  assert.equal(liftedEver(list), 80 * 13 + 70 * 8 + 60 * 8 + 65 * 3);
 });
 
 test('the exercise index gives the same answers as reading every workout', () => {

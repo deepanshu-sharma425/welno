@@ -24,7 +24,7 @@ const dateOf = (day: string) => new Date(noon(day)).toLocaleDateString('en', { d
 export default function BodyScreen() {
   const styles = useStyles();
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
         <T variant="title">Your body</T>

@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Keyboard, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Keyboard, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { WeightRuler } from '@/components/BodySize';
+import { Bar } from '@/components/motion';
+import { Tile } from '@/components/Tile';
 import { TrendChart } from '@/components/TrendChart';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { sync } from '@/lib/api';
@@ -14,7 +16,8 @@ import { bmi } from '@/lib/nutrition';
 import { saveProfile, useStore } from '@/lib/store';
 import { useSteps } from '@/lib/steps';
 import { dayKey, lastDays } from '@/lib/training';
-import { makeStyles, radius, space, useTheme } from '@/theme';
+import { scale, scalePaint } from '@/models/scale';
+import { makeStyles, space, useTheme } from '@/theme';
 
 const time = (day: string) => new Date(`${day}T12:00`).getTime();
 const signed = (n: number, show: (kg: number) => string) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${show(Math.abs(n))}`;
@@ -44,13 +47,14 @@ export default function WeightScreen() {
   const saved = savedNow && loggedToday;
 
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <T variant="title">Weight</T>
       </View>
 
       <Card style={{ gap: space.lg }}>
+        <Scale kg={kg} />
         <WeightRuler live label="Today" kg={reading ?? kg} onBad={setBad} onChange={(v) => {
           setReading(v);
           setSaved(false);
@@ -75,8 +79,8 @@ export default function WeightScreen() {
             </View>
             <IconButton name="create-outline" label="Change target" bg={colors.bg} onPress={() => setEditing(true)} />
           </View>
-          <View style={styles.track} accessible accessibilityLabel={`${Math.round(plan.progress * 100)}% of the way to your target`}>
-            <View style={[styles.fill, { width: `${Math.max(plan.progress * 100, 4)}%` }]} />
+          <View accessible accessibilityLabel={`${Math.round(plan.progress * 100)}% of the way to your target`}>
+            <Bar value={Math.max(plan.progress, 0.04)} color={colors.accent} track={colors.sunken} height={14} />
           </View>
           <T color={colors.muted}>
             {plan.reached ? 'Well done. Set a new target, or keep logging to hold steady.'
@@ -118,6 +122,19 @@ export default function WeightScreen() {
   );
 }
 
+/** From a step back, so all of it is in view as it sways. */
+const whole = { y: -0.06, zoom: 0.94 };
+/** A bathroom scale that shows what was saved last. */
+function Scale({ kg }: { kg: number }) {
+  const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const [number, unit] = useWeight().body(kg).split(' ');
+  const paint = useMemo(() => scalePaint(colors.accent), [colors.accent]);
+  const wide = Math.min(width - space.xl * 2, 680) - space.xl * 2;
+  const size = Math.min(wide * 0.9, 300);
+  return <Tile size={size} width={wide} height={size * 0.66} model={() => scale(number, unit.toUpperCase())} paint={paint} facing={0.2} tilt={0.8} focus={whole} instead="scale" label={`A scale that says ${number} ${unit}`} />;
+}
+
 function TargetEditor({ onDone }: { onDone: () => void }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -154,8 +171,6 @@ function TargetEditor({ onDone }: { onDone: () => void }) {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(() => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  track: { height: 14, borderRadius: radius.pill, backgroundColor: colors.sunken, overflow: 'hidden' },
-  fill: { height: 14, borderRadius: radius.pill, backgroundColor: colors.accent },
 }));

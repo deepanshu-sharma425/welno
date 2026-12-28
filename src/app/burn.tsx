@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
+import { Bar, Count } from '@/components/motion';
+import { Beside } from '@/components/Tile';
 import { TrendChart } from '@/components/TrendChart';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { sync } from '@/lib/api';
@@ -11,7 +13,8 @@ import { useNow } from '@/lib/hooks';
 import { suggestFood } from '@/lib/nutrition';
 import { saveFoodGoals, useStore } from '@/lib/store';
 import { useBurn } from '@/lib/use-burn';
-import { makeStyles, radius, space, useTheme } from '@/theme';
+import { campfire, campfirePaint } from '@/models/flame';
+import { makeStyles, space, useTheme } from '@/theme';
 
 const kcal = (n: number) => `${number(Math.round(n / 10) * 10)} kcal`;
 const signed = (n: number, text: string) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${text}`;
@@ -20,6 +23,7 @@ const signed = (n: number, text: string) => `${n > 0 ? '+' : n < 0 ? '−' : ''}
 export default function BurnScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
+  const { width } = useWindowDimensions();
   const now = useNow(60_000);
   const { result, intake, resting } = useBurn(now);
   const weights = useStore((s) => s.profile.weights);
@@ -27,7 +31,7 @@ export default function BurnScreen() {
   const burn = 'burn' in result ? result.burn : null;
 
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
         <T variant="title">Real burn</T>
@@ -35,10 +39,14 @@ export default function BurnScreen() {
 
       {!burn ? <Waiting missing={(result as { missing: Missing }).missing} /> : burn.odd ? <Odd burn={burn} /> : (
         <>
-          <Card style={{ gap: space.sm }}>
-            <T variant="small" color={colors.muted}>You burn about</T>
-            <T variant="display">{number(Math.round(burn.kcal / 10) * 10)}<T color={colors.muted}> kcal a day</T></T>
-            <T color={colors.muted}>Workouts included.</T>
+          <Card style={{ padding: space.md }}>
+            <Fire full={1}>
+              <View>
+                <T variant="small" color={colors.muted}>You burn about</T>
+                <T variant="display" numberOfLines={1} style={{ fontSize: Math.min(width / 7.6, 56) }}><Count to={Math.round(burn.kcal / 10) * 10} /></T>
+                <T color={colors.muted}>kcal a day, workouts included</T>
+              </View>
+            </Fire>
           </Card>
           <Sum burn={burn} />
           <Goals burn={burn.kcal} />
@@ -115,6 +123,12 @@ function Goals({ burn }: { burn: number }) {
   );
 }
 
+/** A fire that burns as high as `full`, from 0 to 1. */
+function Fire({ full, children }: { full: number; children: ReactNode }) {
+  const paint = useMemo(() => campfirePaint(full), [full]);
+  return <Beside model={campfire} paint={paint} facing={null} tilt={0.16} instead="flame" label={full < 1 ? `A fire, ${Math.round(full * 100)}% lit` : 'A fire'}>{children}</Beside>;
+}
+
 function Waiting({ missing }: { missing: Missing }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -124,17 +138,17 @@ function Waiting({ missing }: { missing: Missing }) {
   return (
     <>
       <Card style={{ gap: space.lg }}>
-        <View style={{ gap: space.xs }}>
+        <Fire full={rows.reduce((n, [, { have, need }]) => n + Math.min(have / need, 1), 0) / rows.length}>
           <T variant="heading">Finding your number</T>
           <T color={colors.muted}>Log your food and weight for two weeks to see what you really burn.</T>
-        </View>
+        </Fire>
         {rows.map(([label, { have, need }]) => (
           <View key={label} style={{ gap: space.xs }} accessible accessibilityLabel={`${label}: ${Math.min(have, need)} of ${need}`}>
             <View style={styles.header}>
               <T style={{ flex: 1 }}>{label}</T>
               <T variant="label">{Math.min(have, need)} of {need}</T>
             </View>
-            <View style={styles.track}><View style={[styles.fill, { width: `${Math.min(have / need, 1) * 100}%` }]} /></View>
+            <Bar value={have / need} color={colors.accent} height={12} />
           </View>
         ))}
       </Card>
@@ -161,6 +175,4 @@ const useStyles = makeStyles(({ colors }) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: space.md, paddingVertical: space.sm },
   divider: { borderTopWidth: 1, borderTopColor: colors.bg },
-  track: { height: 12, borderRadius: radius.pill, backgroundColor: colors.bg, overflow: 'hidden' },
-  fill: { height: 12, borderRadius: radius.pill, backgroundColor: colors.accent },
 }));

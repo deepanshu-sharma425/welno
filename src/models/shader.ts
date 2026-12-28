@@ -1,5 +1,5 @@
 /** Parts a model can have, each with its own colour. */
-export const PARTS = 18;
+export const PARTS = 19;
 
 // The graphics chip does all the work. JavaScript only sends angles, times and colours.
 const camera = `
@@ -78,7 +78,8 @@ void main() {
   float shade = open * open;
   float gleam = max(dot(n, normalize(LAMP + v)), 0.0);
   float rim = pow(1.0 - facing, 3.5) * (0.35 + 0.65 * smoothstep(-0.4, 0.8, n.y)) * shade;
-  vec3 color = own.rgb * own.a;
+  // Above 2 it says how full a part is instead of how bright.
+  vec3 color = own.rgb * (own.a > 1.99 ? 1.0 : own.a);
   if (metal) {
     float mirrored = studio(reflect(-v, n)) * (0.35 + 0.65 * shade);
     color = color * (mirrored * 0.95 + 0.06 + 0.12 * key) + vec3(max(mirrored - 0.75, 0.0)) * 0.55 + vec3(rim) * 0.12;

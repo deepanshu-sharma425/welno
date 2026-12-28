@@ -94,7 +94,8 @@
 - Graphs over one month to a year: body weight against your target, how much stronger you’re getting over all your lifts, and the weight lifted, calories and training time of each week.
 - With Health Connect on an Android phone, your steps for every day, with the distance, the calories, your average and your best day. They’re saved with your account, so the website shows them too.
 - Your streak of weeks sits in the top corner of Home.
-- 3D models that change with what you do: rings of beads light up on the way to the day’s goals, an apple fills with what you eat and a bottle with what you drink, a body lights up where you trained, a barbell holds the plates you lifted, and a trophy fills with everything you’ve ever lifted. Turn them with a finger.
+- Trophies of nine kinds: streaks, workouts, weight lifted, records, hours, calories, steps, food, and a crown for all-rounders. Each has six levels, from bronze to diamond, and comes out with confetti when you win it. They count everything you’ve logged so far.
+- 3D models that change with what you do: rings of beads light up on the way to the day’s goals, an apple fills with what you eat and a bottle with what you drink, a trail of lights climbs a mountain with your steps, a bathroom scale shows your weight, a body lights up where you trained, a barbell holds the plates you lifted, stairs show the weeks of a programme, and each trophy fills up on the way to its next level. Turn them with a finger.
 - Body measurements over time, and progress photos side by side. The photos never leave the phone.
 - Log your exact weight: turn the dial by tenths, or tap the number and type it. Set a target, and look back at every weigh-in.
 - Records for every exercise, and comparisons with last week.
@@ -129,8 +130,8 @@
   <tr>
     <td><img src="docs/screenshots/generate.png" width="200" alt="Building a workout from time, equipment and recovered muscles"></td>
     <td><img src="docs/screenshots/exercise.png" width="200" alt="How to do an exercise, with a picture and steps"></td>
-    <td><img src="docs/screenshots/programme.png" width="200" alt="A programme of 8 weeks with the next workout and the weeks already done"></td>
-    <td><img src="docs/screenshots/readiness.png" width="200" alt="How ready you are today, from sleep, resting heart rate and heart rate variability"></td>
+    <td><img src="docs/screenshots/programme.png" width="200" alt="A programme of 8 weeks as 3D stairs that light up, with the next workout and the weeks already done"></td>
+    <td><img src="docs/screenshots/readiness.png" width="200" alt="How ready you are today, from sleep, heart rate variability and resting heart rate, with a beating 3D heart"></td>
   </tr>
   <tr>
     <td align="center">Build a workout</td>
@@ -141,7 +142,7 @@
   <tr>
     <td><img src="docs/screenshots/food.png" width="200" alt="Today’s food with a 3D apple that fills up, calories, protein, carbs and fat"></td>
     <td><img src="docs/screenshots/water.png" width="200" alt="Glasses of water today, with a 3D bottle that fills up"></td>
-    <td><img src="docs/screenshots/burn.png" width="200" alt="What the person really burns in a day, from their food and weight"></td>
+    <td><img src="docs/screenshots/burn.png" width="200" alt="What the person really burns in a day, from their food and weight, with a 3D campfire"></td>
     <td><img src="docs/screenshots/weight.png" width="200" alt="Weight over three months as a graph, with the target as a dotted line"></td>
   </tr>
   <tr>
@@ -152,18 +153,18 @@
   </tr>
   <tr>
     <td><img src="docs/screenshots/stats.png" width="200" alt="Strength over three months as a graph, with how much each lift went up"></td>
-    <td><img src="docs/screenshots/muscles.png" width="200" alt="3D body lit up by the sets done this week"></td>
+    <td><img src="docs/screenshots/muscles.png" width="200" alt="3D body lit up by the sets done in a week"></td>
     <td><img src="docs/screenshots/strength.png" width="200" alt="3D barbell loaded with the person’s heaviest set"></td>
-    <td><img src="docs/screenshots/trophy.png" width="200" alt="3D trophy filling up with the total weight lifted"></td>
+    <td><img src="docs/screenshots/trophies.png" width="200" alt="All nine kinds of 3D trophies, with how far the next level is"></td>
   </tr>
   <tr>
     <td align="center">Strength graph</td>
-    <td align="center">Muscles this week</td>
+    <td align="center">Muscles by week</td>
     <td align="center">Heaviest lift</td>
-    <td align="center">Total lifted</td>
+    <td align="center">Trophies</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/steps.png" width="200" alt="Steps for each day, with the average and the best day"></td>
+    <td><img src="docs/screenshots/steps.png" width="200" alt="Steps for each day, with a 3D mountain that lights up on the way to the goal"></td>
     <td><img src="docs/screenshots/chat.png" width="200" alt="Asking the coach what to train today"></td>
     <td><img src="docs/screenshots/meal.png" width="200" alt="Foods and amounts found in a photo of a meal, to check before adding them"></td>
     <td><img src="docs/screenshots/barcode.png" width="200" alt="A scanned pack of noodles with its calories, protein, carbs and fat"></td>
@@ -186,6 +187,18 @@
     <td align="center">Dark mode</td>
     <td align="center">Widget</td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/trophy.png" width="200" alt="A 3D emerald flame for training 12 weeks in a row, and its six levels"></td>
+    <td><img src="docs/screenshots/scale.png" width="200" alt="Today’s weight on a 3D bathroom scale"></td>
+    <td><img src="docs/screenshots/ride.png" width="200" alt="A cardio workout with a beating 3D heart"></td>
+    <td><img src="docs/screenshots/update.png" width="200" alt="Welno saying there’s a new version, what’s in it, and asking when to update"></td>
+  </tr>
+  <tr>
+    <td align="center">One trophy</td>
+    <td align="center">Today’s weight</td>
+    <td align="center">Cardio workout</td>
+    <td align="center">A new version</td>
+  </tr>
 </table>
 
 These pictures are from the app. The person, their numbers, the coach’s chat answer and the foods found in the photo are made up for the pictures.
@@ -201,7 +214,7 @@ Welno isn’t in the Play Store. It’s one file, for Android 8 or newer, on the
 3. If Play Protect says it doesn’t know the app, choose **More details**, then **Install anyway**.
 4. Open Welno and create an account.
 
-From version 1.1.1, Welno updates itself. It fetches what’s new while it’s open and shows it the next time you start it, or when you come back after half an hour. Now and then a bigger change needs a newer file from the download page: install it over the old one and your data stays.
+From version 1.1.1, new versions reach the app by themselves. When one is ready, Welno tells you what’s in it. Choose **Update now**, or **Later** to get it the next time you start Welno. **Settings** looks for one right away, and shows what’s new again. Now and then a bigger change needs a newer file from the download page: install it over the old one and your data stays.
 
 ### On an iPhone or a computer
 
@@ -279,7 +292,7 @@ One codebase makes the Android app, the website and the server.
 | Barcodes | `expo-camera`, and Open Food Facts for the numbers |
 | Widget | `expo-widgets`, on Android only |
 | Workout score | Our own small neural networks, running on the phone |
-| 3D models | Our own shapes and lighting on `expo-gl`, about 5,500 to 31,000 triangles each |
+| 3D models | Our own shapes and lighting on `expo-gl`, about 900 to 31,000 triangles each |
 | Movement | Reanimated and Gesture Handler |
 | Steps, sleep and heart rate | Android Health Connect |
 | Storage on the phone | SQLite, and secure storage for the login |
@@ -393,7 +406,9 @@ For the Play Store, use `--profile production`, which makes an app bundle instea
 npm run release "Faster food search"
 ```
 
-This checks the types and runs the tests, puts the website and server online, then sends the same version to every Android phone that has the app, 1.1.1 or newer. `npm run update` leaves the website and server alone. Nobody has to install anything: the app fetches the update while it’s open, and shows it at the next start or when someone comes back after half an hour. It never switches in the middle of a workout.
+This checks the types and runs the tests, puts the website and server online, then sends the same version to every Android phone that has the app, 1.1.1 or newer. `npm run update` leaves the website and server alone. Nobody has to install anything. The app fetches the update while it’s open, then shows a sheet with what’s new and asks whether to change to it now. After **Later**, it asks again half a day later at the earliest, or changes at the next fresh start. It never asks in the middle of a workout.
+
+Write what’s new in [`news.ts`](src/data/news.ts) first, with the day as its `id`. Without a new entry there, the sheet says “Fixes and small improvements.”
 
 - **An update can carry** screens, texts, pictures, calculations and fixes.
 - **It can’t carry** a new library with native code, a new permission, another icon, other exercise pictures or a newer Expo version. The command notices, says so and sends nothing. Raise `version` in [`app.json`](app.json), build the Android file again and share that.
@@ -435,7 +450,7 @@ public/         Google’s proof of who owns the site. Deleting it undoes the ch
 
 ## Server and database
 
-Every route except login needs a logged-in account, and only returns that account’s data.
+Every route except login and the news needs a logged-in account, and only returns that account’s data.
 
 | Route | Does |
 | --- | --- |
@@ -446,6 +461,7 @@ Every route except login needs a logged-in account, and only returns that accoun
 | `POST` `/api/chat` | Answers a question. 15 a day per person |
 | `POST` `/api/meal` | Turns a photo (10 a day) or a recording (15 a day) of a meal into text. Keeps neither |
 | `POST` `/api/account` | Deletes the account and everything in it |
+| `GET` `/api/news` | What’s new in each version. The only other route open to everyone |
 
 `/api/workouts`, `/api/food`, `/api/profile`, `/api/extras` and `/api/steps` did the work of `/api/sync` up to version 1.1.1. Phones that haven’t updated yet still use them, so they stay for now.
 
@@ -463,7 +479,7 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-202 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+220 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the trophies, the news about updates, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 

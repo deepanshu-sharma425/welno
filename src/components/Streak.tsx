@@ -25,24 +25,24 @@ export function StreakBadge() {
   const styles = useStyles();
   const { week: { weeks, done }, target } = useStreak();
   return (
-    <Touch accessibilityLabel={weeks ? `Streak: ${count(weeks, 'week')}. Open records` : `No streak yet, ${done} of ${count(target, 'day')} this week. Open records`}
-      hitSlop={8} onPress={() => router.push('/records')} style={styles.badge}>
+    <Touch accessibilityLabel={weeks ? `Streak: ${count(weeks, 'week')}. Open trophies` : `No streak yet, ${done} of ${count(target, 'day')} this week. Open trophies`}
+      hitSlop={8} onPress={() => router.push('/trophies')} style={styles.badge}>
       <Ionicons name={weeks ? 'flame' : 'flame-outline'} size={15} color={weeks ? colors.accent : colors.muted} />
       <T variant="small" maxFontSizeMultiplier={1.3} style={fonts.semibold}>{weeks ? `${weeks} wk` : `${done}/${target}`}</T>
     </Touch>
   );
 }
 
-/** The streak in one line, with a dot for each day of this week. */
-export function StreakRow() {
+/** The streak in one line, with a dot for each day of this week. The way to its trophy, unless that's where it is: then it's `plain`. */
+export function StreakRow({ plain = false }: { plain?: boolean }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { week: { weeks, done, days, today }, target } = useStreak();
   const left = target - done;
   const title = weeks ? `${weeks}-week streak` : 'No streak yet';
   const detail = left > 0 ? `${count(left, 'more day')} this week` : 'This week is done';
-  return (
-    <Touch accessibilityLabel={`${title}. ${detail}. Open records`} onPress={() => router.push('/records')} style={styles.row}>
+  const inside = (
+    <>
       <Ionicons name={weeks ? 'flame' : 'flame-outline'} size={22} color={weeks ? colors.accent : colors.muted} />
       <View style={{ flex: 1 }}>
         <T variant="label">{title}</T>
@@ -51,7 +51,11 @@ export function StreakRow() {
       <View style={styles.week}>
         {days.map((trained, i) => <View key={i} style={[styles.day, trained && { backgroundColor: colors.accent }, i === today && { borderColor: colors.ink }]} />)}
       </View>
-    </Touch>
+    </>
+  );
+  if (plain) return <View accessible accessibilityLabel={`${title}. ${detail}`} style={styles.row}>{inside}</View>;
+  return (
+    <Touch accessibilityLabel={`${title}. ${detail}. Open the streak trophy`} onPress={() => router.push({ pathname: '/trophy/[kind]', params: { kind: 'streak' } })} style={styles.row}>{inside}</Touch>
   );
 }
 

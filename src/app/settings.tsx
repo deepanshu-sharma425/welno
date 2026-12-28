@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { AboutYou } from '@/components/AboutYou';
@@ -13,7 +13,9 @@ import { number } from '@/lib/format';
 import { get, saveFoodGoals, saveProfile, setLook, useStore } from '@/lib/store';
 import { sync } from '@/lib/api';
 import { useNow } from '@/lib/hooks';
+import { fetchNews } from '@/lib/news-feed';
 import { suggestFood } from '@/lib/nutrition';
+import { lookForUpdate, useUpdate } from '@/lib/updates';
 import { useBurn } from '@/lib/use-burn';
 import { space, useTheme, type Series } from '@/theme';
 
@@ -30,11 +32,12 @@ export default function SettingsScreen() {
   // Back up once on the way out rather than after every tap.
   useEffect(() => () => void sync(), []);
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
         <T variant="title">Settings</T>
       </View>
+      <Section title="Updates"><Version /></Section>
       <Section title="Haptics"><HapticsPicker /></Section>
       <Section title="Appearance"><LookPicker /></Section>
       <Section title="Chart colours">
@@ -78,6 +81,34 @@ export default function SettingsScreen() {
         <PrivacyLink />
       </Section>
     </Screen>
+  );
+}
+
+/** Which version this is, and the way to a newer one. */
+function Version() {
+  const { colors } = useTheme();
+  const { able, waiting, made } = useUpdate();
+  const [found, setFound] = useState<'unknown' | 'looking' | 'nothing' | 'failed'>('unknown');
+  const look = async () => {
+    setFound('looking');
+    const [isNew] = await Promise.all([lookForUpdate().catch(() => null), fetchNews()]);
+    setFound(isNew === null ? 'failed' : isNew ? 'unknown' : 'nothing');
+    if (isNew) router.push('/news?get=1');
+  };
+  const from = made && `Your version is from ${made.toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' })}.`;
+  return (
+    <>
+      {able && (
+        <>
+          <T color={colors.muted} accessibilityLiveRegion="polite">
+            {waiting ? 'A new version is ready.' : found === 'nothing' ? 'You have the newest version.' : found === 'failed' ? 'Couldn’t look for a new version. Check your connection and try again.' : from}
+          </T>
+          {waiting ? <Button title="See what’s new and update" icon="cloud-download" onPress={() => router.push('/news?get=1')} />
+            : <Button title={found === 'looking' ? 'Looking…' : 'Check for updates'} icon="refresh" bg={colors.surface} disabled={found === 'looking'} onPress={() => void look()} />}
+        </>
+      )}
+      {!waiting && <Button title="What’s new" icon="sparkles" bg={colors.surface} onPress={() => router.push('/news')} />}
+    </>
   );
 }
 

@@ -47,7 +47,7 @@ export default function GenerateScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen>
+      <Screen rising>
         <View style={styles.header}>
           <IconButton name="arrow-back" label="Go back" onPress={leave} />
           <T variant="title" style={{ flex: 1 }}>Build a workout</T>

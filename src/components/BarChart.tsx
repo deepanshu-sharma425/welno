@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { tap } from '@/lib/haptics';
 import { radius, space, useTheme } from '@/theme';
 import { Column } from './motion';
+import { useSeen } from './Stage';
 import { T } from './ui';
 
 export type Bar = { label: string; value: number; description: string };
@@ -11,9 +12,10 @@ export function BarChart({ bars, selected, onSelect, color, height = 180 }: {
   bars: Bar[]; selected: number; onSelect: (i: number) => void; color: string; height?: number;
 }) {
   const { colors, vivid } = useTheme();
+  const [box, seen] = useSeen();
   const max = Math.max(...bars.map((b) => b.value), 1);
   return (
-    <View style={styles.row}>
+    <View ref={box} collapsable={false} style={styles.row}>
       {bars.map((b, i) => (
         <Pressable
           key={i}
@@ -27,7 +29,7 @@ export function BarChart({ bars, selected, onSelect, color, height = 180 }: {
           style={styles.column}
         >
           <View style={{ height, justifyContent: 'flex-end' }}>
-            <Column key={`${color}${b.value}`} at={i} style={{
+            <Column key={`${color}${b.value}`} at={i} waits={!seen} style={{
               height: Math.max((b.value / max) * height, 6), borderRadius: radius.sm,
               backgroundColor: vivid || i === selected ? color : colors.mid, opacity: vivid && i !== selected ? 0.45 : 1,
             }} />

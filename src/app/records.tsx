@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
+import { RiseRow, Rising, useOpened } from '@/components/motion';
 import { Card, IconButton, Page, T, Touch } from '@/components/ui';
 import type { IconName } from '@/data/routines';
 import { light } from '@/lib/device';
@@ -20,6 +21,7 @@ const open = (id: string) => router.push({ pathname: '/history/[id]', params: { 
 export default function RecordsScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
+  const opened = useOpened();
   const insets = useSafeAreaInsets();
   const sides = useSides();
   const weight = useWeight();
@@ -44,12 +46,12 @@ export default function RecordsScreen() {
       <FlatList
         data={list}
         keyExtractor={(r) => r.name}
-        renderItem={({ item }) => <Row record={item} fresh={item.improved && now - item.at < 7 * 86_400_000} />}
+        renderItem={({ item, index }) => <RiseRow at={index + 3} opened={opened}><Row record={item} fresh={item.improved && now - item.at < 7 * 86_400_000} /></RiseRow>}
         initialNumToRender={8} windowSize={light ? 5 : 9}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: sides, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl, gap: space.sm }}
         ListHeaderComponent={
-          <View style={{ gap: space.xl, marginBottom: space.xs }}>
+          <View style={{ gap: space.xl, marginBottom: space.xs }}><Rising>
             <View style={styles.header}>
               <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/stats'))} />
               <T variant="title">Records</T>
@@ -71,7 +73,7 @@ export default function RecordsScreen() {
               </Card>
             )}
             {list.length > 0 && <T variant="heading">By exercise</T>}
-          </View>
+          </Rising></View>
         }
         ListEmptyComponent={<T color={colors.muted}>Finish a workout and your best sets show up here.</T>}
       />

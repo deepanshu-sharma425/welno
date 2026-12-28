@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ComponentProps } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { IconName } from '@/data/routines';
 import { fonts } from '@/lib/fonts';
@@ -44,10 +44,16 @@ export function TabBar({ tabs, state, emitter, navigateToTab, insets }: BottomTa
   /** When the last slide ended. */
   const ended = useRef(0);
 
+  /** From 0 to 1 and back, as a tab opens. */
+  const jump = useSharedValue(0);
+  const first = useRef(true);
+
   useEffect(() => {
     open.set(state.index);
     at.set(withSpring(state.index, spring));
-  }, [open, at, state.index]);
+    if (!first.current) jump.set(withSequence(withTiming(1, { duration: 120 }), withSpring(0, { duration: 420, dampingRatio: 0.45 })));
+    first.current = false;
+  }, [open, at, jump, state.index]);
 
   const go = (i: number) => {
     const { key } = state.routes[i];
@@ -99,6 +105,7 @@ export function TabBar({ tabs, state, emitter, navigateToTab, insets }: BottomTa
   const mark = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * cell }, { scale: 1 + held.get() * 0.1 }] }));
   // What's inside the mark stays where it is while the mark moves, so each icon changes colour right at its edge.
   const inside = useAnimatedStyle(() => ({ transform: [{ translateX: -at.get() * cell }] }));
+  const hop = useAnimatedStyle(() => ({ transform: [{ translateY: jump.get() * -3 }, { scale: 1 + jump.get() * 0.2 }] }));
 
   return (
     <View style={[styles.dock, { height: barHeight(insets.bottom) }]}>
@@ -115,7 +122,7 @@ export function TabBar({ tabs, state, emitter, navigateToTab, insets }: BottomTa
             <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" style={[styles.mark, { width: cell }, mark]}>
               <Animated.View style={[styles.row, inside]}>
                 {tabs.map(({ name, title, active }) => (
-                  <View key={name} style={[styles.tab, { width: cell }]}><Face icon={active} title={title} color={colors.onInk} /></View>
+                  <View key={name} style={[styles.tab, { width: cell }]}><Face icon={active} title={title} color={colors.onInk} hop={hop} /></View>
                 ))}
               </Animated.View>
             </Animated.View>
@@ -126,11 +133,11 @@ export function TabBar({ tabs, state, emitter, navigateToTab, insets }: BottomTa
   );
 }
 
-function Face({ icon, title, color }: { icon: IconName; title: string; color: string }) {
+function Face({ icon, title, color, hop }: { icon: IconName; title: string; color: string; hop?: ComponentProps<typeof Animated.View>['style'] }) {
   const { width } = useWindowDimensions();
   return (
     <>
-      <Ionicons name={icon} size={22} color={color} />
+      <Animated.View style={hop}><Ionicons name={icon} size={22} color={color} /></Animated.View>
       {/* Five labels have to fit on phones only 320 wide, also with large letters. */}
       <T color={color} numberOfLines={1} maxFontSizeMultiplier={1.15}
         style={{ ...fonts.semibold, fontSize: Math.min(11, width / 32), lineHeight: 14, letterSpacing: -0.1 }}>{title}</T>

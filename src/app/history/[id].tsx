@@ -7,12 +7,15 @@ import { HeatReplay } from '@/components/HeatBody';
 import { MuscleRatings } from '@/components/RateMuscle';
 import { Rings } from '@/components/Rings';
 import { Tile } from '@/components/Tile';
+import { WinRow } from '@/components/Trophies';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { fetchNote } from '@/lib/api';
 import { describeNext, describePart, describeSet, number, useWeight } from '@/lib/format';
 import { recordText, sessionRecords } from '@/lib/records';
 import { useStore } from '@/lib/store';
 import { averageKg, heatFrames, previousOf, setCount, volumeKg, type Session } from '@/lib/training';
+import { wonIn } from '@/lib/trophies';
+import { useTrophies } from '@/lib/use-trophies';
 import { assess, type Assessment } from '@/ml/coach';
 import { medal, medalPaint, metals } from '@/models/medal';
 import { makeStyles, space, useTheme } from '@/theme';
@@ -43,10 +46,11 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
   const paint = useMemo(() => medalPaint(result.score, metals[result.verdict], colors.accent), [result, colors.accent]);
 
   const records = useMemo(() => sessionRecords(session, sessions), [session, sessions]);
+  const won = wonIn(useTrophies(), session);
   const writeNote = () => router.push({ pathname: '/note', params: { session: session.id } });
 
   return (
-    <Screen bottomInset>
+    <Screen bottomInset rising>
       <View style={styles.row}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/workouts'))} />
         <View style={{ flex: 1 }}>
@@ -92,6 +96,13 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
           <T color={colors.onFill}>You’re going great. Keep it up.</T>
           {records.map((r) => <T key={r.name} color={colors.onFill}>{r.name}: {describePart(r.part, weight)}, {recordText[r.kind]}</T>)}
         </Card>
+      )}
+
+      {won.length > 0 && (
+        <View style={{ gap: space.md }}>
+          <T variant="heading">{won.length === 1 ? 'Trophy won' : 'Trophies won'}</T>
+          <View style={{ gap: space.sm }}>{won.map((w) => <WinRow key={w.kind} win={w} />)}</View>
+        </View>
       )}
 
       <Findings title="What to improve" icon="arrow-up-circle" color={colors.accent} items={result.improvements}

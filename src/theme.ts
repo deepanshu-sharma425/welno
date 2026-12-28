@@ -55,7 +55,8 @@ export type Series = keyof typeof vivid.light;
 export type Look = { mode: Mode; accent: Accent; haptics: boolean; /** A separate colour for each measure, or the accent and greys. */ vivid: boolean; /** A notification when a rest ends while the app isn't open. */ alerts: boolean;
   /** Offers lighter sets before the first heavy one. */ warmUps: boolean; /** Asks how many reps were left after a set. */ repsLeft: boolean;
   /** Workout reminders. Days count from 0 for Monday, and `at` is minutes after midnight. */ remind: { on: boolean; days: number[]; at: number };
-  /** They agreed to send photos, recordings and questions to the company that reads them. */ ai: boolean };
+  /** They agreed to send photos, recordings and questions to the company that reads them. */ ai: boolean;
+  /** The newest thing about the app that this phone has told them. */ news?: string };
 
 /** Rested to hardest worked, in 32 steps so tiny changes don't redraw. The far end moves away from the background so it always stands out. */
 function heatRamp(accent: string, onDark: boolean, rested: string) {

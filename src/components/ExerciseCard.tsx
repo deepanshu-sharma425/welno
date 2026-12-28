@@ -15,6 +15,7 @@ import { warmUps } from '@/lib/warmup';
 import { nextDrop, type ExerciseLog, type Muscle, type Part, type Target } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { ExercisePhoto } from './ExercisePhoto';
+import { Pop } from './motion';
 import { Plates } from './Plates';
 import { SorePrompt } from './RateMuscle';
 import { Button, Chip, IconButton, Stepper, T, Tool, Touch } from './ui';
@@ -126,7 +127,9 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
               return (
                 <View key={i} style={i > 0 && styles.divider}>
                   <View style={styles.set}>
-                    <T variant="label" color={colors.onPanelMuted} style={{ width: 20 }}>{i + 1}</T>
+                    <View style={{ width: 22 }}>
+                      {done ? <Pop><Ionicons name="checkmark-circle" size={22} color={colors.onPanel} accessibilityLabel={`Set ${i + 1}`} /></Pop> : <T variant="label" color={colors.onPanelMuted}>{i + 1}</T>}
+                    </View>
                     <View style={{ flex: 1 }}>
                       {done && <T variant="label" color={colors.onPanel}>{describeSet(done, weight)}</T>}
                       {(before || !done) && (
@@ -135,7 +138,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
                         </T>
                       )}
                     </View>
-                    {records[i] && <Ionicons name="trophy" size={20} color={colors.accent} accessibilityLabel="New record" />}
+                    {records[i] && <Pop><Ionicons name="trophy" size={20} color={colors.accent} accessibilityLabel="New record" /></Pop>}
                     {i === sets.length - 1 && !dropFrom && (
                       <IconButton name="arrow-undo" label="Undo last set" bg={colors.panel} color={colors.onPanel} onPress={() => {
                         remove();
