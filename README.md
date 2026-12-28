@@ -506,3 +506,4 @@ The app’s own privacy policy is at `/privacy`, in [`privacy.tsx`](src/app/priv
 - Font: Apple’s own San Francisco on iPhones and Macs, and [Inter](https://rsms.me/inter/) everywhere else, under the SIL Open Font License.
 - 3D body, in the app and in the pictures: shaped from the [MakeHuman](https://static.makehumancommunity.org) base figure, CC0, by [`scripts/build-body.py`](scripts/build-body.py). The muscles on it are our own.
 - Flat body map: [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter).
+- Starting point: [Expo](https://expo.dev)’s blank app template, MIT License, © 2015-present 650 Industries, Inc. Only its setup files are left.
