@@ -53,7 +53,7 @@ export default function WorkoutDetailScreen() {
   const minutes = minutesFor(routine, goal);
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen rising>
+      <Screen hue="violet" rising>
         <View style={styles.bar}>
           <IconButton name="arrow-back" label="Go back"
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/workouts'))} />

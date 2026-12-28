@@ -8,6 +8,7 @@ import { Button, IconTile, T } from '@/components/ui';
 import { news, type NewsItem } from '@/data/news';
 import { bump, fail } from '@/lib/haptics';
 import { useSides } from '@/lib/hooks';
+import { inTurn } from '@/lib/hues';
 import { newestOf, newsAfter } from '@/lib/news';
 import { fetchNews, fetchedNews } from '@/lib/news-feed';
 import { get, setLook } from '@/lib/store';
@@ -70,9 +71,9 @@ export default function NewsScreen() {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} style={{ flexShrink: 1 }}>
           <View style={styles.sky}><Tile size={offer ? 140 : 190} height={offer ? 118 : 172} model={rocket} paint={paint} facing={null} tilt={0.12} rest={20} instead="rocket" label="A rocket" /></View>
           <T variant="title" style={{ fontSize: 27, lineHeight: 33 }}>{offer ? 'A new version is ready' : unread ? 'Welno was updated' : 'What’s new'}</T>
-          {items.length ? items.map((item) => (
+          {items.length ? items.map((item, i) => (
             <View key={item.title} style={styles.item}>
-              <IconTile name={item.icon} />
+              <IconTile name={item.icon} hue={inTurn(i)} />
               <View style={{ flex: 1, gap: 2 }}>
                 <T variant="label">{item.title}</T>
                 <T color={colors.muted}>{item.text}</T>

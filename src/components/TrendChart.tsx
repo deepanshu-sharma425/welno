@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Line as Rule, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Line as Rule, LinearGradient, Path, Stop } from 'react-native-svg';
 import { tap, tick } from '@/lib/haptics';
 import { useScrub } from '@/lib/scrub';
-import { space, useTheme } from '@/theme';
+import { space, useTheme, type Hue } from '@/theme';
 import { Draw } from './motion';
 import { T } from './ui';
 
@@ -25,15 +25,18 @@ function ticksFor(values: number[]) {
 const day = (at: number) => new Date(at).toLocaleDateString('en', { month: 'short', day: 'numeric' });
 
 /** A line over time. Tap, point or slide a finger anywhere to read the nearest value; it starts on the latest. */
-export function TrendChart({ points, dots = [], goal, fromZero, show, caption, height = 170 }: {
+export function TrendChart({ points, hue, dots = [], goal, fromZero, show, caption, height = 170 }: {
   points: Point[];
+  hue?: Hue;
   /** Single readings behind the line. */
   dots?: Point[];
   goal?: number;
   /** For totals, where the height of the line should match the size of the number. */
   fromZero?: boolean; show: (value: number) => string; caption: (p: Point) => string; height?: number;
 }) {
-  const { colors } = useTheme();
+  const { colors, tones, vivid } = useTheme();
+  const tone = hue && vivid ? tones[hue] : null;
+  const shade = useId();
   const [width, setWidth] = useState(0);
   /** Room on the left for the widest number, so the line never runs over them. */
   const [margin, setMargin] = useState(0);
@@ -47,6 +50,7 @@ export function TrendChart({ points, dots = [], goal, fromZero, show, caption, h
   const [from, to] = [Math.min(...all), Math.max(...all)];
   const x = (at: number) => margin + PAD + ((at - from) / (to - from || 1)) * (width - margin - PAD * 2);
   const y = (v: number) => PAD + (1 - (v - low) / (high - low)) * (height - PAD * 2);
+  const line = points.map((p) => `${x(p.at)} ${y(p.value)}`).join('L');
   // Each point owns the space halfway to its neighbours, so the whole chart can be tapped.
   const edges = points.map((p, i) => (i === 0 ? 0 : (x(points[i - 1].at) + x(p.at)) / 2));
   const [box, slide] = useScrub((at) => {
@@ -79,9 +83,15 @@ export function TrendChart({ points, dots = [], goal, fromZero, show, caption, h
             </Svg>
             <Draw width={width} height={height}><Svg width={width} height={height}>
               {dots.map((d) => <Circle key={d.at} cx={x(d.at)} cy={y(d.value)} r={3} fill={colors.muted} opacity={0.4} />)}
-              <Path d={`M${points.map((p) => `${x(p.at)} ${y(p.value)}`).join('L')}`} stroke={colors.ink} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+              {tone && points.length > 1 && (
+                <>
+                  <Defs><LinearGradient id={shade} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={tone.fill} stopOpacity={0.38} /><Stop offset="1" stopColor={tone.fill} stopOpacity={0} /></LinearGradient></Defs>
+                  <Path d={`M${line}L${x(points[points.length - 1].at)} ${height - PAD}L${x(points[0].at)} ${height - PAD}Z`} fill={`url(#${shade})`} />
+                </>
+              )}
+              <Path d={`M${line}`} stroke={tone?.ink ?? colors.ink} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" fill="none" />
               {points.map((p, i) => (i === index || points.length <= CROWDED) && (
-                <Circle key={p.at} cx={x(p.at)} cy={y(p.value)} r={i === index ? 7 : 4.5} fill={i === index ? colors.accent : colors.ink} stroke={colors.surface} strokeWidth={2} />
+                <Circle key={p.at} cx={x(p.at)} cy={y(p.value)} r={i === index ? 7 : 4.5} fill={tone?.ink ?? (i === index ? colors.accent : colors.ink)} stroke={colors.surface} strokeWidth={2} />
               ))}
             </Svg></Draw>
             {points.map((p, i) => (

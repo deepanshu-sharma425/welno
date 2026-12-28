@@ -24,7 +24,7 @@ export default function ProgramScreen() {
   const mine = at?.program.id === id;
   if (!program) return <Redirect href="/workouts" />;
   return (
-    <Screen bottomInset rising>
+    <Screen hue="violet" bottomInset rising>
       <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/workouts'))} />
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, paddingLeft: space.xl, backgroundColor: colors.panel }}>
         <View style={{ flex: 1, gap: space.xs }}>

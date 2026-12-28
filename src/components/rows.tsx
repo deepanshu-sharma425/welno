@@ -2,23 +2,26 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import type { Program } from '@/data/programs';
+import { programs, type Program } from '@/data/programs';
 import { categoryFor, categoryIcon, minutesFor, type Routine } from '@/data/routines';
 import type { Category, Session } from '@/lib/training';
 import { setCount } from '@/lib/training';
-import { makeStyles, radius, space, useTheme } from '@/theme';
+import { inTurn } from '@/lib/hues';
+import { makeStyles, radius, space, useTheme, type Hue } from '@/theme';
 import { IconTile, T, Touch } from './ui';
 
-export const categoryColor = { Strength: 'light', Cardio: 'accent', Mobility: 'mid' } as const;
+const categoryHue = { Strength: 'violet', Cardio: 'orange', Mobility: 'teal' } as const;
+/** For whoever wants only one colour. */
+const categoryPlain = { Strength: 'light', Cardio: 'accent', Mobility: 'mid' } as const;
 
-export function LinkRow({ category, title, detail, trailing, onPress }: {
-  category: Category; title: string; detail: string; trailing?: ReactNode; onPress: () => void;
+export function LinkRow({ category, hue = categoryHue[category], title, detail, trailing, onPress }: {
+  category: Category; /** Instead of the category's own. */ hue?: Hue; title: string; detail: string; trailing?: ReactNode; onPress: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, vivid } = useTheme();
   const styles = useStyles();
   return (
     <Touch style={styles.row} onPress={onPress}>
-      <IconTile name={categoryIcon[category]} bg={colors[categoryColor[category]]} color={colors.onFill} />
+      <IconTile name={categoryIcon[category]} hue={hue} bg={vivid ? undefined : colors[categoryPlain[category]]} />
       <View style={{ flex: 1 }}>
         <T variant="label" numberOfLines={2}>{title}</T>
         <T variant="small" color={colors.muted}>{detail}</T>
@@ -39,7 +42,7 @@ export const RoutineRow = ({ routine }: { routine: Routine }) => (
 );
 
 export const ProgramRow = ({ program: p }: { program: Program }) => (
-  <LinkRow category="Strength" title={p.title} detail={`${p.weeks} weeks, ${p.days.length} days a week, ${p.level.toLowerCase()}`}
+  <LinkRow category="Strength" hue={inTurn(programs.indexOf(p))} title={p.title} detail={`${p.weeks} weeks, ${p.days.length} days a week, ${p.level.toLowerCase()}`}
     onPress={() => router.push({ pathname: '/program/[id]', params: { id: p.id } })} />
 );
 

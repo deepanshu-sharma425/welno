@@ -6,12 +6,13 @@ import { weeklyAverages } from '@/lib/insights';
 import { useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
 import { ranges, strengthTrend, weekTotals, type Range, type WeekTotal } from '@/lib/trends';
-import { makeStyles, space, useTheme } from '@/theme';
+import { makeStyles, space, useTheme, type Hue } from '@/theme';
 import { TrendChart } from './TrendChart';
 import { Button, Card, Chip, Segments, T } from './ui';
 
 export const views = ['Weight', 'Strength', 'Lifted', 'Calories', 'Time'] as const;
 export type Graph = (typeof views)[number];
+export const graphHue: Record<Graph, Hue> = { Weight: 'sky', Strength: 'violet', Lifted: 'gold', Calories: 'orange', Time: 'blue' };
 const spans = Object.keys(ranges) as Range[];
 
 export const percent = (n: number, digits = 0) => {
@@ -27,7 +28,7 @@ export function OverTime({ view, onView, at }: { view: Graph; onView: (view: Gra
   return (
     <View style={{ gap: space.md }}>
       <View style={styles.chips}>
-        {views.map((v) => <Chip fill key={v} label={v} selected={v === view} onPress={() => onView(v)} />)}
+        {views.map((v) => <Chip fill key={v} label={v} hue={graphHue[v]} selected={v === view} onPress={() => onView(v)} />)}
       </View>
       <Segments options={spans} value={range} onChange={setRange} />
       {view === 'Weight' ? <BodyWeight at={at} range={range} />
@@ -42,7 +43,7 @@ function BodyWeight({ at, range }: { at: number; range: Range }) {
   const weight = useWeight();
   const { weights, target } = useStore((s) => s.profile);
   const weeks = useMemo(() => weeklyAverages(weights, at, ranges[range]), [weights, at, range]);
-  const button = <Button title={weeks.length ? 'Update weight' : 'Log your weight'} icon="scale-outline" bg={colors.bg} onPress={() => router.push('/weight')} />;
+  const button = <Button title={weeks.length ? 'Update weight' : 'Log your weight'} icon="scale-outline" hue="sky" bg={colors.bg} onPress={() => router.push('/weight')} />;
   if (weeks.length < 2) {
     return <Empty title={weeks.length ? `${weight.show(weeks[0].kg)} so far` : 'No weigh-ins yet'} text="Weigh in during two different weeks and your line starts here." action={button} />;
   }
@@ -55,7 +56,7 @@ function BodyWeight({ at, range }: { at: number; range: Range }) {
   return (
     <Card style={{ gap: space.lg }}>
       <T variant="heading">{Math.abs(moved) < 0.1 ? 'Steady' : `${moved < 0 ? 'Down' : 'Up'} ${weight.fine(Math.abs(moved))}`} since {day(first.at)}</T>
-      <TrendChart key={range} points={weeks.map((w) => ({ at: w.at, value: w.kg }))} dots={dots} goal={target?.kg} show={weight.show} caption={(p) => `7 days to ${day(p.at)}`} />
+      <TrendChart key={range} hue={graphHue.Weight} points={weeks.map((w) => ({ at: w.at, value: w.kg }))} dots={dots} goal={target?.kg} show={weight.show} caption={(p) => `7 days to ${day(p.at)}`} />
       {target && <T variant="small" color={colors.muted}>Dotted line: your target, {reached ? 'reached' : `${weight.fine(left)} away`}</T>}
       {button}
     </Card>
@@ -73,7 +74,7 @@ function StrengthChange({ at, range }: { at: number; range: Range }) {
   return (
     <Card style={{ gap: space.lg }}>
       <T variant="heading">{change === 0 ? 'As strong as' : `${Math.abs(change)}% ${change > 0 ? 'stronger' : 'weaker'} than`} on {day(points[0].at)}</T>
-      <TrendChart key={range} points={points} show={(n) => percent(n, 1)} caption={(p) => `Week to ${day(p.at)}`} />
+      <TrendChart key={range} hue={graphHue.Strength} points={points} show={(n) => percent(n, 1)} caption={(p) => `Week to ${day(p.at)}`} />
       <View>
         {lifts.slice(0, 5).map((l, i) => (
           <View key={l.name} style={[styles.row, i > 0 && styles.divider]}>
@@ -109,7 +110,7 @@ function Weekly({ at, range, view }: { at: number; range: Range; view: Exclude<G
   return (
     <Card style={{ gap: space.lg }}>
       <T variant="heading">{view === 'Lifted' ? 'Weight lifted' : view === 'Calories' ? 'Burned in workouts' : 'Training time'} each week</T>
-      <TrendChart key={range} fromZero points={full.map((w) => ({ at: w.at, value: value(w) }))} show={show} caption={(p) => `Week to ${day(p.at)}`} />
+      <TrendChart key={range} hue={graphHue[view]} fromZero points={full.map((w) => ({ at: w.at, value: value(w) }))} show={show} caption={(p) => `Week to ${day(p.at)}`} />
       <View>
         {rows.map(([label, text], i) => (
           <View key={label} style={[styles.row, i > 0 && styles.divider]}>

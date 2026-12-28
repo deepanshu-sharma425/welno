@@ -1,5 +1,8 @@
 import { createContext, use } from 'react';
 import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
+import { hues, mix, toneOf, type Hue, type Tone } from './lib/hues';
+
+export type { Hue } from './lib/hues';
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 };
 export const radius = { sm: 12, md: 18, lg: 28, pill: 999 };
@@ -36,12 +39,6 @@ const shared = {
 };
 export type Colors = typeof light & typeof shared & { accent: string };
 
-const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const mix = (a: string, b: string, t: number) => {
-  const [x, y] = [channels(a), channels(b)];
-  return `#${x.map((c, i) => Math.round(c + (y[i] - c) * t).toString(16).padStart(2, '0')).join('')}`;
-};
-
 /**
  * One colour per measure, the same on every screen. Each group of three was checked to stay distinct for people with
  * colour-blindness, on the light and the dark surface. Always shown next to a label.
@@ -52,7 +49,7 @@ const vivid = {
 };
 export type Series = keyof typeof vivid.light;
 
-export type Look = { mode: Mode; accent: Accent; haptics: boolean; /** A separate colour for each measure, or the accent and greys. */ vivid: boolean; /** A notification when a rest ends while the app isn't open. */ alerts: boolean;
+export type Look = { mode: Mode; accent: Accent; haptics: boolean; /** Colours for the parts of the app and for each measure, or only the accent and greys. */ vivid: boolean; /** A notification when a rest ends while the app isn't open. */ alerts: boolean;
   /** Offers lighter sets before the first heavy one. */ warmUps: boolean; /** Asks how many reps were left after a set. */ repsLeft: boolean;
   /** Workout reminders. Days count from 0 for Monday, and `at` is minutes after midnight. */ remind: { on: boolean; days: number[]; at: number };
   /** They agreed to send photos, recordings and questions to the company that reads them. */ ai: boolean;
@@ -75,8 +72,12 @@ function build(isDark: boolean, accentName: Accent, many: boolean) {
   const plain: Record<Series, string> = {
     kcal: accent, minutes: shared.light, steps: shared.mid, protein: accent, carbs: shared.light, fat: shared.mid,
   };
+  const tone = (color: string): Tone => (many ? toneOf(color, { isDark, ...colors })
+    : { fill: shared.light, ink: colors.ink, tint: colors.surface, glow: colors.bg });
   return {
     isDark, colors, vivid: many,
+    /** What to use for each part of the app. All grey for whoever wants only one colour. */
+    tones: Object.fromEntries(Object.entries({ ...hues, accent }).map(([name, color]) => [name, tone(color)])) as Record<Hue, Tone>,
     /** Chart colours for normal surfaces, and for panels that are always dark. */
     data: many ? vivid[isDark ? 'dark' : 'light'] : plain,
     panelData: many ? vivid.dark : plain,

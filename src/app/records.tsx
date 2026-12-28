@@ -42,7 +42,7 @@ export default function RecordsScreen() {
   ];
 
   return (
-    <Page>
+    <Page hue="gold">
       <FlatList
         data={list}
         keyExtractor={(r) => r.name}

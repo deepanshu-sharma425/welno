@@ -72,7 +72,7 @@ export function StepsWeek({ days, selected, onSelect }: { days: Date[]; selected
         description: `${d.toLocaleDateString('en', { weekday: 'long' })}, ${number(all[keys[i]] ?? 0)} steps`,
       }))} />
       {again && <Button title={again[1]} icon="footsteps" onPress={() => void connectSteps()} />}
-      <Button title="See every day" icon="calendar" bg={colors.bg} onPress={() => router.push('/steps')} />
+      <Button title="See every day" icon="calendar" hue="teal" bg={colors.bg} onPress={() => router.push('/steps')} />
     </Card>
   );
 }

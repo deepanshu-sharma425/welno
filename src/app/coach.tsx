@@ -3,7 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, ScrollView, TextInput, View, t
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Consent } from '@/components/Consent';
-import { Chip, IconButton, T } from '@/components/ui';
+import { Chip, Glow, IconButton, T } from '@/components/ui';
 import { askCoach } from '@/lib/api';
 import { factsFor } from '@/lib/facts';
 import { fonts } from '@/lib/fonts';
@@ -63,6 +63,7 @@ export default function CoachScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { paddingTop: insets.top + space.lg }]}>
+      <Glow hue="sky" />
       <View style={[styles.header, { paddingHorizontal: sides }]}>
         <IconButton name="arrow-back" label="Go back" onPress={back} />
         <T variant="title" style={{ flex: 1 }}>Coach</T>

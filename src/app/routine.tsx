@@ -36,7 +36,7 @@ export default function RoutineScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen rising>
+      <Screen hue="violet" rising>
         <View style={styles.header}>
           <IconButton name="close" label="Close without saving" onPress={() => leave(() => set({ draft: null }))} />
           <T variant="heading" style={{ flex: 1 }}>{saved ? 'Edit routine' : 'New routine'}</T>

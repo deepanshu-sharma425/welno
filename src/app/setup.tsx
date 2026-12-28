@@ -14,7 +14,7 @@ import { complete, fail } from '@/lib/haptics';
 import { useBack } from '@/lib/hooks';
 import { bmi, suggestFood } from '@/lib/nutrition';
 import { get, nameOf, saveFoodGoals, saveProfile, useStore } from '@/lib/store';
-import { space, useTheme } from '@/theme';
+import { space, useTheme, type Hue } from '@/theme';
 
 /** Shown once, after the first login. */
 export default function SetupScreen() {
@@ -85,7 +85,7 @@ export default function SetupScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen key={step} rising>
+      <Screen key={step} hue="accent" rising>
         <View style={styles.top}>
           {step > 0 && <IconButton name="arrow-back" label="Back" onPress={() => go(step - 1)} />}
           <View style={styles.dots} accessible accessibilityLabel={`Step ${step + 1} of ${steps.length}`}>
@@ -125,23 +125,23 @@ function Recommended() {
   const first = useMemo(() => generate({ minutes, gear, muscles: null, goal, seed: 0 }, [], findExercise, now), [minutes, gear, goal, now]);
   const minor = isMinor(born);
   const range = bmi(kg, cm);
-  const list: { icon: IconName; title: string; text: string }[] = [
+  const list: { icon: IconName; hue: Hue; title: string; text: string }[] = [
     {
-      icon: 'restaurant', title: `Eat about ${number(food.kcal)} kcal a day`,
+      icon: 'restaurant', hue: 'green', title: `Eat about ${number(food.kcal)} kcal a day`,
       text: `With ${food.protein} g protein, ${food.carbs} g carbs and ${food.fat} g fat. ${minor && goal === 'Lose fat' ? 'You’re still growing, so this doesn’t cut calories. ' : ''}Log food and weight for two weeks and the app works out what you really burn.`,
     },
-    { icon: 'calendar', title: `Train ${gymDays} ${gymDays === 1 ? 'day' : 'days'} a week`, text: `About ${minutes} minutes each time. Reach this every week to keep your streak.` },
+    { icon: 'calendar', hue: 'orange', title: `Train ${gymDays} ${gymDays === 1 ? 'day' : 'days'} a week`, text: `About ${minutes} minutes each time. Reach this every week to keep your streak.` },
     {
-      icon: 'barbell', title: `Start with: ${titleFor(first, findExercise).toLowerCase()}`,
+      icon: 'barbell', hue: 'violet', title: `Start with: ${titleFor(first, findExercise).toLowerCase()}`,
       text: `${first.slice(0, 3).map((i) => i.name).join(', ')}${first.length > 3 ? ` and ${first.length - 3} more` : ''}, ${minutesFor({ items: first }, goal)} minutes. It’s in Workouts, under “Build one for me”.`,
     },
-    ...(minor ? [] : [{ icon: 'scale' as const, title: `${weight.show(Math.ceil(range.low))} to ${weight.show(Math.floor(range.high))} is usual`, text: `That’s the usual weight range for your height. You’re at ${weight.body(kg)}.` }]),
+    ...(minor ? [] : [{ icon: 'scale' as const, hue: 'sky' as const, title: `${weight.show(Math.ceil(range.low))} to ${weight.show(Math.floor(range.high))} is usual`, text: `That’s the usual weight range for your height. You’re at ${weight.body(kg)}.` }]),
   ];
   return (
     <View style={{ gap: space.md }}>
       {list.map((r) => (
         <Card key={r.icon} style={styles.advice}>
-          <IconTile name={r.icon} />
+          <IconTile name={r.icon} hue={r.hue} />
           <View style={{ flex: 1, gap: space.xs }}>
             <T variant="label">{r.title}</T>
             <T variant="small" color={colors.muted}>{r.text}</T>

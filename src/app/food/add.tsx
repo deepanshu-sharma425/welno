@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, TextInput, View } fr
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, IconButton, T, Touch } from '@/components/ui';
+import { Button, Glow, IconButton, T, Touch } from '@/components/ui';
 import { fonts } from '@/lib/fonts';
 import { useFoodIndex } from '@/lib/foods';
 import { useSides } from '@/lib/hooks';
@@ -37,6 +37,7 @@ export default function AddFoodScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { paddingTop: insets.top + space.lg }]}>
+      <Glow hue="green" />
       <View style={[styles.header, { paddingHorizontal: sides }]}>
         <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
         <T variant="title" style={{ flex: 1 }}>Add to {meal.toLowerCase()}</T>

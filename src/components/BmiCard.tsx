@@ -68,11 +68,11 @@ export function BmiCard() {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, vivid }) => ({
   top: { flexDirection: 'row', alignItems: 'flex-end', gap: space.lg },
   title: { flex: 1, textAlign: 'right', paddingBottom: space.sm },
   scale: { height: 14, borderRadius: radius.pill, backgroundColor: colors.sunken, marginVertical: space.sm },
-  usual: { position: 'absolute', top: 0, bottom: 0, backgroundColor: colors.muted },
+  usual: { position: 'absolute', top: 0, bottom: 0, backgroundColor: vivid ? colors.good : colors.muted },
   pin: { position: 'absolute', top: -5, width: 8, height: 24, marginLeft: -4, borderRadius: 4, backgroundColor: colors.accent, borderWidth: 1, borderColor: colors.surface },
   number: { position: 'absolute', width: 48, marginLeft: -24, textAlign: 'center' },
 }));

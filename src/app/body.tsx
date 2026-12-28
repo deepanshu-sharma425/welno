@@ -24,7 +24,7 @@ const dateOf = (day: string) => new Date(noon(day)).toLocaleDateString('en', { d
 export default function BodyScreen() {
   const styles = useStyles();
   return (
-    <Screen bottomInset rising>
+    <Screen hue="pink" bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
         <T variant="title">Your body</T>
@@ -118,7 +118,7 @@ function SiteHistory({ site, show }: { site: Site; show: (cm: number) => string 
   const list = historyOf(all, site);
   return (
     <View style={{ gap: space.sm, paddingBottom: space.md }}>
-      {list.length > 1 && <TrendChart points={list.map((x) => ({ at: noon(x.day), value: x.cm }))} show={show} caption={(p) => shortDate(p.at)} />}
+      {list.length > 1 && <TrendChart hue="pink" points={list.map((x) => ({ at: noon(x.day), value: x.cm }))} show={show} caption={(p) => shortDate(p.at)} />}
       {list.slice(-6).reverse().map((x) => (
         <View key={x.day} style={styles.entry}>
           <T color={colors.muted} style={{ flex: 1 }}>{shortDate(noon(x.day))}</T>

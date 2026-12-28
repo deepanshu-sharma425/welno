@@ -44,7 +44,7 @@ export default function StepsScreen() {
   const best = all.reduce((a, b) => (b.steps > (a?.steps ?? 0) ? b : a), all[0]);
 
   return (
-    <Page>
+    <Page hue="teal">
       <SectionList
         contentContainerStyle={{ paddingHorizontal: sides, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl }}
         showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false} initialNumToRender={14} windowSize={light ? 5 : 9}

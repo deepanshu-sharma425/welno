@@ -58,7 +58,7 @@ export default function StatsScreen() {
   ];
 
   return (
-    <Screen rising>
+    <Screen hue="blue" rising>
       <TabHeader title="Stats" />
       <OverTime view={views.find((v) => v === show) ?? 'Weight'} onView={(v) => router.setParams({ show: v })} at={new Date(`${todayKey}T23:59`).getTime()} />
       <T variant="heading">Last 7 days</T>
@@ -93,13 +93,13 @@ export default function StatsScreen() {
               </View>
             ))}
           </Card>
-          {metric === 'Steps' && <Button title="See every day" icon="calendar" bg={colors.surface} onPress={() => router.push('/steps')} />}
+          {metric === 'Steps' && <Button title="See every day" icon="calendar" hue="teal" onPress={() => router.push('/steps')} />}
         </>
       )}
       <Lifted />
       <View style={{ gap: space.md }}>
-        <Button title="Your progress in 3D" icon="cube" bg={colors.surface} onPress={() => router.push('/progress')} />
-        <Button title="Personal records" icon="star" bg={colors.surface} onPress={() => router.push('/records')} />
+        <Button title="Your progress in 3D" icon="cube" hue="blue" onPress={() => router.push('/progress')} />
+        <Button title="Personal records" icon="star" hue="gold" onPress={() => router.push('/records')} />
       </View>
       <Strength />
     </Screen>
@@ -152,7 +152,7 @@ function Strength() {
         <>
           <Card style={{ gap: space.md }}>
             <T variant="label">{name}</T>
-            {points.length > 1 ? <TrendChart key={name} points={points} show={weight.show} caption={(p) => shortDate(p.at)} />
+            {points.length > 1 ? <TrendChart key={name} hue="violet" points={points} show={weight.show} caption={(p) => shortDate(p.at)} />
               : <T color={colors.muted}>{weight.show(points[0].value)} so far. Do it again to see a line.</T>}
           </Card>
           <Card style={{ paddingVertical: space.sm }}>

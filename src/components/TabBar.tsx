@@ -3,16 +3,16 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { IconName } from '@/data/routines';
 import { fonts } from '@/lib/fonts';
 import { drop, grab, tick } from '@/lib/haptics';
 import { barHeight, BAR } from '@/lib/hooks';
-import { makeStyles, space, useTheme } from '@/theme';
+import { makeStyles, space, useTheme, type Hue } from '@/theme';
 import { T } from './ui';
 
-export type Tab = { name: string; title: string; active: IconName; idle: IconName };
+export type Tab = { name: string; title: string; hue: Hue; active: IconName; idle: IconName };
 
 /** Between the bar and the mark that slides in it. */
 const GAP = 5;
@@ -23,12 +23,14 @@ const follow = { duration: 110, dampingRatio: 1 };
 
 /**
  * The menu at the bottom. Tap a tab, or hold the bar and slide along it: the mark follows the finger and opens the tab
- * it is let go on. Sliding off the bar changes nothing.
+ * it is let go on. Sliding off the bar changes nothing. The mark takes on the colour of the tab it's over.
  */
 export function TabBar({ tabs, state, emitter, navigateToTab, insets }: BottomTabBarProps & { tabs: Tab[] }) {
-  const { colors } = useTheme();
+  const { colors, tones, vivid } = useTheme();
   const styles = useStyles();
   const { width } = useWindowDimensions();
+  const places = tabs.map((_, i) => i);
+  const fills = tabs.map(({ hue }) => (vivid ? tones[hue].fill : colors.ink));
   const across = Math.min(width - space.lg * 2, 440);
   const cell = (across - GAP * 2) / tabs.length;
   const last = tabs.length - 1;
@@ -108,7 +110,11 @@ export function TabBar({ tabs, state, emitter, navigateToTab, insets }: BottomTa
     },
   });
 
-  const mark = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * cell }, { scale: 1 + held.get() * 0.1 }] }));
+  const mark = useAnimatedStyle(() => ({
+    transform: [{ translateX: at.get() * cell }, { scale: 1 + held.get() * 0.1 }],
+    // Around the colour wheel, because halfway between pink and green in a straight line is brown.
+    backgroundColor: interpolateColor(at.get(), places, fills, 'HSV'),
+  }));
   // What's inside the mark stays where it is while the mark moves, so each icon changes colour right at its edge.
   const inside = useAnimatedStyle(() => ({ transform: [{ translateX: -at.get() * cell }] }));
   const hop = useAnimatedStyle(() => ({ transform: [{ translateY: jump.get() * -3 }, { scale: 1 + jump.get() * 0.2 }] }));
@@ -128,7 +134,7 @@ export function TabBar({ tabs, state, emitter, navigateToTab, insets }: BottomTa
             <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" style={[styles.mark, { width: cell }, mark]}>
               <Animated.View style={[styles.row, inside]}>
                 {tabs.map(({ name, title, active }) => (
-                  <View key={name} style={[styles.tab, { width: cell }]}><Face icon={active} title={title} color={colors.onInk} hop={hop} /></View>
+                  <View key={name} style={[styles.tab, { width: cell }]}><Face icon={active} title={title} color={vivid ? colors.onFill : colors.onInk} hop={hop} /></View>
                 ))}
               </Animated.View>
             </Animated.View>
@@ -162,6 +168,6 @@ const useStyles = makeStyles(({ colors, isDark }) => ({
     boxShadow: isDark ? `0 0 0 1px ${colors.sunken}` : '0 6px 22px #0000001F',
   },
   tab: { height: BAR - GAP * 2, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  mark: { position: 'absolute', left: GAP, top: GAP, height: BAR - GAP * 2, borderRadius: BAR / 2 - GAP, overflow: 'hidden', backgroundColor: colors.ink, pointerEvents: 'none' },
+  mark: { position: 'absolute', left: GAP, top: GAP, height: BAR - GAP * 2, borderRadius: BAR / 2 - GAP, overflow: 'hidden', pointerEvents: 'none' },
   row: { flexDirection: 'row' },
 }));

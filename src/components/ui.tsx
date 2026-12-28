@@ -9,7 +9,7 @@ import type { IconName } from '@/data/routines';
 import { fonts } from '@/lib/fonts';
 import { flip, press, tap } from '@/lib/haptics';
 import { useBarSpace, useSides } from '@/lib/hooks';
-import { makeStyles, radius, space, useTheme } from '@/theme';
+import { makeStyles, radius, space, useTheme, type Hue } from '@/theme';
 import { Mark, Push, Rising } from './motion';
 import { Scrolled } from './Stage';
 
@@ -31,11 +31,23 @@ export function T({ variant = 'body', color, style, ...rest }: TProps) {
   return <Text {...rest} style={[variants[variant], color !== undefined && { color }, style]} />;
 }
 
+/** A soft light at the top of a page, in the colour of the part of the app it belongs to. Goes behind everything else. */
+export function Glow({ hue }: { hue: Hue }) {
+  const { colors, tones, vivid } = useTheme();
+  const styles = useStyles();
+  return vivid && <View style={[styles.glow, { backgroundImage: `linear-gradient(to bottom, ${tones[hue].glow}, ${colors.bg})` }]} />;
+}
+
 /** Keeps what scrolls inside it from sliding under the phone’s clock. */
-export function Page({ children }: { children: ReactNode }) {
+export function Page({ children, hue }: { children: ReactNode; hue?: Hue }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  return <View style={[styles.screen, { paddingTop: insets.top }]}>{children}</View>;
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      {hue && <Glow hue={hue} />}
+      {children}
+    </View>
+  );
 }
 
 /** A list that keeps the box being typed in above the keyboard. */
@@ -52,12 +64,12 @@ export function Scroller({ children, style }: { children: ReactNode; /** For wha
   );
 }
 
-export function Screen({ children, bottomInset = false, rising = false }: { children: ReactNode; bottomInset?: boolean; /** Its blocks come up into place when it opens. */ rising?: boolean }) {
+export function Screen({ children, hue, bottomInset = false, rising = false }: { children: ReactNode; hue?: Hue; bottomInset?: boolean; /** Its blocks come up into place when it opens. */ rising?: boolean }) {
   const insets = useSafeAreaInsets();
   const bar = useBarSpace();
   const sides = useSides();
   return (
-    <Page>
+    <Page hue={hue}>
       <Scroller style={{ paddingHorizontal: sides, paddingTop: space.lg, paddingBottom: (bar ? bar + space.sm : space.xxl) + (bottomInset ? insets.bottom : 0), gap: space.xl }}>
         {rising ? <Rising>{children}</Rising> : children}
       </Scroller>
@@ -92,14 +104,24 @@ export function PrivacyLink() {
   );
 }
 
-export function IconTile({ name, bg, color }: {
-  name: IconName; bg?: string; color?: string;
-}) {
-  const { colors } = useTheme();
+export function IconTile({ name, hue, bg, small }: { name: IconName; hue: Hue; /** Instead of the hue's own colour. */ bg?: string; small?: boolean }) {
+  const { colors, tones } = useTheme();
   const styles = useStyles();
   return (
-    <View style={[styles.iconTile, { backgroundColor: bg ?? colors.bg }]}>
-      <Ionicons name={name} size={22} color={color ?? colors.ink} />
+    <View style={[styles.iconTile, small && styles.smallTile, { backgroundColor: bg ?? tones[hue].fill }]}>
+      <Ionicons name={name} size={small ? 18 : 22} color={colors.onFill} />
+    </View>
+  );
+}
+
+/** The title of a part of a page, with an icon that makes it quick to find. What goes at the end of the line comes after it. */
+export function Heading({ title, icon, hue, children }: { title: string; icon: IconName; hue: Hue; children?: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.heading}>
+      <IconTile small name={icon} hue={hue} />
+      <T variant="heading" style={{ flex: 1 }}>{title}</T>
+      {children}
     </View>
   );
 }
@@ -115,12 +137,13 @@ export const Touch = ({ onPress, ...rest }: ComponentProps<typeof Push>) => (
 /** White clock and battery, for screens that are always dark. Only while the screen is in front, or lighter ones opened from it get them too. */
 export const LightStatusBar = () => (useIsFocused() ? <StatusBar style="light" /> : null);
 
-export function Button({ title, onPress, icon, disabled, bg, color: textColor, style }: {
-  title: string; onPress: () => void; icon?: IconName; disabled?: boolean; bg?: string; color?: string;
+export function Button({ title, onPress, icon, disabled, hue, bg: given, color: textColor, style }: {
+  title: string; onPress: () => void; icon?: IconName; disabled?: boolean; /** For the ways to other pages. */ hue?: Hue; /** With a hue, only used by whoever wants one colour. */ bg?: string; color?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors } = useTheme();
+  const { colors, tones, vivid } = useTheme();
   const styles = useStyles();
+  const bg = hue && (vivid || !given) ? tones[hue].tint : given;
   // On the accent, text is always black.
   const color = textColor ?? (bg ? colors.ink : colors.onFill);
   return (
@@ -134,16 +157,16 @@ export function Button({ title, onPress, icon, disabled, bg, color: textColor, s
       }}
       style={[styles.button, { backgroundColor: bg ?? colors.accent }, disabled && styles.disabled, style]}
     >
-      {icon && <Ionicons name={icon} size={20} color={color} />}
+      {icon && <Ionicons name={icon} size={20} color={hue ? tones[hue].ink : color} />}
       <T variant="label" color={color}>{title}</T>
     </Push>
   );
 }
 
-export function IconButton({ name, label, onPress, disabled, bg, color }: {
-  name: IconName; label: string; onPress: () => void; disabled?: boolean; bg?: string; color?: string;
+export function IconButton({ name, label, onPress, disabled, hue, bg, color }: {
+  name: IconName; label: string; onPress: () => void; disabled?: boolean; hue?: Hue; /** With a hue, only used by whoever wants one colour. */ bg?: string; color?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, tones, vivid } = useTheme();
   const styles = useStyles();
   return (
     <Push
@@ -154,9 +177,9 @@ export function IconButton({ name, label, onPress, disabled, bg, color }: {
         tap();
         onPress();
       }}
-      style={[styles.iconButton, { backgroundColor: bg ?? colors.surface }, disabled && styles.disabled]}
+      style={[styles.iconButton, { backgroundColor: hue && (vivid || !bg) ? tones[hue].tint : bg ?? colors.surface }, disabled && styles.disabled]}
     >
-      <Ionicons name={name} size={22} color={color ?? colors.ink} />
+      <Ionicons name={name} size={22} color={color ?? (hue ? tones[hue].ink : colors.ink)} />
     </Push>
   );
 }
@@ -215,19 +238,20 @@ export function Segments<V extends string>({ options, value, onChange, dark }: {
 }
 
 /** One of several things to pick, side by side. `fill` shares a row out between them, so five short ones fit on a phone. */
-export function Chip({ label, selected, onPress, fill, dark, name }: {
-  label: string; selected: boolean; onPress: () => void; fill?: boolean; /** For panels that are always dark. */ dark?: boolean; /** What a screen reader says, when the label is short. */ name?: string;
+export function Chip({ label, selected, onPress, fill, dark, name, hue }: {
+  label: string; selected: boolean; onPress: () => void; /** Its colour once it's picked. */ hue?: Hue; fill?: boolean; /** For panels that are always dark. */ dark?: boolean; /** What a screen reader says, when the label is short. */ name?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, tones, vivid } = useTheme();
   const styles = useStyles();
+  const [on, onIt] = hue && vivid ? [tones[hue].fill, colors.onFill] : dark ? [colors.onPanel, colors.onFill] : [colors.ink, colors.onInk];
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={name ?? label} accessibilityState={{ selected }}
-      style={[styles.chip, dark && { backgroundColor: colors.panel }, fill && styles.fill, selected && { backgroundColor: dark ? colors.onPanel : colors.ink }]}
+      style={[styles.chip, dark && { backgroundColor: colors.panel }, fill && styles.fill, selected && { backgroundColor: on }]}
       onPress={() => {
         tap();
         onPress();
       }}>
-      <T variant="small" color={dark ? (selected ? colors.onFill : colors.onPanel) : selected ? colors.onInk : colors.ink}>{label}</T>
+      <T variant="small" color={selected ? onIt : dark ? colors.onPanel : colors.ink}>{label}</T>
     </Pressable>
   );
 }
@@ -254,6 +278,9 @@ const useStyles = makeStyles(({ colors }) => ({
   stepper: { flexDirection: 'row', alignItems: 'center' },
   stepperValue: { minWidth: 76, textAlign: 'center' },
   screen: { flex: 1, backgroundColor: colors.bg },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 300, pointerEvents: 'none' },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  smallTile: { width: 34, height: 34, borderRadius: 11 },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.xl },
   iconTile: {
     width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',

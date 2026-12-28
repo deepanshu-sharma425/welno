@@ -49,7 +49,7 @@ export default function NewExerciseScreen() {
   };
 
   return (
-    <Screen bottomInset rising>
+    <Screen hue="violet" bottomInset rising>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <IconButton name="close" label="Close without saving" onPress={back} />
         <T variant="heading">Your own exercise</T>

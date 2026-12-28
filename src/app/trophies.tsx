@@ -43,7 +43,7 @@ export default function TrophiesScreen() {
     </Cell>
   );
   return (
-    <Screen bottomInset rising>
+    <Screen hue="gold" bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <T variant="title" style={{ flex: 1 }}>Trophies</T>

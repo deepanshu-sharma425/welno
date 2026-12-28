@@ -43,7 +43,7 @@ export default function HomeScreen() {
   const thatDay = sessions.filter((s) => dayKey(s.startedAt) === selected);
 
   return (
-    <Screen rising>
+    <Screen hue="accent" rising>
       <TabHeader title={isToday ? 'Today' : date.toLocaleDateString('en', { weekday: 'long' })} detail={date.toLocaleDateString('en', { month: 'long', day: 'numeric' })}>
         <StreakBadge />
       </TabHeader>
@@ -115,8 +115,8 @@ function Next({ now }: { now: number }) {
         </>
       )}
       <View style={styles.pair}>
-        {!active && <Button title="Build one" icon="flash" bg={colors.surface} style={styles.half} onPress={() => router.push('/generate')} />}
-        <Button title="Ask the coach" icon="chatbubble-ellipses" bg={colors.surface} style={styles.half} onPress={() => router.push('/coach')} />
+        {!active && <Button title="Build one" icon="flash" hue="violet" style={styles.half} onPress={() => router.push('/generate')} />}
+        <Button title="Ask the coach" icon="chatbubble-ellipses" hue="sky" style={styles.half} onPress={() => router.push('/coach')} />
       </View>
     </View>
   );

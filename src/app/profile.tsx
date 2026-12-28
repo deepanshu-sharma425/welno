@@ -10,29 +10,29 @@ import { Count } from '@/components/motion';
 import { StepsCard } from '@/components/StepsCard';
 import { StreakRow } from '@/components/Streak';
 import { TrophyCard } from '@/components/Trophies';
-import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
+import { Button, Card, IconButton, IconTile, Screen, T, Touch } from '@/components/ui';
 import type { IconName } from '@/data/routines';
 import { sync } from '@/lib/api';
 import { number } from '@/lib/format';
 import { fail, success } from '@/lib/haptics';
 import { unsent, useStore } from '@/lib/store';
-import { makeStyles, space, useTheme } from '@/theme';
+import { makeStyles, space, useTheme, type Hue } from '@/theme';
 
 export default function ProfileScreen() {
-  const { colors } = useTheme();
+  const { colors, tones } = useTheme();
   const styles = useStyles();
   const sessions = useStore((s) => s.sessions);
   const goal = useStore((s) => s.profile.goal);
   const { width } = useWindowDimensions();
   const totals = [
-    ['Workouts', sessions.length, 0], ['Hours', sessions.reduce((n, s) => n + s.seconds, 0) / 3600, 1], ['Kcal burned', sessions.reduce((n, s) => n + s.kcal, 0), 0],
+    ['Workouts', sessions.length, 0, 'violet'], ['Hours', sessions.reduce((n, s) => n + s.seconds, 0) / 3600, 1, 'blue'], ['Kcal burned', sessions.reduce((n, s) => n + s.kcal, 0), 0, 'orange'],
   ] as const;
-  const links: [title: string, icon: IconName, to: Href][] = [
-    ['Personal records', 'star-outline', '/records'], ['Weight progress and target', 'trending-down', '/weight'],
-    ['Photos and measurements', 'body-outline', '/body'], [`Goal: ${goal.toLowerCase()}`, 'flag-outline', '/settings'],
+  const links: [title: string, icon: IconName, hue: Hue, to: Href][] = [
+    ['Personal records', 'star', 'gold', '/records'], ['Weight progress and target', 'scale', 'sky', '/weight'],
+    ['Photos and measurements', 'body', 'pink', '/body'], [`Goal: ${goal.toLowerCase()}`, 'flag', 'green', '/settings'],
   ];
   return (
-    <Screen bottomInset rising>
+    <Screen hue="accent" bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <T variant="title" style={{ flex: 1 }}>Profile</T>
@@ -40,8 +40,8 @@ export default function ProfileScreen() {
       </View>
       <AccountCard />
       <View style={styles.stats}>
-        {totals.map(([label, value, digits]) => (
-          <Card key={label} style={styles.stat}>
+        {totals.map(([label, value, digits, hue]) => (
+          <Card key={label} style={[styles.stat, { backgroundColor: tones[hue].tint }]}>
             <T variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: Math.min(28, width / 14) * Math.min(5 / number(value, digits).length, 1) }}>
               <Count to={value} show={(n) => number(n, digits)} />
             </T>
@@ -52,9 +52,9 @@ export default function ProfileScreen() {
       <StreakRow />
       <TrophyCard />
       <Card style={{ paddingVertical: space.sm }}>
-        {links.map(([title, icon, to], i) => (
+        {links.map(([title, icon, hue, to], i) => (
           <Touch key={title} style={[styles.link, i > 0 && styles.divider]} onPress={() => router.push(to)}>
-            <Ionicons name={icon} size={22} color={colors.ink} />
+            <IconTile small name={icon} hue={hue} />
             <T variant="label" style={{ flex: 1 }}>{title}</T>
             <Ionicons name="chevron-forward" size={20} color={colors.muted} />
           </Touch>

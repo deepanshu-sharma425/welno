@@ -53,7 +53,7 @@ export default function ExerciseScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen bottomInset={!target} rising>
+      <Screen hue="violet" bottomInset={!target} rising>
         <IconButton name="arrow-back" label="Go back" onPress={goBack} />
         <ExerciseMotion name={name} />
         <View style={{ gap: space.xs }}>
@@ -134,7 +134,7 @@ function Progress({ name }: { name: string }) {
   return (
     <Card style={{ gap: space.lg }}>
       <T variant="heading">Your progress</T>
-      {maxes.length > 1 && <TrendChart points={maxes} show={weight.show} caption={(p) => `Estimated one-rep max, ${shortDate(p.at)}`} />}
+      {maxes.length > 1 && <TrendChart hue="violet" points={maxes} show={weight.show} caption={(p) => `Estimated one-rep max, ${shortDate(p.at)}`} />}
       {maxes.length === 1 && <T>Estimated one-rep max: {weight.show(maxes[0].value)}. Do it again to see a chart.</T>}
       <View>
         <T variant="small" color={colors.muted}>Last time: {shortDate(last.at)}</T>

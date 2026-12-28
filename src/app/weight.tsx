@@ -47,7 +47,7 @@ export default function WeightScreen() {
   const saved = savedNow && loggedToday;
 
   return (
-    <Screen bottomInset rising>
+    <Screen hue="sky" bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <T variant="title">Weight</T>
@@ -67,7 +67,7 @@ export default function WeightScreen() {
           setSaved(true);
           void sync();
         }} />
-        <Button title="Weight history" icon="time-outline" bg={colors.bg} onPress={() => router.push('/weigh-ins')} />
+        <Button title="Weight history" icon="time-outline" hue="sky" bg={colors.bg} onPress={() => router.push('/weigh-ins')} />
       </Card>
 
       {editing ? <TargetEditor onDone={() => setEditing(false)} /> : target ? (
@@ -89,7 +89,7 @@ export default function WeightScreen() {
                 : plan.perWeek === null ? 'Log your weight over at least a week to see your pace.' : 'Your weight isn’t moving towards the target right now.'}
           </T>
         </Card>
-      ) : <Button title="Set a target weight" icon="flag" bg={colors.surface} onPress={() => setEditing(true)} />}
+      ) : <Button title="Set a target weight" icon="flag" hue="green" onPress={() => setEditing(true)} />}
 
       {plan.tooFast && (
         <Card>
@@ -110,7 +110,7 @@ export default function WeightScreen() {
           <T variant="heading">Weekly average</T>
           {weeks.length > 1 ? (
             <>
-              <TrendChart points={weeks.map((w) => ({ at: w.at, value: w.kg }))} dots={recent.map((d) => ({ at: time(d), value: weights[d] }))}
+              <TrendChart hue="sky" points={weeks.map((w) => ({ at: w.at, value: w.kg }))} dots={recent.map((d) => ({ at: time(d), value: weights[d] }))}
                 goal={target?.kg} show={weight.show} caption={(p) => `7 days to ${new Date(p.at).toLocaleDateString('en', { month: 'short', day: 'numeric' })}`} />
               {plan.perWeek !== null && stuck === null && <T color={colors.muted}>{Math.abs(plan.perWeek) < 0.05 ? 'Steady lately' : `${signed(plan.perWeek, weight.show)} a week lately`}</T>}
             </>

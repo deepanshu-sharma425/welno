@@ -5,19 +5,19 @@ import { gear as allGear } from '@/data/staples';
 import { success, tap } from '@/lib/haptics';
 import { saveProfile, setLook, useStore } from '@/lib/store';
 import { trainingGoals, type Goal } from '@/lib/training';
-import { accents, makeStyles, modes, radius, space, useTheme, type Accent } from '@/theme';
+import { accents, makeStyles, modes, radius, space, useTheme, type Accent, type Hue } from '@/theme';
 import { Chip, Segments, T } from './ui';
 
 // Settings that appear both in first-time setup and on the Settings screen.
 
-const goalInfo: Record<Goal, { icon: IconName; text: string }> = {
-  'Build muscle': { icon: 'body', text: 'More sets of 6 to 15 reps' },
-  'Lose fat': { icon: 'flame', text: 'Longer sessions with short rests' },
-  'Get stronger': { icon: 'barbell', text: 'Heavy sets of 3 to 6 reps' },
+const goalInfo: Record<Goal, { icon: IconName; hue: Hue; text: string }> = {
+  'Build muscle': { icon: 'body', hue: 'violet', text: 'More sets of 6 to 15 reps' },
+  'Lose fat': { icon: 'flame', hue: 'orange', text: 'Longer sessions with short rests' },
+  'Get stronger': { icon: 'barbell', hue: 'blue', text: 'Heavy sets of 3 to 6 reps' },
 };
 
 export function GoalPicker() {
-  const { colors } = useTheme();
+  const { colors, tones } = useTheme();
   const styles = useStyles();
   const goal = useStore((s) => s.profile.goal);
   return (
@@ -30,7 +30,7 @@ export function GoalPicker() {
               tap();
               saveProfile({ goal: g });
             }} style={[styles.goal, on && styles.on]}>
-            <Ionicons name={goalInfo[g].icon} size={26} color={on ? colors.onInk : colors.ink} />
+            <Ionicons name={goalInfo[g].icon} size={26} color={on ? colors.onInk : tones[goalInfo[g].hue].ink} />
             <View style={{ flex: 1 }}>
               <T variant="label" color={on ? colors.onInk : colors.ink}>{g}</T>
               <T variant="small" color={on ? colors.onInkMuted : colors.muted}>{goalInfo[g].text}</T>

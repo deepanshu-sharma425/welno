@@ -54,7 +54,7 @@ export default function ProgressScreen() {
   const label = view === 'Muscles' ? `3D body. Most trained: ${hottest(heat, 4).join(', ') || 'nothing yet'}` : `3D barbell loaded with ${number(loading.total, 2)} ${unit}`;
 
   return (
-    <Screen bottomInset rising>
+    <Screen hue="blue" bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/stats'))} />
         <T variant="title">Progress</T>

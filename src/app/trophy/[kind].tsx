@@ -52,7 +52,7 @@ export default function TrophyScreen() {
   const next = nextLevel(kind, all[kind]);
   const turn = (by: number) => router.setParams({ kind: prizes[(prizes.indexOf(kind) + by + prizes.length) % prizes.length], level: undefined });
   return (
-    <Screen bottomInset rising>
+    <Screen hue="gold" bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/trophies'))} />
         <T variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>{titleOf(kind)}</T>
@@ -111,7 +111,7 @@ export default function TrophyScreen() {
       )}
       {kind === 'streak' && <StreakRow plain />}
       <Button title={way} icon={icon} bg={colors.surface} onPress={() => router.push(to)} />
-      {kind !== 'crown' && <Button title="All trophies" icon="trophy" bg={colors.surface} onPress={() => router.push('/trophies')} />}
+      {kind !== 'crown' && <Button title="All trophies" icon="trophy" hue="gold" onPress={() => router.push('/trophies')} />}
     </Screen>
   );
 }

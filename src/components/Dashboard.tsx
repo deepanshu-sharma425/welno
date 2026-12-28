@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import { number, useWeight } from '@/lib/format';
 import { isMinor, walkingByDay } from '@/lib/calories';
@@ -10,7 +11,8 @@ import { useStore } from '@/lib/store';
 import { useBurn } from '@/lib/use-burn';
 import { dayKey, lastDays, muscleNames, recovery, totalsByDay } from '@/lib/training';
 import { ranges, strengthTrend } from '@/lib/trends';
-import { makeStyles, radius, space, useTheme } from '@/theme';
+import type { IconName } from '@/data/routines';
+import { makeStyles, radius, space, useTheme, type Hue } from '@/theme';
 import { Line } from './Line';
 import { Column } from './motion';
 import { percent, type Graph } from './OverTime';
@@ -26,7 +28,7 @@ const graph = (show: Graph): Href => ({ pathname: '/stats', params: { show } });
 
 /** Key numbers at a glance. Each one opens the screen with the detail. */
 export function Dashboard({ now }: { now: number }) {
-  const { colors, data } = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   const sessions = useStore((s) => s.sessions);
   const { kg, cm, weights, target, goal, born } = useStore((s) => s.profile);
@@ -63,27 +65,27 @@ export function Dashboard({ now }: { now: number }) {
     <View style={{ gap: space.md }}>
       <T variant="heading">Insights</T>
       <View style={styles.grid}>
-        <Tile label="Weight" value={weight.body(kg)} to="/weight"
+        <Tile label="Weight" icon="scale" hue="sky" value={weight.body(kg)} to="/weight"
           detail={plan.reached ? 'Target reached' : plan.left !== null ? `${weight.body(plan.left)} to go` : moved === null ? (minor ? 'Tap to log it' : `BMI ${number(bmi(kg, cm).value, 1)}`)
             : Math.abs(moved) < 0.1 ? 'Steady this month' : `${moved > 0 ? '+' : '−'}${weight.show(Math.abs(moved))} this month`}>
-          {weeks.length > 1 && <Line points={weeks.map((w) => w.kg)} at={weeks.map((w) => w.at)} />}
+          {weeks.length > 1 && <Line hue="sky" points={weeks.map((w) => w.kg)} at={weeks.map((w) => w.at)} />}
         </Tile>
-        <Tile label="Strength" value={stronger === null ? '–' : percent(stronger)} to={graph('Strength')}
+        <Tile label="Strength" icon="barbell" hue="violet" value={stronger === null ? '–' : percent(stronger)} to={graph('Strength')}
           detail={stronger === null ? 'Repeat a lift to see it' : `In 3 months, over ${strength.lifts.length} ${strength.lifts.length === 1 ? 'lift' : 'lifts'}`}>
-          {stronger !== null && <Line points={strength.points.map((p) => p.value)} at={strength.points.map((p) => p.at)} />}
+          {stronger !== null && <Line hue="violet" points={strength.points.map((p) => p.value)} at={strength.points.map((p) => p.at)} />}
         </Tile>
-        <Tile label="Active burn" color={data.kcal} value={`${number(today)} kcal`} to="/stats"
+        <Tile label="Active burn" icon="flame" hue="orange" value={`${number(today)} kcal`} to="/stats"
           detail={steps.status === 'connected' ? 'Today, with walking' : 'Today, from workouts'}>
-          <Bars values={days} color={data.kcal} />
+          <Bars values={days} hue="orange" />
         </Tile>
-        <Tile label="Burned" color={data.kcal} value={`${number(week.kcal.now)} kcal`} detail={versus(week.kcal)} to={graph('Calories')} />
-        <Tile label="Training time" color={data.minutes} value={`${number(Math.round(week.minutes.now))} min`} detail={versus(week.minutes)} to={graph('Time')} />
-        <Tile label="Weight lifted" value={weight.show(Math.round(week.volume.now))} detail={versus(week.volume)} to={graph('Lifted')} />
-        <Tile label="Muscles ready" value={`${ready} of ${Object.keys(muscleNames).length}`} detail="Recovered" to="/recovery" />
-        <Tile label="Daily burn" color={data.kcal} value={real.kcal === null ? '–' : `${number(real.kcal)} kcal`} to="/burn"
+        <Tile label="Burned" icon="flash" hue="orange" value={`${number(week.kcal.now)} kcal`} detail={versus(week.kcal)} to={graph('Calories')} />
+        <Tile label="Training time" icon="time" hue="blue" value={`${number(Math.round(week.minutes.now))} min`} detail={versus(week.minutes)} to={graph('Time')} />
+        <Tile label="Weight lifted" icon="trending-up" hue="gold" value={weight.show(Math.round(week.volume.now))} detail={versus(week.volume)} to={graph('Lifted')} />
+        <Tile label="Muscles ready" icon="body" hue="pink" value={`${ready} of ${Object.keys(muscleNames).length}`} detail="Recovered" to="/recovery" />
+        <Tile label="Daily burn" icon="bonfire" hue="orange" value={real.kcal === null ? '–' : `${number(real.kcal)} kcal`} to="/burn"
           detail={real.kcal === null ? 'Log food and weight for two weeks' : 'From your food and weight'} />
       </View>
-      <Button title={due ? 'Time to weigh in' : 'Update weight'} icon="scale-outline" bg={due ? undefined : colors.surface} onPress={() => router.push('/weight')} />
+      <Button title={due ? 'Time to weigh in' : 'Update weight'} icon="scale-outline" hue={due ? undefined : 'sky'} onPress={() => router.push('/weight')} />
       {stuck !== null && (
         <Touch onPress={() => router.push('/weight')} style={styles.note}>
           <View style={styles.dot} />
@@ -103,13 +105,13 @@ export function Dashboard({ now }: { now: number }) {
   );
 }
 
-function Tile({ label, value, detail, to, color, children }: { color?: string; label: string; value: string; detail: string; to: Href; children?: ReactNode }) {
-  const { colors } = useTheme();
+function Tile({ label, value, detail, to, icon, hue, children }: { icon: IconName; hue: Hue; label: string; value: string; detail: string; to: Href; children?: ReactNode }) {
+  const { colors, tones } = useTheme();
   const styles = useStyles();
   return (
-    <Touch accessibilityLabel={`${label}: ${value}. ${detail}`} onPress={() => router.navigate(to)} style={styles.tile}>
+    <Touch accessibilityLabel={`${label}: ${value}. ${detail}`} onPress={() => router.navigate(to)} style={[styles.tile, { backgroundColor: tones[hue].tint }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        {color && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />}
+        <Ionicons name={icon} size={16} color={tones[hue].ink} />
         <T variant="small" color={colors.muted} numberOfLines={1} style={{ flex: 1 }}>{label}</T>
       </View>
       <T variant="heading" numberOfLines={1} adjustsFontSizeToFit>{value}</T>
@@ -119,13 +121,14 @@ function Tile({ label, value, detail, to, color, children }: { color?: string; l
   );
 }
 
-function Bars({ values, color }: { values: number[]; color: string }) {
-  const { colors } = useTheme();
+function Bars({ values, hue }: { values: number[]; hue: Hue }) {
+  const { colors, tones, vivid } = useTheme();
+  const [bar, today] = vivid ? [`${tones[hue].fill}66`, tones[hue].fill] : [colors.sunken, colors.accent];
   const max = Math.max(...values, 1);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 32 }}>
       {values.map((v, i) => (
-        <Column key={`${i} ${v}`} at={i} style={{ flex: 1, height: Math.max(3, (v / max) * 32), borderRadius: 3, backgroundColor: i === values.length - 1 ? color : colors.sunken }} />
+        <Column key={`${i} ${v}`} at={i} style={{ flex: 1, height: Math.max(3, (v / max) * 32), borderRadius: 3, backgroundColor: i === values.length - 1 ? today : bar }} />
       ))}
     </View>
   );
@@ -133,7 +136,7 @@ function Bars({ values, color }: { values: number[]; color: string }) {
 
 const useStyles = makeStyles(({ colors }) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  tile: { flexGrow: 1, flexBasis: '47%', minWidth: 0, gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.surface },
+  tile: { flexGrow: 1, flexBasis: '47%', minWidth: 0, gap: space.xs, padding: space.lg, borderRadius: radius.md },
   note: { flexDirection: 'row', gap: space.md, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.surface },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 7, backgroundColor: colors.accent },
 }));

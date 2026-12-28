@@ -22,8 +22,8 @@ export function WaterCard({ day }: { day: string }) {
           <T variant="title">{water}<T color={colors.muted}> of {goals.water} glasses</T></T>
         </View>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <IconButton name="remove" label="Remove a glass" bg={colors.bg} disabled={water === 0} onPress={() => addWater(-1)} />
-          <IconButton name="add" label="Add a glass" bg={colors.bg} disabled={water >= goals.water} onPress={() => {
+          <IconButton name="remove" label="Remove a glass" hue="sky" bg={colors.bg} disabled={water === 0} onPress={() => addWater(-1)} />
+          <IconButton name="add" label="Add a glass" hue="sky" bg={colors.bg} disabled={water >= goals.water} onPress={() => {
             if (water + 1 >= goals.water) complete();
             else pour();
             addWater(1);

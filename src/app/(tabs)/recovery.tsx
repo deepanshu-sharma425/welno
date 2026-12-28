@@ -18,7 +18,7 @@ export default function RecoveryScreen() {
   const hours = ahead[when];
   const ready = useMemo(() => all - recovery(sessions, now + hours * 3_600_000).filter((r) => r.recovered < READY).length, [sessions, now, hours]);
   return (
-    <Screen rising>
+    <Screen hue="pink" rising>
       <TabHeader title="Recovery" detail={`${ready === all ? 'Every muscle' : `${ready} of ${all} muscles`} ${hours ? `will be ready in ${hours} h` : `${ready === all ? 'is' : 'are'} ready to train`}`} />
       <ReadinessCard day={dayKey(now)} />
       <RecoveryView when={when} onWhen={setWhen} />

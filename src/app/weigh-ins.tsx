@@ -31,7 +31,7 @@ export default function WeighInsScreen() {
   const first = all.at(-1);
 
   return (
-    <Page>
+    <Page hue="sky">
       <SectionList
         contentContainerStyle={{ paddingHorizontal: sides, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl }}
         showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false} initialNumToRender={14} windowSize={light ? 5 : 9}

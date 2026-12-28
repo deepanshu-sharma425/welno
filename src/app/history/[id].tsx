@@ -64,7 +64,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
   const writeNote = () => router.push({ pathname: '/note', params: { session: session.id } });
 
   return (
-    <Screen bottomInset rising>
+    <Screen hue="violet" bottomInset rising>
       <View style={styles.row}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/workouts'))} />
         <View style={{ flex: 1 }}>
@@ -126,7 +126,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
       <NextTime session={session} />
       <MuscleRatings session={session} />
       <CoachNote session={session} result={result} />
-      <Button title="Ask the coach" icon="chatbubble-ellipses" bg={colors.surface} onPress={() => router.push({ pathname: '/coach', params: { ask: `How was my last ${session.title} workout?` } })} />
+      <Button title="Ask the coach" icon="chatbubble-ellipses" hue="sky" onPress={() => router.push({ pathname: '/coach', params: { ask: `How was my last ${session.title} workout?` } })} />
       <Compare session={session} previous={previous} />
       <Card><HeatReplay frames={frames} /></Card>
 

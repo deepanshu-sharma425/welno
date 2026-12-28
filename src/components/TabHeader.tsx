@@ -34,12 +34,12 @@ function ProfileButton() {
 
 /** Someone's initials in a circle. */
 export function Avatar({ size }: { size: number }) {
-  const { colors } = useTheme();
+  const { colors, vivid } = useTheme();
   const name = useStore(nameOf);
   const initials = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-      <T variant="label" color={colors.onInk} maxFontSizeMultiplier={1.2} style={{ fontSize: size * 0.36, lineHeight: size * 0.5 }}>{initials}</T>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: vivid ? colors.accent : colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+      <T variant="label" color={vivid ? colors.onFill : colors.onInk} maxFontSizeMultiplier={1.2} style={{ fontSize: size * 0.36, lineHeight: size * 0.5 }}>{initials}</T>
     </View>
   );
 }

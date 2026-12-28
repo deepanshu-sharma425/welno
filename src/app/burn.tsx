@@ -31,7 +31,7 @@ export default function BurnScreen() {
   const burn = 'burn' in result ? result.burn : null;
 
   return (
-    <Screen bottomInset rising>
+    <Screen hue="orange" bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
         <T variant="title">Real burn</T>
@@ -53,7 +53,7 @@ export default function BurnScreen() {
           {history.length > 1 && (
             <Card style={{ gap: space.md }}>
               <T variant="heading">Over time</T>
-              <TrendChart points={history} show={(v) => `${number(Math.round(v / 10) * 10)} kcal`} caption={(p) => `4 weeks to ${shortDate(p.at)}`} />
+              <TrendChart hue="orange" points={history} show={(v) => `${number(Math.round(v / 10) * 10)} kcal`} caption={(p) => `4 weeks to ${shortDate(p.at)}`} />
             </Card>
           )}
         </>
@@ -153,7 +153,7 @@ function Waiting({ missing }: { missing: Missing }) {
         ))}
       </Card>
       <Button title="Log food" icon="restaurant" onPress={() => router.navigate('/food')} />
-      <Button title="Log weight" icon="scale-outline" bg={colors.surface} onPress={() => router.push('/weight')} />
+      <Button title="Log weight" icon="scale-outline" hue="sky" onPress={() => router.push('/weight')} />
     </>
   );
 }

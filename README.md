@@ -21,14 +21,14 @@
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/welcome.png" width="200" alt="Welcome screen with a turning 3D dumbbell"></td>
     <td><img src="docs/screenshots/home.png" width="200" alt="Home screen with the profile and streak in the top corner, rings of 3D beads for the day’s goals, and the menu"></td>
+    <td><img src="docs/screenshots/insights.png" width="200" alt="Coloured cards on Home for weight, strength, calories burned, training time, weight lifted and muscles that are ready"></td>
     <td><img src="docs/screenshots/workout.png" width="200" alt="A workout in progress, asking how many reps were left, with the rest timer running"></td>
     <td><img src="docs/screenshots/recovery.png" width="200" alt="3D body with every muscle drawn, showing which are tired and which have recovered"></td>
   </tr>
   <tr>
-    <td align="center">Welcome</td>
     <td align="center">Home</td>
+    <td align="center">Insights</td>
     <td align="center">Logging a workout</td>
     <td align="center">Recovery</td>
   </tr>
@@ -104,7 +104,8 @@
 
 - Tap the menu at the bottom, or hold it and slide to the page you want. Your profile is in the top corner.
 - Haptics you can tell apart: a rest counts down its last three seconds, dials and spinning 3D models click, the menu, switches and trophies each have their own feel, and a meal that goes over your calories gives a double nudge. With a watch connected, hold the heart on Recovery to feel your resting heart rate. There’s an off switch in Settings.
-- Light and dark, six colours, metric or imperial.
+- Each part of the app has its own colour, from the menu to the charts: violet for workouts, pink for recovery, green for food, blue for stats. One setting turns it back to a single colour.
+- Light and dark, six theme colours, metric or imperial.
 - An Android home screen widget with your week, the next workout and the calories left.
 - Export workouts, food, steps and measurements as files for Excel or Google Sheets.
 - Works without a connection: what you log is saved on the phone first and backed up later.
@@ -190,13 +191,13 @@
   <tr>
     <td><img src="docs/screenshots/trophy.png" width="200" alt="A 3D emerald flame for training 12 weeks in a row, and its six levels"></td>
     <td><img src="docs/screenshots/scale.png" width="200" alt="Today’s weight on a 3D bathroom scale"></td>
-    <td><img src="docs/screenshots/ride.png" width="200" alt="A cardio workout with a beating 3D heart"></td>
+    <td><img src="docs/screenshots/welcome.png" width="200" alt="Welcome screen with a turning 3D dumbbell"></td>
     <td><img src="docs/screenshots/update.png" width="200" alt="Welno saying there’s a new version, what’s in it, and asking when to update"></td>
   </tr>
   <tr>
     <td align="center">One trophy</td>
     <td align="center">Today’s weight</td>
-    <td align="center">Cardio workout</td>
+    <td align="center">Welcome</td>
     <td align="center">A new version</td>
   </tr>
 </table>
@@ -479,7 +480,7 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-225 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the trophies, the news about updates, the haptics, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+227 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the trophies, the news about updates, the haptics, how well text can be read on every colour, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 

@@ -9,7 +9,8 @@ import { ExportData } from '@/components/ExportData';
 import { LogOut } from '@/components/LogOut';
 import { RemindPicker } from '@/components/RemindPicker';
 import { StepTargetDial } from '@/components/StepTarget';
-import { Button, Card, IconButton, PrivacyLink, Screen, Segments, Stepper, T } from '@/components/ui';
+import { Button, Card, Heading, IconButton, PrivacyLink, Screen, Segments, Stepper, T } from '@/components/ui';
+import type { IconName } from '@/data/routines';
 import { number } from '@/lib/format';
 import { get, saveFoodGoals, saveProfile, setLook, useStore } from '@/lib/store';
 import { sync } from '@/lib/api';
@@ -18,9 +19,9 @@ import { fetchNews } from '@/lib/news-feed';
 import { suggestFood } from '@/lib/nutrition';
 import { lookForUpdate, useUpdate } from '@/lib/updates';
 import { useBurn } from '@/lib/use-burn';
-import { space, useTheme, type Series } from '@/theme';
+import { space, useTheme, type Hue, type Series } from '@/theme';
 
-const chartColors = ['Colourful', 'One colour'] as const;
+const paints = ['Colourful', 'One colour'] as const;
 
 export default function SettingsScreen() {
   const { colors } = useTheme();
@@ -33,49 +34,49 @@ export default function SettingsScreen() {
   // Back up once on the way out rather than after every tap.
   useEffect(() => () => void sync(), []);
   return (
-    <Screen bottomInset rising>
+    <Screen hue="blue" bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
         <T variant="title">Settings</T>
       </View>
-      <Section title="Updates"><Version /></Section>
-      <Section title="Haptics"><HapticsPicker /></Section>
-      <Section title="Appearance"><LookPicker /></Section>
-      <Section title="Chart colours">
-        <Segments options={chartColors} value={chartColors[vivid ? 0 : 1]} onChange={(v) => setLook({ vivid: v === chartColors[0] })} />
+      <Section title="Updates" icon="cloud-download" hue="sky"><Version /></Section>
+      <Section title="Haptics" icon="phone-portrait" hue="violet"><HapticsPicker /></Section>
+      <Section title="Appearance" icon="contrast" hue="gold"><LookPicker /></Section>
+      <Section title="Colours" icon="color-palette" hue="pink">
+        <Segments options={paints} value={paints[vivid ? 0 : 1]} onChange={(v) => setLook({ vivid: v === paints[0] })} />
         <ColorKey />
       </Section>
       {Platform.OS !== 'web' && (
-        <Section title="Rest alerts">
+        <Section title="Rest alerts" icon="notifications" hue="orange">
           <Segments options={onOff} value={onOff[alerts ? 0 : 1]} onChange={(v) => setLook({ alerts: v === 'On' })} />
           <T variant="small" color={colors.muted}>Tells you when a rest is over while your phone is locked or you’re in another app.</T>
           <AlertPrompt color={colors.ink} />
         </Section>
       )}
-      {Platform.OS !== 'web' && <Section title="Workout reminders"><RemindPicker /></Section>}
-      <Section title="Warm-up sets">
+      {Platform.OS !== 'web' && <Section title="Workout reminders" icon="alarm" hue="teal"><RemindPicker /></Section>}
+      <Section title="Warm-up sets" icon="thermometer" hue="orange">
         <Segments options={onOff} value={onOff[warm ? 0 : 1]} onChange={(v) => setLook({ warmUps: v === 'On' })} />
         <T variant="small" color={colors.muted}>Suggests lighter sets before the first heavy one for a muscle.</T>
       </Section>
-      <Section title="Reps left">
+      <Section title="Reps left" icon="repeat" hue="violet">
         <Segments options={onOff} value={onOff[left ? 0 : 1]} onChange={(v) => setLook({ repsLeft: v === 'On' })} />
         <T variant="small" color={colors.muted}>After a set, say how many more reps you could have done. Your next weights follow it.</T>
       </Section>
-      <Section title="Goal"><GoalPicker /></Section>
-      <Section title="Gym days a week">
+      <Section title="Goal" icon="flag" hue="green"><GoalPicker /></Section>
+      <Section title="Gym days a week" icon="calendar" hue="blue">
         <GymDaysPicker />
         <T variant="small" color={colors.muted}>Your streak counts weeks that reach this.</T>
       </Section>
-      <Section title="Minutes a workout"><LengthPicker /></Section>
-      <Section title="Equipment"><GearPicker /></Section>
-      <Section title="Units">
+      <Section title="Minutes a workout" icon="time" hue="blue"><LengthPicker /></Section>
+      <Section title="Equipment" icon="barbell" hue="violet"><GearPicker /></Section>
+      <Section title="Units" icon="swap-horizontal" hue="teal">
         <Segments options={['Metric', 'Imperial'] as const} value={units} onChange={(u) => saveProfile({ units: u })} />
       </Section>
-      <Section title="About you"><AboutYou /></Section>
-      <Section title="Daily steps"><Card><StepTargetDial /></Card></Section>
+      <Section title="About you" icon="person" hue="pink"><AboutYou /></Section>
+      <Section title="Daily steps" icon="footsteps" hue="teal"><Card><StepTargetDial /></Card></Section>
       <FoodGoals />
-      <Section title="Export your data"><ExportData /></Section>
-      <Section title="Account">
+      <Section title="Export your data" icon="download" hue="sky"><ExportData /></Section>
+      <Section title="Account" icon="key" hue="gold">
         <T color={colors.muted}>{email}</T>
         <ConnectGoogle />
         <LogOut bg={colors.surface} />
@@ -106,10 +107,10 @@ function Version() {
             {waiting ? 'A new version is ready.' : found === 'nothing' ? 'You have the newest version.' : found === 'failed' ? 'Couldn’t look for a new version. Check your connection and try again.' : from}
           </T>
           {waiting ? <Button title="See what’s new and update" icon="cloud-download" onPress={() => router.push('/news?get=1')} />
-            : <Button title={found === 'looking' ? 'Looking…' : 'Check for updates'} icon="refresh" bg={colors.surface} disabled={found === 'looking'} onPress={() => void look()} />}
+            : <Button title={found === 'looking' ? 'Looking…' : 'Check for updates'} icon="refresh" hue="sky" disabled={found === 'looking'} onPress={() => void look()} />}
         </>
       )}
-      {!waiting && <Button title="What’s new" icon="sparkles" bg={colors.surface} onPress={() => router.push('/news')} />}
+      {!waiting && <Button title="What’s new" icon="sparkles" hue="gold" onPress={() => router.push('/news')} />}
     </>
   );
 }
@@ -136,7 +137,7 @@ function FoodGoals() {
   const step = (key: keyof typeof goals, by: number, min: number) => (d: 1 | -1) =>
     saveFoodGoals({ ...goals, [key]: Math.max(min, goals[key] + d * by) });
   return (
-    <Section title="Daily food goals">
+    <Section title="Daily food goals" icon="restaurant" hue="green">
       <Card style={{ gap: space.sm }}>
         <Stepper label="Kcal" value={number(goals.kcal)} atMin={goals.kcal <= 1200} onStep={step('kcal', 50, 1200)} />
         <Stepper label="Protein" value={`${goals.protein} g`} atMin={goals.protein <= 20} onStep={step('protein', 5, 20)} />
@@ -150,9 +151,9 @@ function FoodGoals() {
   );
 }
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+const Section = ({ children, ...heading }: { title: string; icon: IconName; hue: Hue; children: ReactNode }) => (
   <View style={{ gap: space.md }}>
-    <T variant="heading">{title}</T>
+    <Heading {...heading} />
     {children}
   </View>
 );

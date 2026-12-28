@@ -28,7 +28,7 @@ export default function WorkoutsScreen() {
     </>
   );
   if (view === 'History') return <History header={header} />;
-  return <Screen>{header}<Plans /></Screen>;
+  return <Screen hue="violet">{header}<Plans /></Screen>;
 }
 
 function Plans() {
@@ -64,7 +64,7 @@ function Plans() {
           router.push('/session');
         }}
       />
-      <Button title="Build one for me" icon="flash" bg={colors.surface} onPress={() => router.push('/generate')} />
+      <Button title="Build one for me" icon="flash" hue="violet" onPress={() => router.push('/generate')} />
       {routines.length > 0 && (
         <View style={{ gap: space.md }}>
           <T variant="heading">Your routines</T>
@@ -91,7 +91,7 @@ function History({ header }: { header: React.ReactNode }) {
   const bar = useBarSpace();
   const sides = useSides();
   return (
-    <Page>
+    <Page hue="violet">
       <FlatList
         data={sessions}
         keyExtractor={(s) => s.id}

@@ -36,7 +36,7 @@ export function ReadinessCard({ day }: { day: string }) {
           <T variant="heading">Readiness</T>
           <T variant="small" color={colors.muted}>{text}</T>
         </Beside>
-        <Button title={action} icon="heart" bg={colors.bg} onPress={() => void connectVitals()} />
+        <Button title={action} icon="heart" hue="pink" bg={colors.bg} onPress={() => void connectVitals()} />
       </Card>
     );
   }

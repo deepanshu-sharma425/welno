@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { RiseRow, useOpened } from '@/components/motion';
-import { Button, Chip, IconButton, T, Touch } from '@/components/ui';
+import { Button, Chip, Glow, IconButton, T, Touch } from '@/components/ui';
 import { allExercises, defaultTarget, exercises, type Exercise } from '@/data/routines';
 import { light } from '@/lib/device';
 import { fonts } from '@/lib/fonts';
@@ -50,6 +50,7 @@ export default function ExercisesScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { paddingTop: insets.top + space.lg }]}>
+      <Glow hue="violet" />
       <View style={[styles.header, { paddingHorizontal: sides }]}>
         <View style={{ flex: 1 }}>
           <T variant="title">{swap ? 'Do this instead' : 'Exercises'}</T>

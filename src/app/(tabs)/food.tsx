@@ -5,7 +5,8 @@ import { FoodSummary } from '@/components/FoodSummary';
 import { MealRow } from '@/components/MealRow';
 import { TabHeader } from '@/components/TabHeader';
 import { Toast } from '@/components/Toast';
-import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
+import { Button, Card, Heading, IconButton, Screen, T, Touch } from '@/components/ui';
+import type { IconName } from '@/data/routines';
 import { sync } from '@/lib/api';
 import { describePortion, number } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
@@ -14,9 +15,10 @@ import { nameMeal } from '@/lib/meals';
 import { entryMacros, mealAt, meals, total, type FoodEntry } from '@/lib/nutrition';
 import { saveMeal, useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
-import { makeStyles, radius, space, useTheme } from '@/theme';
+import { makeStyles, radius, space, useTheme, type Hue } from '@/theme';
 
 const NONE: FoodEntry[] = [];
+const looks: Record<(typeof meals)[number], [IconName, Hue]> = { Breakfast: ['cafe', 'gold'], Lunch: ['restaurant', 'green'], Dinner: ['moon', 'violet'], Snacks: ['nutrition', 'pink'] };
 const shift = (day: string, by: number) => {
   const d = new Date(`${day}T12:00`);
   d.setDate(d.getDate() + by);
@@ -41,7 +43,7 @@ export default function FoodScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-    <Screen rising>
+    <Screen hue="green" rising>
       <TabHeader title="Food" />
       <View style={styles.days}>
         <IconButton name="chevron-back" label="Previous day" onPress={() => go(-1)} />
@@ -51,12 +53,11 @@ export default function FoodScreen() {
         <IconButton name="chevron-forward" label="Next day" disabled={day === today} onPress={() => go(1)} />
       </View>
       <FoodSummary day={day} full />
-      <Button title="What you really burn" icon="flame" bg={colors.surface} onPress={() => router.push('/burn')} />
+      <Button title="What you really burn" icon="flame" hue="orange" onPress={() => router.push('/burn')} />
       <View style={{ gap: space.md }}>
-        <View style={styles.row}>
-          <T variant="heading" style={{ flex: 1 }}>Saved meals</T>
+        <Heading title="Saved meals" icon="bookmark" hue="sky">
           <Button title="All meals" bg={colors.surface} style={styles.small} onPress={() => router.push({ pathname: '/food/meals', params: { day, meal: current } })} />
-        </View>
+        </Heading>
         {saved.length > 0 && (
           <Card style={{ paddingVertical: space.sm }}>
             {saved.slice(0, 3).map((m, i) => <MealRow key={m.id} meal={m} divider={i > 0} onLog={() => log(m)} />)}
@@ -67,8 +68,7 @@ export default function FoodScreen() {
         const list = entries.filter((e) => e.meal === meal);
         return (
           <View key={meal} style={{ gap: space.md }}>
-            <View style={styles.row}>
-              <T variant="heading" style={{ flex: 1 }}>{meal}</T>
+            <Heading title={meal} icon={looks[meal][0]} hue={looks[meal][1]}>
               {list.length > 0 && <T color={colors.muted}>{number(Math.round(total(list).kcal))} kcal</T>}
               {list.length > 0 && (
                 <IconButton name="bookmark-outline" label={`Save ${meal.toLowerCase()} as a meal`} onPress={() => {
@@ -79,7 +79,7 @@ export default function FoodScreen() {
                 }} />
               )}
               <IconButton name="add" label={`Add to ${meal.toLowerCase()}`} onPress={() => router.push({ pathname: '/food/add', params: { day, meal } })} />
-            </View>
+            </Heading>
             {list.length > 0 && (
               <Card style={{ paddingVertical: space.xs }}>
                 {list.map((e, i) => <Entry key={e.id} entry={e} divider={i > 0}
@@ -117,7 +117,6 @@ function Entry({ entry, divider, onPress }: { entry: FoodEntry; divider: boolean
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   days: { flexDirection: 'row', alignItems: 'center', padding: space.xs, borderRadius: radius.pill, backgroundColor: colors.surface },
   small: { minHeight: 44, paddingHorizontal: space.lg },
   entry: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
