@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { tap } from '@/lib/haptics';
 import { radius, space, useTheme } from '@/theme';
+import { Column } from './motion';
 import { T } from './ui';
 
 export type Bar = { label: string; value: number; description: string };
@@ -26,13 +27,10 @@ export function BarChart({ bars, selected, onSelect, color, height = 180 }: {
           style={styles.column}
         >
           <View style={{ height, justifyContent: 'flex-end' }}>
-            <View
-              style={{
-                height: Math.max((b.value / max) * height, 6),
-                borderRadius: radius.sm,
-                backgroundColor: vivid || i === selected ? color : colors.mid, opacity: vivid && i !== selected ? 0.45 : 1,
-              }}
-            />
+            <Column key={`${color}${b.value}`} at={i} style={{
+              height: Math.max((b.value / max) * height, 6), borderRadius: radius.sm,
+              backgroundColor: vivid || i === selected ? color : colors.mid, opacity: vivid && i !== selected ? 0.45 : 1,
+            }} />
           </View>
           <T variant="small" color={i === selected ? colors.ink : colors.muted} style={styles.label}>
             {b.label}

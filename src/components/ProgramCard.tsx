@@ -7,6 +7,7 @@ import { isLightWeek, planIdOf, progressOf } from '@/lib/programs';
 import { useStore } from '@/lib/store';
 import { freshest, recovery } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
+import { Bar } from './motion';
 import { LinkRow } from './rows';
 import { T, Touch } from './ui';
 
@@ -35,8 +36,8 @@ export function ProgramCard() {
           {next ? `Week ${next.week + 1} of ${program.weeks}. Next: ${program.days[next.day].title}${isLightWeek(program, next.week, following.lighter) ? ', a lighter one' : ''}` : 'You finished it. Well done.'}
         </T>
       </View>
-      <View style={styles.track} accessible accessibilityLabel={`${done} of ${total} workouts done`}>
-        <View style={[styles.bar, { width: `${(done / total) * 100}%` }]} />
+      <View accessible accessibilityLabel={`${done} of ${total} workouts done`}>
+        <Bar value={done / total} height={8} color={colors.accent} track={colors.panelRaised} />
       </View>
     </Touch>
   );
@@ -62,6 +63,4 @@ export function NextInProgram({ now }: { now: number }) {
 
 const useStyles = makeStyles(({ colors }) => ({
   card: { gap: space.lg, padding: space.xl, borderRadius: radius.lg, backgroundColor: colors.panel },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.panelRaised },
-  bar: { height: 8, borderRadius: 4, backgroundColor: colors.accent },
 }));

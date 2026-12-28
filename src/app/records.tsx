@@ -8,7 +8,7 @@ import { Card, IconButton, Page, T, Touch } from '@/components/ui';
 import type { IconName } from '@/data/routines';
 import { light } from '@/lib/device';
 import { duration, number, useWeight } from '@/lib/format';
-import { useNow } from '@/lib/hooks';
+import { useNow, useSides } from '@/lib/hooks';
 import { exerciseRecords, longestStreak, workoutRecords, type ExerciseRecord } from '@/lib/records';
 import { useStore } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
@@ -21,6 +21,7 @@ export default function RecordsScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const sides = useSides();
   const weight = useWeight();
   const now = useNow(60_000);
   const sessions = useStore((s) => s.sessions);
@@ -46,7 +47,7 @@ export default function RecordsScreen() {
         renderItem={({ item }) => <Row record={item} fresh={item.improved && now - item.at < 7 * 86_400_000} />}
         initialNumToRender={8} windowSize={light ? 5 : 9}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: space.xl, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl, gap: space.sm }}
+        contentContainerStyle={{ paddingHorizontal: sides, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl, gap: space.sm }}
         ListHeaderComponent={
           <View style={{ gap: space.xl, marginBottom: space.xs }}>
             <View style={styles.header}>
@@ -84,7 +85,7 @@ function Row({ record: r, fresh }: { record: ExerciseRecord; fresh: boolean }) {
   const weight = useWeight();
   const value = r.type === 'time' ? duration(r.seconds) : r.type === 'reps' ? `${r.reps} reps` : `${weight.lift(r.kg)} × ${r.reps}`;
   return (
-    <Touch accessibilityRole="button" onPress={() => open(r.sessionId)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}>
+    <Touch onPress={() => open(r.sessionId)} style={styles.row}>
       <ExercisePhoto name={r.name} />
       <View style={{ flex: 1 }}>
         <T variant="small" color={colors.muted} numberOfLines={1}>{r.name}</T>

@@ -1,5 +1,5 @@
 import { HALF, lettering } from './letters.ts';
-import { circle, Shape, type Bend, type Model } from './mesh.ts';
+import { circle, kept, Shape, type Bend } from './mesh.ts';
 
 const LB = 2.20462;
 type Plate = { /** In its own unit. */ weight: number; radius: number; thick: number; color: string };
@@ -40,6 +40,20 @@ export function loadBar(kg: number, unit: 'kg' | 'lb'): Loading {
   return { side, total: bar + side.reduce((a, b) => a + b, 0) * 2 };
 }
 
+/** What goes on each side for a weight, in words. Null when it is lighter than the bar. */
+export function plateText(kg: number, unit: 'kg' | 'lb'): string | null {
+  const { side, total } = loadBar(kg, unit);
+  // Not every weight can be made with plates.
+  const off = (unit === 'kg' ? kg : kg * LB) - total;
+  if (off < -0.1) return null;
+  if (!side.length) return `Just the ${total} ${unit} bar`;
+  const plates = [...new Set(side)].map((weight) => {
+    const count = side.filter((n) => n === weight).length;
+    return count > 1 ? `${count} × ${weight}` : weight;
+  });
+  return `${plates.join(' + ')} ${unit} on each side${off > 0.1 ? ` makes ${total} ${unit}` : ''}`;
+}
+
 /** Parts after the plates: numbers printed in white, and in black on white plates. */
 const [WHITE, BLACK] = [8, 9];
 export const barbellPaint = (unit: 'kg' | 'lb') => {
@@ -53,7 +67,7 @@ export const barbellPaint = (unit: 'kg' | 'lb') => {
 const SLEEVE = 0.6;
 const END = 1.34;
 /** A bar along x with real plates on both ends. Part 0 is steel, and part n is the rack's nth plate. */
-export function barbell({ side }: Loading, unit: 'kg' | 'lb'): Model {
+export const barbell = kept(({ side }: Loading, unit: 'kg' | 'lb') => {
   const { plates } = racks[unit];
   const stack: { x: number; plate: Plate; part: number }[] = [];
   let x = SLEEVE + 0.05;
@@ -132,4 +146,4 @@ export function barbell({ side }: Loading, unit: 'kg' | 'lb'): Model {
     }
   }
   return shape.done(`barbell ${unit} ${side.join('+')}`, true);
-}
+});

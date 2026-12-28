@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton, T, Touch } from '@/components/ui';
 import { fonts } from '@/lib/fonts';
 import { useFoodIndex } from '@/lib/foods';
+import { useSides } from '@/lib/hooks';
 import { mealAt, searchFoods, type Food } from '@/lib/nutrition';
 import { useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
@@ -19,6 +20,7 @@ export default function AddFoodScreen() {
   const day = params.day ?? fallback.day;
   const meal = params.meal ?? fallback.meal;
   const insets = useSafeAreaInsets();
+  const sides = useSides();
   const index = useFoodIndex();
   const log = useStore((s) => s.food);
   const custom = useStore((s) => s.customFoods);
@@ -35,12 +37,12 @@ export default function AddFoodScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { paddingTop: insets.top + space.lg }]}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: sides }]}>
         <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
         <T variant="title" style={{ flex: 1 }}>Add to {meal.toLowerCase()}</T>
         <IconButton name="barcode-outline" label="Scan a barcode" onPress={() => router.push({ pathname: '/food/scan', params: { day, meal } })} />
       </View>
-      <View style={styles.search}>
+      <View style={[styles.search, { marginHorizontal: sides }]}>
         <Ionicons name="search" size={20} color={colors.muted} />
         <TextInput value={query} onChangeText={setQuery} autoFocus autoCorrect={false} accessibilityLabel="Search foods"
           placeholder={index ? `Search ${index.length.toLocaleString('en')} foods` : 'Loading foods'}
@@ -51,7 +53,7 @@ export default function AddFoodScreen() {
         keyExtractor={(f) => f.name}
         renderItem={({ item }) => <Row food={item} day={day} meal={meal} />}
         keyboardShouldPersistTaps="handled" initialNumToRender={12} windowSize={7}
-        contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: insets.bottom + space.xl }}
+        contentContainerStyle={{ paddingHorizontal: sides, paddingBottom: insets.bottom + space.xl }}
         ListHeaderComponent={!searching && shown.length > 0 ? <T variant="heading">Recent and your foods</T> : undefined}
         ListEmptyComponent={searching && !index ? <ActivityIndicator color={colors.ink} /> : (
           <T color={colors.muted}>{searching ? 'No match. Try a simpler name, or add it yourself.' : 'Search for a food to log it. Foods you use will be listed here.'}</T>
@@ -84,9 +86,9 @@ const Row = memo(function Row({ food, day, meal }: { food: Food; day: string; me
 
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   search: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, margin: space.xl, marginBottom: space.lg,
+    flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xl, marginBottom: space.lg,
     paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.surface,
   },
   input: { flex: 1, minWidth: 0, height: 52, ...fonts.regular, fontSize: 16, color: colors.ink },

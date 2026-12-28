@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Animated, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Animated, Platform, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertPrompt } from '@/components/AlertPrompt';
+import { Confetti } from '@/components/Confetti';
 import { ExerciseCard } from '@/components/ExerciseCard';
+import { Push } from '@/components/motion';
 import { RatePrompt, soreOn } from '@/components/RateMuscle';
 import { Button, IconButton, LightStatusBar, Scroller, T, Touch } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { clock, describePart, useWeight } from '@/lib/format';
 import { complete, remove } from '@/lib/haptics';
-import { useBack, useNow } from '@/lib/hooks';
+import { useBack, useNow, useSides } from '@/lib/hooks';
 import { recordText, type SetRecord } from '@/lib/records';
 import { discardWorkout, elapsedMs, finishWorkout, get, setRest, toggleClock, useStore } from '@/lib/store';
 import { blockOf, setCount } from '@/lib/training';
@@ -29,6 +31,7 @@ export default function SessionScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const sides = useSides();
   const active = useStore((s) => s.active);
   const sessions = useStore((s) => s.sessions);
   const sore = useMemo(() => (active ? soreOn(active, sessions, active.startedAt) : null), [active, sessions]);
@@ -55,17 +58,18 @@ export default function SessionScreen() {
     return active.exercises.slice(from, to + 1).filter((_, j) => from + j !== i).map((e) => e.name).join(' and ');
   };
   const running = active.resumedAt !== null;
+  const recordKey = record && `${record.name}${record.part.kg}${record.part.reps}${record.part.seconds}`;
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/workouts'));
 
   const finish = (effort: number) => {
     setLeaving(true);
     const id = finishWorkout(effort);
-    router.replace({ pathname: '/history/[id]', params: { id: id ?? '' } });
+    router.replace({ pathname: '/history/[id]', params: { id: id ?? '', finished: '1' } });
     void sync();
   };
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.md }]}>
+    <View style={[styles.root, { paddingHorizontal: sides, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.md }]}>
       <LightStatusBar />
       <View style={styles.header}>
         <IconButton name={rating ? 'arrow-back' : 'chevron-down'} label={rating ? 'Back to exercises' : 'Minimise workout'}
@@ -83,17 +87,16 @@ export default function SessionScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           <T variant="title" color={colors.onPanel}>How hard was that?</T>
           {efforts.map(([value, label, detail]) => (
-            <Pressable key={value} accessibilityRole="button" onPress={() => {
+            <Push key={value} accessibilityRole="button" style={styles.effort} onPress={() => {
               complete();
               finish(value);
-            }}
-              style={({ pressed }) => [styles.effort, pressed && { opacity: 0.75 }]}>
+            }}>
               <T variant="title" color={colors.light} style={{ width: 44 }}>{value}</T>
               <View style={{ flex: 1 }}>
                 <T variant="label" color={colors.onPanel}>{label}</T>
                 <T variant="small" color={colors.onPanelMuted}>{detail}</T>
               </View>
-            </Pressable>
+            </Push>
           ))}
         </ScrollView>
       ) : (
@@ -106,7 +109,7 @@ export default function SessionScreen() {
             <Button title="Add exercise" icon="add" bg={colors.panelRaised} color={colors.onPanel}
               onPress={() => router.push('/exercises?to=workout')} />
           </Scroller>
-          {record && <RecordBanner key={`${record.name}${record.part.kg}${record.part.reps}${record.part.seconds}`} record={record} onDone={hideRecord} />}
+          {record && <RecordBanner key={recordKey} record={record} onDone={hideRecord} />}
           <RatePrompt />
           <RestTimer />
           {sets > 0 ? (
@@ -122,6 +125,7 @@ export default function SessionScreen() {
           )}
         </>
       )}
+      {record && <Confetti key={recordKey} />}
     </View>
   );
 }
@@ -140,12 +144,16 @@ function Clock() {
 
 /** Counts down after each set. The app's root ends the rest, so it works from any screen. */
 function RestTimer() {
+  const until = useStore((s) => s.active?.restUntil ?? null);
+  // A new one for every rest, so that it starts from the time it is then.
+  return until === null ? null : <Rest until={until} />;
+}
+
+function Rest({ until }: { until: number }) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const until = useStore((s) => s.active?.restUntil ?? null);
   const upNext = useStore((s) => s.active?.upNext);
-  const now = useNow(250, until !== null);
-  if (until === null) return null;
+  const now = useNow(250);
   return (
     <View style={styles.rest}>
       <View style={styles.restRow}>
@@ -205,7 +213,7 @@ function SyncNote() {
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  root: { flex: 1, backgroundColor: colors.panel, paddingHorizontal: space.xl },
+  root: { flex: 1, backgroundColor: colors.panel },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   content: { paddingVertical: space.xl, gap: space.md },
   rest: { backgroundColor: colors.mid, borderRadius: radius.lg, paddingLeft: space.xl, paddingVertical: space.xs, marginBottom: space.md },

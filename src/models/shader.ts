@@ -40,7 +40,9 @@ precision highp float;
 uniform vec3 back, accent;
 /** How much of the surface has appeared, and how many pixels there are to a unit. */
 uniform float reveal, fine;
-uniform vec2 focus, half_size;
+uniform vec2 spin, focus, half_size;
+/** What's in the glass: how high it stands, how much it leans over, and how wide the glass is there. */
+uniform vec3 drink;
 varying vec3 at, normal, grain, spot;
 varying vec4 own, kind;
 varying float open;
@@ -80,6 +82,30 @@ void main() {
   if (metal) {
     float mirrored = studio(reflect(-v, n)) * (0.35 + 0.65 * shade);
     color = color * (mirrored * 0.95 + 0.06 + 0.12 * key) + vec3(max(mirrored - 0.75, 0.0)) * 0.55 + vec3(rim) * 0.12;
+  } else if (finish > 6.5) {
+    float mirrored = studio(reflect(-v, n));
+    // In the room's own directions, before the model is tipped towards us.
+    vec3 here = vec3(at.x, at.y * cos(spin.y) + at.z * sin(spin.y), at.z * cos(spin.y) - at.y * sin(spin.y));
+    vec3 ray = normalize(here - vec3(0.0, 3.6 * sin(spin.y), 3.6 * cos(spin.y)));
+    float above = here.y - drink.x - drink.y * here.x;
+    float soft = 1.2 / fine;
+    // Looking down through the clear glass, onto the top of what's inside.
+    vec3 hit = here + ray * above / max(drink.y * ray.x - ray.y, 0.0001);
+    float top = step(ray.y, drink.y * ray.x) * (1.0 - smoothstep(drink.z - soft * 2.0, drink.z, length(hit.xz)));
+    float wet = 1.0 - smoothstep(-soft, soft, above);
+    float edge = 1.0 - facing;
+    vec3 deep = own.rgb * (0.34 + 0.5 * facing * facing + 0.3 * key + 0.12 * sky);
+    vec3 lid = mix(own.rgb, vec3(1.0), 0.38) * (0.72 + 0.28 * smoothstep(-drink.z, drink.z, hit.z));
+    vec3 clear = back + vec3(0.6, 0.72, 0.85) * (0.045 + 0.3 * edge * edge);
+    color = mix(mix(clear, lid, top), deep, wet);
+    // A bright line where it touches the glass.
+    color = mix(color, mix(own.rgb, vec3(1.0), 0.55), exp(-above * above * fine * fine * 0.12) * 0.75);
+    color += vec3(mirrored * (0.1 + 0.3 * edge) + pow(gleam, 60.0) * 0.55 + rim * 0.25);
+  } else if (finish > 5.5) {
+    // Part of the light it gives off is its own, so it stays bright on every side.
+    float on = smoothstep(kind.y - 0.01, kind.y + 0.01, own.a - 2.0);
+    float mirrored = studio(reflect(-v, n));
+    color = mix(vec3(0.15), own.rgb, on) * (0.46 + 0.16 * sky + 0.6 * key) + vec3(pow(gleam, 36.0) * mix(0.3, 0.55, on) + mirrored * 0.07 + rim * 0.12);
   } else if (finish > 4.5) {
     color *= 0.72 + 0.4 * key;
   } else if (finish > 3.5) {
@@ -129,6 +155,8 @@ void main() {
   gl_Position = seen(p + vec3(0.0, 0.0, 0.01));
   if (loose < 0.5 && out_.z < 0.02 && arrive > 0.7) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   vec4 own = paint[int(place.w + 0.5)];
+  // Above 2 it says how full a part is instead of how bright.
+  if (own.a > 1.99) own.a = 0.85;
   float light = 0.35 + 0.75 * max(dot(out_, vec3(-0.46, 0.66, 0.59)), 0.0);
   color = mix(vec4(own.rgb * own.a * light, 1.0 - smoothstep(0.88, 1.0, formed)), vec4(mix(vec3(1.0), accent, step(0.8, hash(id + 5.0))), 0.2 + 0.12 * sin(time * 2.0 + id * 3.0)), loose);
   gl_PointSize = size * (0.75 + 0.75 * near) * mix(1.35, 1.0, loose);

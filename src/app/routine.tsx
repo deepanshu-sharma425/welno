@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
-import { Button, Card, IconButton, Screen, Stepper, T } from '@/components/ui';
+import { Button, Card, Footer, IconButton, Screen, Stepper, T } from '@/components/ui';
 import { WeightStepper } from '@/components/WeightStepper';
 import { minutesFor, type RoutineItem } from '@/data/routines';
 import { sync } from '@/lib/api';
@@ -16,7 +15,6 @@ import { makeStyles, radius, space, useTheme } from '@/theme';
 export default function RoutineScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const draft = useStore((s) => s.draft);
   const saved = useStore((s) => s.routines).some((r) => r.id === draft?.id);
   const [confirming, setConfirming] = useState(false);
@@ -87,12 +85,12 @@ export default function RoutineScreen() {
             }} />
         )}
       </Screen>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
+      <Footer>
         <Button title="Save routine" disabled={bad || !draft.title.trim() || !draft.items.length} onPress={() => {
           success();
           leave(saveDraft);
         }} />
-      </View>
+      </Footer>
     </View>
   );
 }
@@ -103,5 +101,4 @@ const useStyles = makeStyles(({ colors }) => ({
     height: 60, borderRadius: radius.md, backgroundColor: colors.surface, paddingHorizontal: space.lg,
     ...fonts.semibold, fontSize: 18, color: colors.ink,
   },
-  footer: { paddingHorizontal: space.xl, paddingTop: space.md, backgroundColor: colors.bg },
 }));

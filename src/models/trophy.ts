@@ -1,5 +1,5 @@
 import { HALF, lettering } from './letters.ts';
-import { circle, Shape, type Bend, type Model, type Vec } from './mesh.ts';
+import { circle, kept, Shape, type Bend, type Vec } from './mesh.ts';
 
 /** The cup fills in this many levels, from the foot up. Part n is the nth level. */
 export const LEVELS = 15;
@@ -20,7 +20,7 @@ export const trophyPaint = (progress: number, accent: string) => [
 /** Rises from 0 to 1 and back as t goes from 0 to 1. */
 const hump = (t: number) => Math.max(Math.sin(Math.min(Math.max(t, 0), 1) * Math.PI), 0);
 
-function build(): Model {
+export const trophy = kept(() => {
   const shape = new Shape();
   const round = circle(60);
   const cuts = Array.from({ length: LEVELS - 1 }, (_, i) => BOTTOM + ((i + 1) / LEVELS) * (TOP - BOTTOM));
@@ -98,10 +98,7 @@ function build(): Model {
     }
   }
   return shape.done('trophy');
-}
-
-let made: Model | undefined;
-export const trophy = () => (made ??= build());
+});
 
 /** Tonnes to lift in total for each trophy. */
 const goals = [1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000];

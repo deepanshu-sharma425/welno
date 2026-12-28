@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseMotion } from '@/components/ExercisePhoto';
 import { TrendChart } from '@/components/TrendChart';
 import { HeatBody } from '@/components/HeatBody';
-import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
+import { Button, Card, Footer, IconButton, Screen, T, Touch } from '@/components/ui';
 import { defaultTarget, exerciseIndex, findExercise } from '@/data/routines';
 import { describeSet, shortDate, useWeight } from '@/lib/format';
 import { remove, success } from '@/lib/haptics';
@@ -22,7 +21,6 @@ let library: HowTo[] | null = null;
 export default function ExerciseScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const { name = '', to, swap } = useLocalSearchParams<{ name: string; to?: string; swap?: string }>();
   const target = to === 'routine' || to === 'workout' ? to : null;
   const exercise = findExercise(name);
@@ -105,7 +103,7 @@ export default function ExerciseScreen() {
         )}
       </Screen>
       {target && items && (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
+        <Footer>
           <Button
             title={logged ? 'Already has logged sets' : entry ? `Remove from ${target}` : swap ? 'Do this instead' : `Add to ${target}`} icon={entry ? undefined : swap ? 'swap-horizontal' : 'checkmark'}
             disabled={logged} bg={entry ? colors.surface : undefined}
@@ -119,7 +117,7 @@ export default function ExerciseScreen() {
               if (!entry) goBack();
             }}
           />
-        </View>
+        </Footer>
       )}
     </View>
   );
@@ -149,5 +147,4 @@ function Progress({ name }: { name: string }) {
 const useStyles = makeStyles(({ colors }) => ({
   step: { flexDirection: 'row', gap: space.md },
   number: { width: 28 },
-  footer: { paddingHorizontal: space.xl, paddingTop: space.md, backgroundColor: colors.bg },
 }));

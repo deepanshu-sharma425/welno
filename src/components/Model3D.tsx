@@ -22,13 +22,15 @@ const WIDEST = light ? 1000 / PixelRatio.get() : Infinity;
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 
-/** Colours for each part of a model, in order. `glow` dims or lifts a part, and is 1 when left out. */
-export type Paint = { color: string; glow?: number }[];
-const flatten = (paint: Paint) => {
+/** Colours for each part of a model, in order. `glow` dims or lifts a part, and is 1 when left out. Beads and glass have `fill` instead: how full they are, from 0 to 1. */
+export type Paint = { color: string; glow?: number; fill?: number }[];
+/** The shader is told how full a part is with this added, which no brightness ever reaches. */
+const FILL = 2;
+const flatten = (paint: Paint, empty = false) => {
   const out = new Float32Array(PARTS * 4);
   for (let i = 0; i < PARTS; i++) {
-    const { color, glow = 1 } = paint[Math.min(i, paint.length - 1)];
-    out.set([...rgb(color), glow], i * 4);
+    const { color, glow = 1, fill } = paint[Math.min(i, paint.length - 1)];
+    out.set([...rgb(color), fill === undefined ? glow : FILL + (empty ? 0 : fill)], i * 4);
   }
   return out;
 };
@@ -37,7 +39,7 @@ const flatten = (paint: Paint) => {
 export type Focus = { y: number; zoom: number };
 const WHOLE: Focus = { y: 0, zoom: 1 };
 
-type Frame = { time: number; /** From 0, all dust, to 1. */ formed: number; turn: number; tilt: number; paint: Float32Array; focus: Focus };
+type Frame = { time: number; /** From 0, all dust, to 1. */ formed: number; turn: number; tilt: number; paint: Float32Array; focus: Focus; /** How much what's in a glass leans over. */ wave: number };
 type Drawing = { load: (model: Model | null) => void; colors: (back: string, accent: string) => void; draw: (frame: Frame) => void };
 
 function compile(gl: ExpoWebGLRenderingContext, source: { vertex: string; fragment: string }) {
@@ -95,6 +97,7 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
 
   let triangles = 0;
   let shown: Float32Array | null = null;
+  let bowl: Model['bowl'];
   return {
     load(model) {
       const points = new Float32Array((LOOSE + SPECKS) * SPECK);
@@ -108,6 +111,7 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, model.faces, gl.STATIC_DRAW);
       }
       triangles = model?.faces.length ?? 0;
+      bowl = model?.bowl;
       gl.bindBuffer(gl.ARRAY_BUFFER, before);
       gl.bufferData(gl.ARRAY_BUFFER, shown ?? points, gl.STATIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, now);
@@ -128,7 +132,7 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
       cloud.use();
       gl.uniform3f(cloud.at('accent'), ...rgb(accent));
     },
-    draw({ time, formed, turn, tilt, paint, focus }) {
+    draw({ time, formed, turn, tilt, paint, focus, wave }) {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const aim = (program: typeof surface) => {
         program.use();
@@ -141,6 +145,12 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
       if (triangles && reveal > 0) {
         aim(surface);
         gl.uniform1f(surface.at('reveal'), reveal);
+        if (bowl) {
+          const full = paint[3] - FILL;
+          const high = bowl.low + (bowl.high - bowl.low) * full;
+          if (full > 0.002) gl.uniform3f(surface.at('drink'), high, wave, bowl.wide(high));
+          else gl.uniform3f(surface.at('drink'), -9, 0, 0);
+        }
         surface.read(corners, STRIDE, [['place', 4], ['face', 4], ['look', 4]]);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces);
         gl.drawElements(gl.TRIANGLES, triangles, gl.UNSIGNED_SHORT, 0);
@@ -170,6 +180,10 @@ type Props = {
   facing?: number | null;
   focus?: Focus;
   tilt?: number;
+  /** After being turned by hand, it goes back to where it was `facing`. */
+  returns?: boolean;
+  /** Stops moving after this many seconds, to save the battery. A touch or a change wakes it up. */
+  rest?: number;
   /** Called when this device can't draw it, so something else can take its place. */
   onFail?: () => void;
 };
@@ -178,14 +192,15 @@ type Props = {
  * A turning 3D model. It gathers itself from specks of dust when it appears, and flows into the next model when `model`
  * changes. It stops drawing whenever it can't be seen.
  */
-export function Model3D({ model, size, paint, back, accent, label, draggable = false, paused = false, facing = null, focus = WHOLE, tilt = TILT, onFail }: Props) {
+export function Model3D({ model, size, paint, back, accent, label, draggable = false, paused = false, facing = null, focus = WHOLE, tilt = TILT, returns = false, rest = Infinity, onFail }: Props) {
   const reduced = useReducedMotion();
   const focused = useIsFocused();
   const [awake, setAwake] = useState(true);
   const [drawing, setDrawing] = useState<Drawing | null>(null);
   const motion = useRef({
     turn: 0.7, speed: IDLE, time: 0, formed: 0, models: 0, held: false, /** Dragged since it was last told where to face. */ free: false,
-    focus: { ...WHOLE }, paint: null as Float32Array | null, still: null as (() => void) | null,
+    focus: { ...WHOLE }, paint: null as Float32Array | null, still: null as (() => void) | null, wake: null as (() => void) | null,
+    /** Seconds since it last woke up, and how much of its swaying it does, from 0 to 1. */ up: 0, sway: 0, /** How fast it turned a moment ago, and how what's in the glass leans over and rocks because of it. */ spin: 0, wave: 0, rock: 0,
   });
 
   useEffect(() => {
@@ -211,41 +226,69 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
     const wanted = flatten(paint);
     if (reduced) {
       if (facing !== null && !m.free) m.turn = facing;
-      m.still = () => drawing.draw({ time: 0, formed: 1, turn: m.turn, tilt, paint: wanted, focus });
+      m.still = () => drawing.draw({ time: 0, formed: 1, turn: m.turn, tilt, paint: wanted, focus, wave: 0 });
       return m.still();
     }
     m.still = null;
-    m.paint ??= wanted.slice();
+    // Whatever can be filled starts out empty.
+    m.paint ??= flatten(paint, true);
     if (!focused || !awake || paused) return;
     const colors = m.paint;
     let before = 0;
-    let id = requestAnimationFrame(function frame(now) {
+    let id = 0;
+    const frame = (now: number) => {
       id = requestAnimationFrame(frame);
       if (before && now - before < FRAME) return;
       // After a pause, carry on from where it stopped.
       const dt = before ? Math.min((now - before) / 1000, 0.05) : 0;
       before = now;
       m.time += dt;
+      m.up += dt;
       m.formed = Math.min(m.formed + dt / (m.models > 1 ? 1.2 : 2), 1);
       const ease = (rate: number) => Math.min(dt * rate, 1);
-      for (let i = 0; i < colors.length; i++) colors[i] += (wanted[i] - colors[i]) * ease(7);
+      const [full, turned] = [colors[3], m.turn];
+      for (let i = 0; i < colors.length; i++) colors[i] += (wanted[i] - colors[i]) * (wanted[i] < FILL ? ease(7) : m.formed > 0.8 ? ease(2.6) : 0);
+      m.sway += ((m.up < rest - 2 ? 1 : 0) - m.sway) * ease(2.5);
       m.focus.y += (focus.y - m.focus.y) * ease(4);
       m.focus.zoom += (focus.zoom - m.focus.zoom) * ease(4);
       if (!m.held) {
         if (facing !== null && !m.free) {
-          const off = facing + Math.sin(m.time * 0.8) * 0.16 - m.turn;
+          const off = facing + Math.sin(m.time * 0.8) * 0.16 * m.sway - m.turn;
           // The short way round.
           m.turn += (off - Math.round(off / (Math.PI * 2)) * Math.PI * 2) * ease(5);
         } else {
           m.turn += m.speed * dt;
           m.speed += ((facing === null ? IDLE : 0) - m.speed) * ease(1.4); // A flick eases back to the idle turn.
+          if (returns && Math.abs(m.speed) < 0.6) m.free = false;
         }
       }
-      drawing.draw({ time: m.time, formed: m.formed, turn: m.turn, tilt: tilt + Math.sin(m.time * 0.6) * tilt * 0.25, paint: colors, focus: m.focus });
-    });
-    return () => cancelAnimationFrame(id);
-  }, [drawing, reduced, focused, awake, paused, back, accent, paint, facing, focus, tilt, model]);
+      if (model?.bowl && dt) {
+        // It stays behind when the glass starts to turn, or is stirred by what's poured in, and rocks until it settles.
+        const spin = (m.turn - turned) / dt;
+        m.rock += (spin - m.spin) * 0.05 + (Math.min((Math.abs(colors[3] - full) / dt) * 30, 8) - m.wave * 120 - m.rock * 2.4) * dt;
+        m.wave = Math.max(-0.28, Math.min(0.28, m.wave + m.rock * dt));
+        m.spin = spin;
+      }
+      drawing.draw({ time: m.time, formed: m.formed, turn: m.turn, tilt: tilt + Math.sin(m.time * 0.6) * tilt * 0.25 * m.sway, paint: colors, focus: m.focus, wave: m.wave });
+      if (m.up > rest && !m.held && !m.free) {
+        cancelAnimationFrame(id);
+        id = 0;
+      }
+    };
+    m.wake = () => {
+      m.up = 0;
+      if (id) return;
+      before = 0;
+      id = requestAnimationFrame(frame);
+    };
+    m.wake();
+    return () => {
+      m.wake = null;
+      cancelAnimationFrame(id);
+    };
+  }, [drawing, reduced, focused, awake, paused, back, accent, paint, facing, focus, tilt, model, returns, rest]);
 
+  // eslint-disable-next-line react-hooks/refs -- Only read once a finger moves, never while drawing the screen.
   const [pan] = useState(() => {
     let from = 0;
     let notch = 0;
@@ -258,6 +301,7 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
         notch = Math.round(from / EIGHTH);
         m.held = true;
         m.free = true;
+        m.wake?.();
       },
       onPanResponderMove: (_, g) => {
         const m = motion.current;
@@ -269,11 +313,15 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
         m.still?.();
       },
       onPanResponderRelease: (_, g) => {
-        motion.current.held = false;
-        motion.current.speed = Math.max(-12, Math.min(12, g.vx * 12));
+        const m = motion.current;
+        m.held = false;
+        m.speed = Math.max(-12, Math.min(12, g.vx * 12));
+        m.wake?.();
       },
       onPanResponderTerminate: () => {
-        motion.current.held = false;
+        const m = motion.current;
+        m.held = false;
+        m.wake?.();
       },
     });
   });

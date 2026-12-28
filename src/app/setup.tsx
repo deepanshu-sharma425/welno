@@ -1,11 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AboutYou } from '@/components/AboutYou';
 import { GearPicker, GoalPicker, GymDaysPicker, HapticsPicker, LengthPicker, LookPicker } from '@/components/choices';
 import { HeightDial, WeightDial } from '@/components/BodySize';
 import { LogOut } from '@/components/LogOut';
-import { Button, Card, IconButton, IconTile, Screen, Segments, T } from '@/components/ui';
+import { Button, Card, Footer, IconButton, IconTile, Screen, Segments, T } from '@/components/ui';
 import { findExercise, minutesFor, type IconName } from '@/data/routines';
 import { sync } from '@/lib/api';
 import { isMinor } from '@/lib/calories';
@@ -20,7 +19,6 @@ import { space, useTheme } from '@/theme';
 /** Shown once, after the first login. */
 export default function SetupScreen() {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const name = useStore(nameOf);
   const { units, born, sex } = useStore((s) => s.profile);
   const [step, setStep] = useState(0);
@@ -101,10 +99,10 @@ export default function SetupScreen() {
         {body}
         {step === 0 && <LogOut bg={colors.bg} />}
       </Screen>
-      <View style={{ padding: space.xl, paddingBottom: insets.bottom + space.lg, gap: space.md }}>
+      <Footer>
         {missing && problem !== '' && <T accessibilityRole="alert" accessibilityLiveRegion="polite" color={colors.error}>{missing}</T>}
         <Button title={last ? 'Start training' : 'Next'} onPress={next} />
-      </View>
+      </Footer>
     </View>
   );
 }

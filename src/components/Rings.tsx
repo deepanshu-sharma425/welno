@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { lit } from '@/models/beads';
 
 /** Dots `from` to `to` of a ring as a single shape, which draws far faster than one element per dot. */
 function dotPath(center: number, r: number, dot: number, count: number, from: number, to: number) {
@@ -27,13 +28,11 @@ export function Rings({ rings, size, stroke = 14, gap = 5, track, children }: {
         {rings.map(({ progress, color }, i) => {
           const r = c - stroke / 2 - i * (stroke + gap);
           const count = Math.floor((2 * Math.PI * r) / (stroke * 0.95));
-          const p = Math.min(Math.max(progress, 0), 1);
-          // Light a dot as soon as there is any progress, and the last one only when it's complete.
-          const lit = p === 0 ? 0 : p === 1 ? count : Math.min(Math.max(Math.round(p * count), 1), count - 1);
+          const on = lit(progress, count);
           const dots = (from: number, to: number) => dotPath(c, r, stroke * 0.36, count, from, to);
           return [
-            <Path key={`${i}t`} d={dots(lit, count)} fill={track} />,
-            <Path key={`${i}p`} d={dots(0, lit)} fill={color} />,
+            <Path key={`${i}t`} d={dots(on, count)} fill={track} />,
+            <Path key={`${i}p`} d={dots(0, on)} fill={color} />,
           ];
         })}
       </Svg>

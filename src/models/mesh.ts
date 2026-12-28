@@ -6,7 +6,11 @@ export const STRIDE = 12;
 export type Vec = readonly [x: number, y: number, z: number];
 
 /** What a surface is made of, which decides how light plays on it. */
-export const finishes = { skin: 0, /** `edge` is the distance to the next muscle and `u` counts its fibres. */ muscle: 1, metal: 2, /** Metal with a raised diamond grip, laid out by `u` and `v`. */ grip: 3, rubber: 4, paint: 5 } as const;
+export const finishes = {
+  skin: 0, /** `edge` is the distance to the next muscle and `u` counts its fibres. */ muscle: 1, metal: 2,
+  /** Metal with a raised diamond grip, laid out by `u` and `v`. */ grip: 3, rubber: 4, paint: 5,
+  /** Lights up once its part is filled as far as `u`. */ bead: 6, /** Clear, with something inside as far as its part is filled. */ glass: 7,
+} as const;
 
 export type Model = {
   /** Two models with the same key are the same. */
@@ -16,6 +20,8 @@ export type Model = {
   faces: Uint16Array;
   /** Tips the model over a little, for things that look flat when upright. */
   lean?: boolean;
+  /** For part 0 made of glass: how high it can be filled, and how wide it is inside at a height. */
+  bowl?: { low: number; high: number; wide: (y: number) => number };
 };
 
 /** A corner of an outline: how far along the axis, how far from it, how round the corner is, and how much light gets there. */
@@ -61,6 +67,8 @@ export class Shape {
   finish: keyof typeof finishes = 'metal';
   /** Swaps left and right, to build a pair of things once. */
   mirror = false;
+  /** Moves everything up by this much. */
+  up = 0;
   private corners = new Float32Array(4096 * STRIDE);
   private size = 0;
   private readonly faces: number[] = [];
@@ -74,7 +82,7 @@ export class Shape {
     }
     const c = this.corners;
     const s = this.mirror ? -1 : 1;
-    c[at++] = x * s; c[at++] = y; c[at++] = z; c[at++] = this.part;
+    c[at++] = x * s; c[at++] = y + this.up; c[at++] = z; c[at++] = this.part;
     c[at++] = nx * s; c[at++] = ny; c[at++] = nz; c[at++] = open;
     c[at++] = 9; c[at++] = u; c[at++] = finishes[this.finish]; c[at] = v;
     this.size++;
@@ -90,7 +98,7 @@ export class Shape {
   }
 
   /** Runs an outline around an axis, as on a lathe. The cross-section doesn't have to be round. `cuts` are places along the axis where the part changes. */
-  turn(outline: Bend[], section: Section, { axis = 'x', cuts = [], partAt }: { axis?: 'x' | 'y'; cuts?: number[]; partAt?: (along: number) => number } = {}) {
+  turn(outline: Bend[], section: Section, { axis = 'x', cuts = [], partAt }: { axis?: 'x' | 'y' | 'z'; cuts?: number[]; partAt?: (along: number) => number } = {}) {
     // Which way each straight piece faces.
     const facing = outline.slice(1).map(([a, r], i) => {
       const [da, dr] = [a - outline[i][0], r - outline[i][1]];
@@ -139,7 +147,7 @@ export class Shape {
     }
   }
 
-  private spin(rings: Ring[], section: Section, axis: 'x' | 'y', partAt?: (along: number) => number) {
+  private spin(rings: Ring[], section: Section, axis: 'x' | 'y' | 'z', partAt?: (along: number) => number) {
     if (partAt) this.part = partAt((rings[0].along + rings[1].along) / 2);
     for (const { along, radius, a, n, open } of rings) {
       for (let i = 0; i < section.length; i++) {
@@ -147,7 +155,8 @@ export class Shape {
         const over = a * s.far;
         const l = Math.sqrt(over * over + n * n) || 1;
         if (axis === 'x') this.corner(along, s.y * radius, s.x * radius, over / l, (s.ny * n) / l, (s.nx * n) / l, open, s.around * radius, along);
-        else this.corner(s.y * radius, along, s.x * radius, (s.ny * n) / l, over / l, (s.nx * n) / l, open);
+        else if (axis === 'y') this.corner(s.y * radius, along, s.x * radius, (s.ny * n) / l, over / l, (s.nx * n) / l, open);
+        else this.corner(s.x * radius, s.y * radius, along, (s.nx * n) / l, (s.ny * n) / l, over / l, open);
       }
     }
     this.weave(rings.length, section.length);
@@ -184,13 +193,12 @@ export class Shape {
     this.weave(places.length, section.length);
   }
 
-  ball(x: number, y: number, radius: number, section: Section, partAt: (y: number) => number) {
-    const rows = 9;
+  ball(x: number, y: number, radius: number, section: Section, partAt: (y: number) => number, u = 0, rows = 9, z = 0) {
     for (let r = 0; r <= rows; r++) {
       const up = Math.cos((r / rows) * Math.PI);
       const out = Math.sin((r / rows) * Math.PI);
       this.part = partAt(y + up * radius);
-      for (const s of section) this.corner(x + s.x * out * radius, y + up * radius, s.y * out * radius, s.x * out, up, s.y * out, 1);
+      for (const s of section) this.corner(x + s.x * out * radius, y + up * radius, z + s.y * out * radius, s.x * out, up, s.y * out, 1, u);
     }
     this.weave(rows + 1, section.length);
   }
@@ -242,7 +250,10 @@ export class Shape {
           const [x1, y1, z1] = place(x - ty * out * half, y + tx * out * half, end ? 0 : high * lift);
           const [facing, other, sign] = end ? [0.3, along, end] : [flat, side, Math.sign(out)];
           const slope = Math.sqrt(1 - facing * facing) * sign;
-          this.corner(x1, y1, z1, up[0] * facing + other[0] * slope, up[1] * facing + other[1] * slope, up[2] * facing + other[2] * slope, 1);
+          const [nx, ny, nz] = [up[0] * facing + other[0] * slope, up[1] * facing + other[1] * slope, up[2] * facing + other[2] * slope];
+          // On a round surface, up and sideways aren't quite square to each other.
+          const l = Math.hypot(nx, ny, nz);
+          this.corner(x1, y1, z1, nx / l, ny / l, nz / l, 1);
         }
       };
       let rows = 0;
@@ -275,6 +286,17 @@ export class Shape {
   done(key: string, lean = false): Model {
     return { key, corners: this.corners.slice(0, this.size * STRIDE), faces: new Uint16Array(this.faces), lean };
   }
+}
+
+/** Builds a model the first time it's asked for, and keeps it until it's asked for with other numbers. */
+export function kept<Of extends unknown[]>(build: (...of: Of) => Model) {
+  let key: string;
+  let model: Model;
+  return (...of: Of) => {
+    const now = JSON.stringify(of);
+    if (now !== key) [key, model] = [now, build(...of)];
+    return model;
+  };
 }
 
 /** The app's logo: a W made of dots, 1 apart, with its middle at 0. */

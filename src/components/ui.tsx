@@ -1,16 +1,17 @@
-import type { ReactNode } from 'react';
-import {
-  KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View,
-  type PressableProps, type StyleProp, type TextProps, type ViewStyle,
-} from 'react-native';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '@/data/routines';
 import { fonts } from '@/lib/fonts';
 import { press, tap } from '@/lib/haptics';
+import { useBarSpace, useSides } from '@/lib/hooks';
 import { makeStyles, radius, space, useTheme } from '@/theme';
+import { Mark, Push, Rising } from './motion';
+import { Scrolled } from './Stage';
 
 const useVariants = makeStyles(({ colors }) => ({
   // Big letters are set tighter, as Apple does.
@@ -30,8 +31,6 @@ export function T({ variant = 'body', color, style, ...rest }: TProps) {
   return <Text {...rest} style={[variants[variant], color !== undefined && { color }, style]} />;
 }
 
-type ScreenProps = { children: ReactNode; bottomInset?: boolean };
-
 /** Keeps what scrolls inside it from sliding under the phone’s clock. */
 export function Page({ children }: { children: ReactNode }) {
   const styles = useStyles();
@@ -40,23 +39,41 @@ export function Page({ children }: { children: ReactNode }) {
 }
 
 /** A list that keeps the box being typed in above the keyboard. */
-export const Scroller = ({ children, style }: { children: ReactNode; /** For what's inside it. */ style: StyleProp<ViewStyle> }) => (
-  // Android lays the keyboard over the app. With less room, the list scrolls to the box, as it does by itself on an iPhone.
-  <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={space.lg} enabled={Platform.OS === 'android'} style={{ flex: 1 }}>
-    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={style}>
-      {children}
-    </ScrollView>
-  </KeyboardAvoidingView>
-);
+export function Scroller({ children, style }: { children: ReactNode; /** For what's inside it. */ style: StyleProp<ViewStyle> }) {
+  const [looking] = useState(() => new Set<() => void>());
+  return (
+    // Android lays the keyboard over the app. With less room, the list scrolls to the box, as it does by itself on an iPhone.
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={space.lg} enabled={Platform.OS === 'android'} style={{ flex: 1 }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={style}
+        onScroll={() => looking.forEach((look) => look())} scrollEventThrottle={100}>
+        <Scrolled value={looking}>{children}</Scrolled>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
 
-export function Screen({ children, bottomInset = false }: ScreenProps) {
+export function Screen({ children, bottomInset = false, rising = false }: { children: ReactNode; bottomInset?: boolean; /** Its blocks come up into place when it opens. */ rising?: boolean }) {
   const insets = useSafeAreaInsets();
+  const bar = useBarSpace();
+  const sides = useSides();
   return (
     <Page>
-      <Scroller style={{ paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.xxl + (bottomInset ? insets.bottom : 0), gap: space.xl }}>
-        {children}
+      <Scroller style={{ paddingHorizontal: sides, paddingTop: space.lg, paddingBottom: (bar ? bar + space.sm : space.xxl) + (bottomInset ? insets.bottom : 0), gap: space.xl }}>
+        {rising ? <Rising>{children}</Rising> : children}
       </Scroller>
     </Page>
+  );
+}
+
+/** Stays at the bottom while the page above it scrolls. */
+export function Footer({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const sides = useSides();
+  return (
+    <View style={{ gap: space.md, paddingHorizontal: sides, paddingTop: space.md, paddingBottom: insets.bottom + space.md, backgroundColor: colors.bg }}>
+      {children}
+    </View>
   );
 }
 
@@ -88,8 +105,8 @@ export function IconTile({ name, bg, color }: {
 }
 
 /** Anything else that can be pressed, such as a row. It answers with a light tick, like everything you touch. */
-export const Touch = ({ onPress, ...rest }: PressableProps) => (
-  <Pressable accessibilityRole="button" {...rest} onPress={(e) => {
+export const Touch = ({ onPress, ...rest }: ComponentProps<typeof Push>) => (
+  <Push accessibilityRole="button" {...rest} onPress={(e) => {
     tap();
     onPress?.(e);
   }} />
@@ -107,7 +124,7 @@ export function Button({ title, onPress, icon, disabled, bg, color: textColor, s
   // On the accent, text is always black.
   const color = textColor ?? (bg ? colors.ink : colors.onFill);
   return (
-    <Pressable
+    <Push
       accessibilityRole="button"
       accessibilityLabel={title} // Without this, Android reads the icon's letter out too.
       disabled={disabled}
@@ -115,13 +132,11 @@ export function Button({ title, onPress, icon, disabled, bg, color: textColor, s
         press();
         onPress();
       }}
-      style={({ pressed }) => [
-        styles.button, { backgroundColor: bg ?? colors.accent }, pressed && styles.pressed, disabled && styles.disabled, style,
-      ]}
+      style={[styles.button, { backgroundColor: bg ?? colors.accent }, disabled && styles.disabled, style]}
     >
       {icon && <Ionicons name={icon} size={20} color={color} />}
       <T variant="label" color={color}>{title}</T>
-    </Pressable>
+    </Push>
   );
 }
 
@@ -131,7 +146,7 @@ export function IconButton({ name, label, onPress, disabled, bg, color }: {
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable
+    <Push
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
@@ -139,10 +154,10 @@ export function IconButton({ name, label, onPress, disabled, bg, color }: {
         tap();
         onPress();
       }}
-      style={({ pressed }) => [styles.iconButton, { backgroundColor: bg ?? colors.surface }, pressed && styles.pressed, disabled && styles.disabled]}
+      style={[styles.iconButton, { backgroundColor: bg ?? colors.surface }, disabled && styles.disabled]}
     >
       <Ionicons name={name} size={22} color={color ?? colors.ink} />
-    </Pressable>
+    </Push>
   );
 }
 
@@ -153,13 +168,13 @@ export function Tool({ icon, label, onPress, on, disabled, dark }: { icon: IconN
   const color = dark ? (on ? colors.onFill : colors.onPanel) : on ? colors.onInk : colors.ink;
   const bg = dark ? (on ? colors.onPanel : colors.panel) : on ? colors.ink : colors.surface;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, disabled }} disabled={disabled} onPress={() => {
+    <Push accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, disabled }} disabled={disabled} onPress={() => {
       tap();
       onPress();
-    }} style={({ pressed }) => [styles.tool, { backgroundColor: bg }, pressed && styles.pressed, disabled && styles.disabled]}>
+    }} style={[styles.tool, { backgroundColor: bg }, disabled && styles.disabled]}>
       <Ionicons name={icon} size={20} color={color} />
       <T variant="small" color={color} numberOfLines={1} style={{ fontSize: 13 }}>{label}</T>
-    </Pressable>
+    </Push>
   );
 }
 
@@ -169,8 +184,10 @@ export function Segments<V extends string>({ options, value, onChange, dark }: {
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const variants = useVariants();
   return (
     <View style={[styles.segments, dark && { backgroundColor: colors.panel }]}>
+      <Mark at={options.findIndex((o) => o === value)} of={options.length} inset={space.xs} color={dark ? colors.onPanel : colors.ink} />
       {options.map((o) => {
         const selected = o === value;
         return (
@@ -182,12 +199,13 @@ export function Segments<V extends string>({ options, value, onChange, dark }: {
               tap();
               onChange(o);
             }}
-            style={[styles.segment, selected && { backgroundColor: dark ? colors.onPanel : colors.ink }]}
+            style={styles.segment}
           >
-            <T variant="small" numberOfLines={1} color={dark ? (selected ? colors.onFill : colors.onPanel) : selected ? colors.onInk : colors.ink}
-              style={fonts.semibold}>
+            <Animated.Text numberOfLines={1} style={[variants.small, fonts.semibold, {
+              color: dark ? (selected ? colors.onFill : colors.onPanel) : selected ? colors.onInk : colors.ink, transitionProperty: 'color', transitionDuration: 180,
+            }]}>
               {o}
-            </T>
+            </Animated.Text>
           </Pressable>
         );
       })}
@@ -247,7 +265,6 @@ const useStyles = makeStyles(({ colors }) => ({
     width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center',
   },
   tool: { flex: 1, minHeight: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2 },
-  pressed: { opacity: 0.75 },
   disabled: { opacity: 0.4 },
   chip: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.sunken, justifyContent: 'center' },
   fill: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 6 },

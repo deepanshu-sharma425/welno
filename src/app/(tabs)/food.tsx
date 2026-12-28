@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { FoodSummary } from '@/components/FoodSummary';
 import { MealRow } from '@/components/MealRow';
+import { TabHeader } from '@/components/TabHeader';
 import { Toast } from '@/components/Toast';
 import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
 import { sync } from '@/lib/api';
@@ -13,7 +14,7 @@ import { nameMeal } from '@/lib/meals';
 import { entryMacros, mealAt, meals, total, type FoodEntry } from '@/lib/nutrition';
 import { saveMeal, useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
-import { makeStyles, space, useTheme } from '@/theme';
+import { makeStyles, radius, space, useTheme } from '@/theme';
 
 const NONE: FoodEntry[] = [];
 const shift = (day: string, by: number) => {
@@ -40,15 +41,16 @@ export default function FoodScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-    <Screen>
-      <View style={styles.row}>
-        <T variant="title" style={{ flex: 1 }}>
-          {day === today ? 'Today’s food' : new Date(`${day}T12:00`).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
-        </T>
+    <Screen rising>
+      <TabHeader title="Food" />
+      <View style={styles.days}>
         <IconButton name="chevron-back" label="Previous day" onPress={() => go(-1)} />
+        <T variant="label" accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center' }}>
+          {day === today ? 'Today' : new Date(`${day}T12:00`).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' })}
+        </T>
         <IconButton name="chevron-forward" label="Next day" disabled={day === today} onPress={() => go(1)} />
       </View>
-      <FoodSummary day={day} />
+      <FoodSummary day={day} full />
       <Button title="What you really burn" icon="flame" bg={colors.surface} onPress={() => router.push('/burn')} />
       <View style={{ gap: space.md }}>
         <View style={styles.row}>
@@ -116,6 +118,7 @@ function Entry({ entry, divider, onPress }: { entry: FoodEntry; divider: boolean
 
 const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  days: { flexDirection: 'row', alignItems: 'center', padding: space.xs, borderRadius: radius.pill, backgroundColor: colors.surface },
   small: { minHeight: 44, paddingHorizontal: space.lg },
   entry: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.bg },

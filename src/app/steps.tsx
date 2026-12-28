@@ -8,6 +8,7 @@ import { goals } from '@/data/routines';
 import { stepsKm, walkingByDay } from '@/lib/calories';
 import { light } from '@/lib/device';
 import { number, shortDate, useWeight } from '@/lib/format';
+import { useSides } from '@/lib/hooks';
 import { stepMonths } from '@/lib/step-days';
 import { useSteps } from '@/lib/steps';
 import { useStore } from '@/lib/store';
@@ -20,6 +21,7 @@ export default function StepsScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const sides = useSides();
   const weight = useWeight();
   const { days } = useSteps();
   const sessions = useStore((s) => s.sessions);
@@ -32,7 +34,7 @@ export default function StepsScreen() {
   return (
     <Page>
       <SectionList
-        contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl }}
+        contentContainerStyle={{ paddingHorizontal: sides, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl }}
         showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false} initialNumToRender={14} windowSize={light ? 5 : 9}
         sections={months} keyExtractor={(d) => d.day}
         ListHeaderComponent={

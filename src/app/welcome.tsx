@@ -7,6 +7,7 @@ import { HeatBody } from '@/components/HeatBody';
 import { Rings } from '@/components/Rings';
 import { Button, LightStatusBar, PrivacyLink, T } from '@/components/ui';
 import { tap } from '@/lib/haptics';
+import { useSides } from '@/lib/hooks';
 import { intro } from '@/lib/metadata';
 import type { Heat } from '@/lib/training';
 import { getTheme, space, ThemeContext, useTheme } from '@/theme';
@@ -35,6 +36,7 @@ export default function WelcomeScreen() {
 function Welcome() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const sides = useSides();
   const { width, height } = useWindowDimensions();
   const [page, setPage] = useState(0);
   const art = Math.min(width - 40, height * 0.44, 400);
@@ -42,7 +44,7 @@ function Welcome() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl }}>
       <LightStatusBar />
-      <T variant="heading" style={{ paddingHorizontal: space.xl }}>Welno</T>
+      <T variant="heading" style={{ paddingHorizontal: sides }}>Welno</T>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ flex: 1 }} scrollEventThrottle={32}
         onScroll={(e) => {
           const next = Math.max(0, Math.min(pages.length - 1, Math.round(e.nativeEvent.contentOffset.x / width)));
@@ -50,7 +52,7 @@ function Welcome() {
           setPage(next);
         }}>
         {pages.map(({ title, text }, i) => (
-          <View key={title} style={[styles.page, { width }]}>
+          <View key={title} style={[styles.page, { width, paddingHorizontal: sides }]}>
             <View style={styles.art}>
               {i === 0 ? <Dumbbell size={art} back={colors.bg} accent={colors.accent} paused={page !== 0} /> : i === 1 ? (
                 <View style={{ width: art }}><HeatBody heat={page === 1 ? worked : none} ms={1200} /></View>
@@ -65,7 +67,7 @@ function Welcome() {
           </View>
         ))}
       </ScrollView>
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingHorizontal: sides }]}>
         <View style={styles.dots} accessible accessibilityLabel={`Page ${page + 1} of ${pages.length}`}>
           {pages.map((p, i) => <View key={p.title} style={[styles.dot, { backgroundColor: i === page ? colors.accent : colors.panelRaised }]} />)}
         </View>
@@ -78,9 +80,9 @@ function Welcome() {
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: space.xl, gap: space.md, justifyContent: 'flex-end', paddingBottom: space.xl },
+  page: { gap: space.md, justifyContent: 'flex-end', paddingBottom: space.xl },
   art: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  footer: { paddingHorizontal: space.xl, gap: space.md },
+  footer: { gap: space.md },
   dots: { flexDirection: 'row', gap: space.sm, paddingBottom: space.sm },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });

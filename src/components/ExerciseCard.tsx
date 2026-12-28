@@ -15,6 +15,7 @@ import { warmUps } from '@/lib/warmup';
 import { nextDrop, type ExerciseLog, type Muscle, type Part, type Target } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { ExercisePhoto } from './ExercisePhoto';
+import { Plates } from './Plates';
 import { SorePrompt } from './RateMuscle';
 import { Button, Chip, IconButton, Stepper, T, Tool, Touch } from './ui';
 import { WeightStepper } from './WeightStepper';
@@ -40,7 +41,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
   const [part, setPart] = useState(() => suggestion(sets.length));
   /** The full-weight values to return to after a drop. */
   const [dropFrom, setDropFrom] = useState<Part | null>(null);
-  /** The weight before it was being typed. The warm-up sets wait for the new one, or they would come and go with every digit. */
+  /** The weight before it was being typed. The warm-up sets and the plates wait for the new one, or they would come and go with every digit. */
   const [typedFrom, setTypedFrom] = useState<number | null>(null);
   const [bad, setBad] = useState(false);
   const timed = target.seconds > 0;
@@ -96,7 +97,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
         <ExercisePhoto name={name} done={allDone} />
         <View style={{ flex: 1 }}>
           <T variant="label" color={colors.onPanel}>{name}</T>
-          <T variant="small" color={colors.onPanelMuted}>{sets.length} of {target.sets} sets{partners && `, superset with ${partners}`}</T>
+          <T variant="small" color={colors.onPanelMuted}>{sets.length} of {target.sets} {target.sets === 1 ? 'set' : 'sets'}{partners && `, superset with ${partners}`}</T>
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.onPanelMuted} />
       </Pressable>
@@ -162,6 +163,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
             <>
               <WeightStepper dark label={isPair(name) ? 'Weight in each hand' : 'Weight'} kg={part.kg} onChange={(kg) => setPart((p) => ({ ...p, kg }))}
                 onBad={setBad} onOpen={(open) => setTypedFrom(open ? part.kg : null)} />
+              {findExercise(name)?.equipment === 'Barbell' && <Plates kg={typedFrom ?? part.kg} />}
               <Stepper dark label="Reps" value={String(part.reps)} atMin={part.reps <= 1}
                 onStep={(d) => setPart((p) => ({ ...p, reps: Math.max(1, p.reps + d) }))} />
             </>
@@ -266,7 +268,7 @@ function Advice({ last, at, first, target }: { last: ExerciseLog; at: number; fi
   else if (step?.kind === 'reps') text = `You hit every rep, so try ${first.reps} today.`;
   else if (step?.kind === 'time') text = `You held every set, so try ${duration(first.seconds)} today.`;
   else if (spent(last) && top.kg > 0) text = `You had nothing left last time, so stay at ${weight.lift(top.kg)}.`;
-  else if (top.kg > 0) text = `Stay at ${weight.lift(top.kg)} until all ${last.target.sets} sets reach ${last.target.reps} reps.`;
+  else if (top.kg > 0) text = `Stay at ${weight.lift(top.kg)} until ${last.target.sets === 1 ? 'the set reaches' : `all ${last.target.sets} sets reach`} ${last.target.reps} reps.`;
   return (
     <View style={styles.advice}>
       {step && !target.easy && <Ionicons name="trending-up" size={22} color={colors.accent} />}

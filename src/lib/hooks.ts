@@ -1,5 +1,21 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, BackHandler, Platform } from 'react-native';
+import { use, useEffect, useState } from 'react';
+import { AccessibilityInfo, BackHandler, Platform, useWindowDimensions } from 'react-native';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { space } from '@/theme';
+
+/** How high the menu at the bottom is, and how much of the screen it covers with the space around it. */
+export const BAR = 64;
+export const barHeight = (bottom: number) => space.lg + BAR + Math.max(bottom + space.xs, space.md);
+
+/** Room to keep free under a page for that menu. 0 on screens without it. */
+export function useBarSpace() {
+  const { bottom } = useSafeAreaInsets();
+  return use(BottomTabBarHeightContext) === undefined ? 0 : barHeight(bottom);
+}
+
+/** The room to leave on both sides of a page. In a wide window, as on a computer, that keeps it to the middle. */
+export const useSides = (least: number = space.xl) => Math.max(least, (useWindowDimensions().width - 680) / 2);
 
 /** The current time, refreshed on an interval. */
 export function useNow(everyMs: number, running = true) {

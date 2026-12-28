@@ -9,6 +9,7 @@ import { factsFor } from '@/lib/facts';
 import { fonts } from '@/lib/fonts';
 import { useWeight } from '@/lib/format';
 import { fail, remove, success } from '@/lib/haptics';
+import { useSides } from '@/lib/hooks';
 import { get, set, useStore, type ChatLine } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
@@ -24,6 +25,7 @@ export default function CoachScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const sides = useSides();
   const weight = useWeight();
   const { ask = '' } = useLocalSearchParams<{ ask?: string }>();
   const agreed = useStore((s) => s.look.ai);
@@ -61,7 +63,7 @@ export default function CoachScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { paddingTop: insets.top + space.lg }]}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: sides }]}>
         <IconButton name="arrow-back" label="Go back" onPress={back} />
         <T variant="title" style={{ flex: 1 }}>Coach</T>
         {lines.length > 0 && <IconButton name="trash-outline" label="Clear the conversation" disabled={busy} onPress={() => {
@@ -71,7 +73,7 @@ export default function CoachScreen() {
       </View>
       {agreed ? (
         <>
-          <ScrollView ref={list} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.lines} style={{ flex: 1 }}
+          <ScrollView ref={list} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.lines, { paddingHorizontal: sides }]} style={{ flex: 1 }}
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
             {lines.length === 0 && (
               <>
@@ -87,7 +89,7 @@ export default function CoachScreen() {
             {busy && <View style={[styles.line, styles.theirs]}><ActivityIndicator accessibilityLabel="The coach is thinking" color={colors.ink} /></View>}
             {error !== '' && <T accessibilityRole="alert" color={colors.error}>{error}</T>}
           </ScrollView>
-          <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
+          <View style={[styles.footer, { paddingHorizontal: sides, paddingBottom: insets.bottom + space.md }]}>
             <View style={styles.ask}>
               <TextInput value={text} onChangeText={setText} multiline maxLength={500} placeholder="Ask your coach" accessibilityLabel="Ask your coach" placeholderTextColor={colors.muted} style={styles.input} />
               <IconButton name="arrow-up" label="Send" bg={colors.accent} color={colors.onFill} disabled={busy || !text.trim()} onPress={() => void send(text)} />
@@ -96,7 +98,7 @@ export default function CoachScreen() {
           </View>
         </>
       ) : (
-        <View style={{ padding: space.xl }}>
+        <View style={{ paddingHorizontal: sides, paddingVertical: space.xl }}>
           <Consent text="Your questions go to Groq, an AI company, together with your workouts, food, weight, age, sex and goal. Your name and email don’t. The answers come from a computer and can be wrong." onLater={back} />
         </View>
       )}
@@ -106,13 +108,13 @@ export default function CoachScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl },
-  lines: { padding: space.xl, gap: space.md },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  lines: { paddingVertical: space.xl, gap: space.md },
   ideas: { gap: space.sm, alignItems: 'flex-start' },
   line: { maxWidth: '88%', paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md },
   mine: { alignSelf: 'flex-end', backgroundColor: colors.ink },
   theirs: { alignSelf: 'flex-start', backgroundColor: colors.surface },
-  footer: { paddingHorizontal: space.xl, paddingTop: space.sm, gap: space.sm },
+  footer: { paddingTop: space.sm, gap: space.sm },
   ask: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   input: {
     flex: 1, minHeight: 48, maxHeight: 130, borderRadius: radius.md, backgroundColor: colors.surface, paddingHorizontal: space.lg, paddingVertical: 12,

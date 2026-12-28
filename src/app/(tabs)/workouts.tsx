@@ -3,12 +3,15 @@ import { FlatList, View } from 'react-native';
 import { router } from 'expo-router';
 import { Dumbbell } from '@/components/Dumbbell';
 import { MetalText } from '@/components/MetalText';
+import { Rising } from '@/components/motion';
 import { ProgramCard } from '@/components/ProgramCard';
 import { ProgramRow, RoutineRow, SessionRow } from '@/components/rows';
+import { TabHeader } from '@/components/TabHeader';
 import { Button, Card, Page, Screen, Segments, T } from '@/components/ui';
 import { programs } from '@/data/programs';
 import { builtIn } from '@/data/routines';
 import { light } from '@/lib/device';
+import { useBarSpace, useSides } from '@/lib/hooks';
 import { editRoutine, startWorkout, useStore } from '@/lib/store';
 import { space, useTheme } from '@/theme';
 
@@ -19,7 +22,7 @@ export default function WorkoutsScreen() {
   const [view, setView] = useState<ViewName>('Plans');
   const header = (
     <>
-      <T variant="title">Workouts</T>
+      <TabHeader title="Workouts" />
       <Segments options={views} value={view} onChange={setView} />
     </>
   );
@@ -33,8 +36,8 @@ function Plans() {
   const routines = useStore((s) => s.routines);
   const following = useStore((s) => s.program?.id);
   return (
-    <>
-      <Card style={{ backgroundColor: colors.panel, alignItems: 'center', gap: space.lg, paddingTop: 0 }}>
+    <Rising>
+      <Card style={{ backgroundColor: colors.panel, alignItems: 'center', gap: space.lg, paddingTop: 0, overflow: 'hidden' }}>
         <Dumbbell size={280} back={colors.panel} accent={colors.accent} draggable />
         <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space.sm }}>
           <T variant="small" color={colors.onPanelMuted}>Workout</T>
@@ -73,13 +76,15 @@ function Plans() {
         <T variant="heading">Single workouts</T>
         {builtIn.map((r) => <RoutineRow key={r.id} routine={r} />)}
       </View>
-    </>
+    </Rising>
   );
 }
 
 function History({ header }: { header: React.ReactNode }) {
   const { colors } = useTheme();
   const sessions = useStore((s) => s.sessions);
+  const bar = useBarSpace();
+  const sides = useSides();
   return (
     <Page>
       <FlatList
@@ -89,7 +94,7 @@ function History({ header }: { header: React.ReactNode }) {
         initialNumToRender={8} windowSize={light ? 5 : 9}
         ListHeaderComponent={<View style={{ gap: space.xl, marginBottom: space.sm }}>{header}</View>}
         ListEmptyComponent={<T color={colors.muted}>Workouts you finish show up here with their calories and score.</T>}
-        contentContainerStyle={{ padding: space.xl, paddingTop: space.lg, gap: space.md }}
+        contentContainerStyle={{ paddingHorizontal: sides, paddingTop: space.lg, paddingBottom: bar + space.sm, gap: space.md }}
         showsVerticalScrollIndicator={false}
       />
     </Page>

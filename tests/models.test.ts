@@ -5,11 +5,15 @@ import { test } from 'node:test';
 import { liftedEver, topSets, weeksOfSets } from '../src/lib/progress.ts';
 import { bestsIn, bestsOf, lastTime, timesDone } from '../src/lib/records.ts';
 import { muscleNames, type Muscle, type Session } from '../src/lib/training.ts';
-import { barbell, barbellPaint, loadBar, racks } from '../src/models/barbell.ts';
+import { apple, applePaint } from '../src/models/apple.ts';
+import { barbell, barbellPaint, loadBar, plateText, racks } from '../src/models/barbell.ts';
+import { beadPaint, beads, lit } from '../src/models/beads.ts';
 import { assemble, behind, bodyParts, closeUp, OTHER, type HalfBody } from '../src/models/body.ts';
+import { bottle, bottlePaint } from '../src/models/bottle.ts';
 import { dumbbell, dumbbellPaint } from '../src/models/dumbbell.ts';
 import { HALF, lettering } from '../src/models/letters.ts';
-import { finishes, logo, SPECK, SPECKS, specks, STRIDE, type Model } from '../src/models/mesh.ts';
+import { medal, medalPaint, metals } from '../src/models/medal.ts';
+import { finishes, kept, logo, SPECK, SPECKS, specks, STRIDE, type Model } from '../src/models/mesh.ts';
 import { PARTS } from '../src/models/shader.ts';
 import { LEVELS, nextTrophy, trophy, trophyPaint } from '../src/models/trophy.ts';
 
@@ -34,7 +38,7 @@ const reach = ({ corners, lean }: Model, tilt: number) => {
 };
 
 test('every model is in view, lit the right way and has parts the shader can colour', () => {
-  const all = [dumbbell(), body, trophy(), ...[0, 20, 22.5, 60, 142.5, 300, 500].map((kg) => barbell(loadBar(kg, 'kg'), 'kg')), barbell(loadBar(140, 'lb'), 'lb'), barbell(loadBar(500, 'lb'), 'lb')];
+  const all = [dumbbell(), body, trophy(), beads(), apple(), bottle(8), ...[0, 7, 64, 85, 100].map((score) => medal(score)), ...[0, 20, 22.5, 60, 142.5, 300, 500].map((kg) => barbell(loadBar(kg, 'kg'), 'kg')), barbell(loadBar(140, 'lb'), 'lb'), barbell(loadBar(500, 'lb'), 'lb')];
   for (const model of all) {
     const corners = cornersOf(model);
     // Faces point at corners with 16 bits, which every phone can draw.
@@ -61,7 +65,65 @@ test('every model is in view, lit the right way and has parts the shader can col
     }
     assert.ok(odd < model.faces.length / 3 / 100, `${model.key}: ${odd} triangles lit from the wrong side`);
   }
-  for (const paint of [dumbbellPaint('#F0322B'), barbellPaint('kg'), barbellPaint('lb'), trophyPaint(0.4, '#F0322B')]) assert.ok(paint.length <= PARTS);
+  // Every part gets a colour of its own.
+  const rings = [0.4, 1, 0].map((progress) => ({ progress, color: '#F0322B' }));
+  for (const [model, paint] of [
+    [dumbbell(), dumbbellPaint('#F0322B')], [barbell(loadBar(60, 'kg'), 'kg'), barbellPaint('kg')], [barbell(loadBar(60, 'lb'), 'lb'), barbellPaint('lb')], [trophy(), trophyPaint(0.4, '#F0322B')],
+    [beads(), beadPaint(rings)], [apple(), applePaint(0.4, '#F0322B')], [bottle(8), bottlePaint(0.4, '#F0322B')], [medal(64), medalPaint(64, metals.Fair, '#F0322B')],
+  ] as const) assert.ok(paint.length <= PARTS && Math.max(...partsOf(model)) < paint.length, model.key);
+});
+
+test('a model is only built again for other numbers', () => {
+  let built = 0;
+  const make = kept((n: number, unit: string) => {
+    built++;
+    return { ...beads(), key: `${n}${unit}` };
+  });
+  assert.equal(make(1, 'kg'), make(1, 'kg'));
+  assert.equal(built, 1);
+  assert.deepEqual([make(2, 'kg').key, make(2, 'lb').key, make(1, 'kg').key], ['2kg', '2lb', '1kg']);
+  assert.equal(built, 4);
+  assert.equal(medal(64), medal(64));
+  assert.notEqual(medal(64).key, medal(65).key);
+});
+
+test('the rings light up with progress, and only fill completely at the goal', () => {
+  assert.deepEqual([0, -1, 0.001, 0.5, 0.999, 1, 2].map((p) => lit(p, 48)), [0, 0, 1, 24, 47, 48, 48]);
+  const [first, second, third] = beadPaint([0.5, 1, 0].map((progress) => ({ progress, color: '#F0322B' })));
+  assert.ok(Math.abs(first.fill - 0.5) < 0.02);
+  assert.deepEqual([second.fill, third.fill], [1, 0]);
+  // The beads of a ring run clockwise from the top: a quarter of the way round is on the right.
+  const right = cornersOf(beads()).filter((c) => c[3] === 0 && c[9] > 0.2 && c[9] < 0.3);
+  assert.ok(right.length > 50 && right.every((c) => c[0] > 1 && Math.abs(c[1]) < 0.6));
+});
+
+test('the glasses of water and the food stay inside what holds them', () => {
+  for (const model of [bottle(8), apple()]) {
+    const { low, high, wide } = model.bowl!;
+    const glass = cornersOf(model).filter((c) => c[3] === 0);
+    const [bottom, top] = [Math.min(...glass.map((c) => c[1])), Math.max(...glass.map((c) => c[1]))];
+    assert.ok(low >= bottom - 0.05 && high <= top, `${model.key}: ${low} to ${high} in ${bottom} to ${top}`);
+    for (let y = low + 0.1; y < high; y += 0.05) {
+      const around = glass.filter((c) => Math.abs(c[1] - y) < 0.09).map((c) => Math.hypot(c[0], c[2]));
+      if (around.length) assert.ok(wide(y) > 0 && wide(y) <= Math.max(...around) + 0.01, `${model.key}: ${wide(y)} wide at ${y}`);
+    }
+  }
+  // A line for every glass, the last one where a full bottle ends.
+  const lines = cornersOf(bottle(8)).filter((c) => c[3] === 2).map((c) => c[1]);
+  assert.ok(Math.abs(Math.max(...lines) - bottle(8).bowl!.high) < 0.02);
+  assert.equal(new Set(lines.map((y) => Math.round((y - bottle(8).bowl!.low) / ((bottle(8).bowl!.high - bottle(8).bowl!.low) / 8)))).size, 8);
+});
+
+test('a medal shows its score on the front, in the metal of its verdict', () => {
+  for (const score of [0, 7, 64, 85, 100]) {
+    const print = cornersOf(medal(score)).filter((c) => c[3] === 1 && c[2] > 0);
+    const [xs, ys] = [0, 1].map((k) => print.map((c) => c[k]));
+    assert.ok(print.length > 20 && Math.max(...xs.map(Math.abs)) < 0.63, `${score} runs off the medal`);
+    // In the middle of the disc, which sits lower than the middle of the picture.
+    assert.ok(Math.abs((Math.max(...ys) + Math.min(...ys)) / 2 + 0.38) < 0.03, `${score} isn’t in the middle`);
+  }
+  assert.equal(new Set(Object.values(metals)).size, 3);
+  assert.deepEqual([medalPaint(0, metals.Good, '#F0322B'), medalPaint(100, metals.Good, '#F0322B')].map((p) => p[4].fill), [0, 1]);
 });
 
 test('a model breaks up into specks spread over its surface', () => {
@@ -110,7 +172,7 @@ test('the dumbbell carries the same dots as the icon', () => {
 });
 
 test('lettering is one capital high and fits its width and its plate', () => {
-  for (const text of ['0', '1', '2', '3', '4', '5', '25', '45', 'WELNO']) {
+  for (const text of [...'0123456789', '25', '45', '100', 'WELNO']) {
     const { width, strokes } = lettering(text);
     const [xs, ys] = [0, 1].map((k) => strokes.flat().map((p) => p[k]));
     assert.ok(Math.max(...xs.map(Math.abs)) <= width / 2 + 0.01, `${text} is wider than ${width}`);
@@ -140,6 +202,20 @@ test('plates add up to the weight lifted', () => {
     assert.deepEqual(side, [...side].sort((a, b) => b - a));
   }
   for (let lb = 45; lb <= 600; lb += 5) assert.equal(loadBar(lb / LB, 'lb').total, lb);
+});
+
+test('says which plates go on the bar', () => {
+  assert.equal(plateText(60, 'kg'), '20 kg on each side');
+  assert.equal(plateText(142.5, 'kg'), '2 × 25 + 10 + 1.25 kg on each side');
+  assert.equal(plateText(20, 'kg'), 'Just the 20 kg bar');
+  assert.equal(plateText(21, 'kg'), 'Just the 20 kg bar');
+  assert.equal(plateText(12, 'kg'), null);
+  assert.equal(plateText(0, 'kg'), null);
+  // No plates make 61, so this is the nearest below it.
+  assert.equal(plateText(61, 'kg'), '20 kg on each side makes 60 kg');
+  assert.equal(plateText(135 / LB, 'lb'), '45 lb on each side');
+  assert.equal(plateText(143 / LB, 'lb'), '45 + 2.5 lb on each side makes 140 lb');
+  for (let kg = 20; kg <= 300; kg += 2.5) assert.ok(!plateText(kg, 'kg')!.includes('makes'), `${kg}`);
 });
 
 test('a heavier bar shows more plates', () => {

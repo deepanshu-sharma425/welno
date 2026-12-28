@@ -1,20 +1,26 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { BarChart } from '@/components/BarChart';
 import { OverTime, views } from '@/components/OverTime';
+import { Count } from '@/components/motion';
 import { StepsCard, WalkingNote } from '@/components/StepsCard';
+import { TabHeader } from '@/components/TabHeader';
+import { Tile } from '@/components/Tile';
 import { TrendChart } from '@/components/TrendChart';
-import { Button, Card, Screen, Segments, T } from '@/components/ui';
+import { Button, Card, Screen, Segments, T, Touch } from '@/components/ui';
 import { number, shortDate, useWeight } from '@/lib/format';
 import { tap } from '@/lib/haptics';
 import { stepsKm, walkingByDay } from '@/lib/calories';
 import { useNow } from '@/lib/hooks';
+import { liftedEver } from '@/lib/progress';
 import { maxHistory } from '@/lib/records';
 import { useSteps } from '@/lib/steps';
 import { useStore } from '@/lib/store';
 import { dayKey, lastDays, personalBests, totalsByDay } from '@/lib/training';
-import { makeStyles, space, useTheme } from '@/theme';
+import { nextTrophy, trophy, trophyPaint } from '@/models/trophy';
+import { makeStyles, radius, space, useTheme } from '@/theme';
 
 const series = { Calories: 'kcal', Minutes: 'minutes', Steps: 'steps' } as const;
 const units = { Calories: 'kcal', Minutes: 'min', Steps: 'steps' };
@@ -51,8 +57,8 @@ export default function StatsScreen() {
   ];
 
   return (
-    <Screen>
-      <T variant="title">Stats</T>
+    <Screen rising>
+      <TabHeader title="Stats" />
       <OverTime view={views.find((v) => v === show) ?? 'Weight'} onView={(v) => router.setParams({ show: v })} at={new Date(`${todayKey}T23:59`).getTime()} />
       <T variant="heading">Last 7 days</T>
       <Segments options={metrics} value={metric} onChange={setMetric} />
@@ -64,7 +70,7 @@ export default function StatsScreen() {
                 {days[selected].toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' })}
               </T>
               <T variant="display">
-                {number(values[selected])}<T color={colors.muted}> {unit}</T>
+                <Count to={values[selected]} /><T color={colors.muted}> {unit}</T>
               </T>
               {metric === 'Steps' && (
                 <T color={colors.muted}>
@@ -89,10 +95,36 @@ export default function StatsScreen() {
           {metric === 'Steps' && <Button title="See every day" icon="calendar" bg={colors.surface} onPress={() => router.push('/steps')} />}
         </>
       )}
-      <Button title="See your progress in 3D" icon="cube" onPress={() => router.push('/progress')} />
+      <Lifted />
       <Button title="Personal records" icon="trophy" bg={colors.surface} onPress={() => router.push('/records')} />
       <Strength />
     </Screen>
+  );
+}
+
+/** Everything ever lifted, in a trophy that fills up with it. The way to the other 3D models. */
+function Lifted() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const weight = useWeight();
+  const sessions = useStore((s) => s.sessions);
+  const lifted = useMemo(() => liftedEver(sessions), [sessions]);
+  const { progress, to } = nextTrophy(lifted);
+  const paint = useMemo(() => trophyPaint(progress, colors.accent), [progress, colors.accent]);
+  const detail = to === null ? 'Every trophy is full' : `${weight.show(Math.ceil(to - lifted))} more fills the trophy`;
+  return (
+    <Touch accessibilityLabel={`Lifted in total: ${weight.show(Math.round(lifted))}. ${detail}. See your progress in 3D`} style={styles.lifted} onPress={() => router.push('/progress')}>
+      <Tile size={140} width={118} model={trophy} paint={paint} facing={null} tilt={0.12} draggable={false} returns={false} rest={Infinity} instead="trophy" label="" />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T variant="small" color={colors.onPanelMuted}>Lifted in total</T>
+        <T variant="title" color={colors.onPanel} numberOfLines={1} adjustsFontSizeToFit><Count to={lifted} show={(n) => weight.show(Math.round(n))} /></T>
+        <T variant="small" color={colors.onPanelMuted}>{detail}</T>
+        <View style={styles.more}>
+          <T variant="label" color={colors.onPanel}>See it in 3D</T>
+          <Ionicons name="chevron-forward" size={18} color={colors.onPanel} />
+        </View>
+      </View>
+    </Touch>
   );
 }
 
@@ -143,6 +175,8 @@ function Strength() {
 
 const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: space.md, paddingVertical: space.sm },
+  lifted: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, paddingRight: space.lg, borderRadius: radius.lg, backgroundColor: colors.panel },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: space.sm },
   pick: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.sunken },
   divider: { borderTopWidth: 1, borderTopColor: colors.bg },
 }));

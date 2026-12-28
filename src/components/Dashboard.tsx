@@ -1,8 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { number, useWeight } from '@/lib/format';
-import { tap } from '@/lib/haptics';
 import { isMinor, walkingByDay } from '@/lib/calories';
 import { change, highlights, plateau, plateauAdvice, wantsLess, weekSoFar, weeklyAverages, weightPlan, type Compared } from '@/lib/insights';
 import { bmi } from '@/lib/nutrition';
@@ -13,6 +12,7 @@ import { dayKey, lastDays, muscleNames, recovery, totalsByDay } from '@/lib/trai
 import { ranges, strengthTrend } from '@/lib/trends';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { Line } from './Line';
+import { Column } from './motion';
 import { percent, type Graph } from './OverTime';
 import { Button, T, Touch } from './ui';
 
@@ -85,7 +85,7 @@ export function Dashboard({ now }: { now: number }) {
       </View>
       <Button title={due ? 'Time to weigh in' : 'Update weight'} icon="scale-outline" bg={due ? undefined : colors.surface} onPress={() => router.push('/weight')} />
       {stuck !== null && (
-        <Touch accessibilityRole="button" onPress={() => router.push('/weight')} style={({ pressed }) => [styles.note, pressed && { opacity: 0.75 }]}>
+        <Touch onPress={() => router.push('/weight')} style={styles.note}>
           <View style={styles.dot} />
           <View style={{ flex: 1 }}>
             <T variant="label">Your weight has held at {weight.show(stuck)} for two weeks</T>
@@ -107,12 +107,7 @@ function Tile({ label, value, detail, to, color, children }: { color?: string; l
   const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}. ${detail}`}
-      onPress={() => {
-        tap();
-        router.navigate(to);
-      }}
-      style={({ pressed }) => [styles.tile, pressed && { opacity: 0.75 }]}>
+    <Touch accessibilityLabel={`${label}: ${value}. ${detail}`} onPress={() => router.navigate(to)} style={styles.tile}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {color && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />}
         <T variant="small" color={colors.muted} numberOfLines={1} style={{ flex: 1 }}>{label}</T>
@@ -120,7 +115,7 @@ function Tile({ label, value, detail, to, color, children }: { color?: string; l
       <T variant="heading" numberOfLines={1} adjustsFontSizeToFit>{value}</T>
       {children}
       <T variant="small" color={colors.muted} numberOfLines={2}>{detail}</T>
-    </Pressable>
+    </Touch>
   );
 }
 
@@ -130,7 +125,7 @@ function Bars({ values, color }: { values: number[]; color: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 32 }}>
       {values.map((v, i) => (
-        <View key={i} style={{ flex: 1, height: Math.max(3, (v / max) * 32), borderRadius: 3, backgroundColor: i === values.length - 1 ? color : colors.sunken }} />
+        <Column key={`${i} ${v}`} at={i} style={{ flex: 1, height: Math.max(3, (v / max) * 32), borderRadius: 3, backgroundColor: i === values.length - 1 ? color : colors.sunken }} />
       ))}
     </View>
   );

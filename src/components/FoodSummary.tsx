@@ -1,36 +1,56 @@
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { number } from '@/lib/format';
 import { calorieState, meals, total, type FoodEntry } from '@/lib/nutrition';
 import { useStore } from '@/lib/store';
+import { apple, applePaint } from '@/models/apple';
 import { makeStyles, radius, space, useTheme } from '@/theme';
+import { Bar, Count } from './motion';
+import { Tile } from './Tile';
 import { Card, T } from './ui';
 
 const NONE: FoodEntry[] = [];
 const macros = [['Protein', 'protein'], ['Carbs', 'carbs'], ['Fat', 'fat']] as const;
+/** The colours of the bar below it, bright enough for the dark tile. */
+const juice = { good: '#35C26B', close: '#F5A623', over: '#FF453A' };
 
-export function FoodSummary({ day }: { day: string }) {
+/** What was eaten in a day against its goals. `full` adds an apple that fills up with it. */
+export function FoodSummary({ day, full = false }: { day: string; full?: boolean }) {
   const { colors, data } = useTheme();
   const styles = useStyles();
+  const { width } = useWindowDimensions();
   const entries = useStore((s) => s.food[day] ?? NONE);
   const goals = useStore((s) => s.foodGoals);
   const eaten = useMemo(() => total(entries), [entries]);
   const { level, left, over, percent } = calorieState(eaten.kcal, goals.kcal);
   const biggest = useMemo(() => meals.map((meal) => ({ meal, kcal: total(entries.filter((e) => e.meal === meal)).kcal })).sort((a, b) => b.kcal - a.kcal)[0], [entries]);
   const protein = Math.round(goals.protein - eaten.protein);
+  const share = Math.min(eaten.kcal / goals.kcal, 1);
+  const color = juice[level];
+  const paint = useMemo(() => applePaint(share, color), [share, color]);
+  const eatenOf = (
+    <View style={!full && { flex: 1 }}>
+      <T variant="small" color={colors.muted}>Eaten of {number(goals.kcal)}</T>
+      <T variant="title" numberOfLines={1} color={over ? colors.over : colors.ink}><Count to={eaten.kcal} /><T color={colors.muted}> kcal</T></T>
+    </View>
+  );
+  const variant = full ? 'small' : 'body';
+  const textAlign = full ? 'left' : 'right';
+  const leftOver = (
+    <View style={{ gap: full ? 2 : 0 }}>
+      <T variant={over ? 'label' : variant} color={over ? colors.over : colors.muted} style={{ textAlign }}>{over ? `${number(over)} kcal over` : `${number(left)} kcal left`}</T>
+      <T variant={variant} color={colors.muted} style={{ textAlign }}>{protein > 0 ? `${number(protein)} g protein left` : 'Protein goal reached'}</T>
+    </View>
+  );
   return (
     <Card style={{ gap: space.lg }}>
-      <View style={styles.head}>
-        <View style={{ flex: 1 }}>
-          <T variant="small" color={colors.muted}>Eaten of {number(goals.kcal)}</T>
-          <T variant="title" color={over ? colors.over : colors.ink}>{number(Math.round(eaten.kcal))}<T color={colors.muted}> kcal</T></T>
+      {full ? (
+        <View style={styles.beside}>
+          <Tile size={width < 350 ? 104 : 132} model={apple} paint={paint} facing={0.3} tilt={0.26} instead="nutrition" label={`An apple, ${Math.round(share * 100)}% full`} />
+          <View style={{ flex: 1, gap: space.sm }}>{eatenOf}{leftOver}</View>
         </View>
-        <View>
-          <T variant={over ? 'label' : 'body'} color={over ? colors.over : colors.muted} style={{ textAlign: 'right' }}>{over ? `${number(over)} kcal over` : `${number(left)} kcal left`}</T>
-          <T color={colors.muted} style={{ textAlign: 'right' }}>{protein > 0 ? `${number(protein)} g protein left` : 'Protein goal reached'}</T>
-        </View>
-      </View>
+      ) : <View style={styles.head}>{eatenOf}{leftOver}</View>}
       <Bar value={eaten.kcal / goals.kcal} color={colors[level]} />
       {over > 0 && (
         <View style={styles.alert} accessibilityRole="alert">
@@ -54,19 +74,9 @@ export function FoodSummary({ day }: { day: string }) {
   );
 }
 
-const Bar = ({ value, color }: { value: number; color: string }) => {
-  const styles = useStyles();
-  return (
-    <View style={styles.track}>
-      <View style={[styles.fill, { width: `${Math.min(Math.max(value, 0), 1) * 100}%`, backgroundColor: color }]} />
-    </View>
-  );
-};
-
 const useStyles = makeStyles(({ colors }) => ({
   head: { flexDirection: 'row', alignItems: 'flex-end' },
+  beside: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   alert: { flexDirection: 'row', gap: space.md, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.overTint },
   macros: { flexDirection: 'row', gap: space.md },
-  track: { height: 10, borderRadius: radius.pill, backgroundColor: colors.bg, overflow: 'hidden' },
-  fill: { height: 10, borderRadius: radius.pill },
 }));

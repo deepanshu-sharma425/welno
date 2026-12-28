@@ -1,10 +1,9 @@
 import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { categoryColor } from '@/components/rows';
-import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
+import { Button, Card, Footer, IconButton, Screen, T, Touch } from '@/components/ui';
 import { programs } from '@/data/programs';
 import { builtIn, categoryFor, categoryIcon, minutesFor, toLog } from '@/data/routines';
 import { plannedKcal } from '@/lib/calories';
@@ -21,7 +20,6 @@ export default function WorkoutDetailScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const { id, week } = useLocalSearchParams<{ id: string; week?: string }>();
-  const insets = useSafeAreaInsets();
   const weight = useWeight();
   const profile = useStore((s) => s.profile);
   const { goal } = profile;
@@ -91,7 +89,7 @@ export default function WorkoutDetailScreen() {
           })}
         </Card>
       </Screen>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
+      <Footer>
         <Button
           title={active ? `Resume ${active.title}` : 'Start workout'}
           icon="play"
@@ -100,7 +98,7 @@ export default function WorkoutDetailScreen() {
             router.push('/session');
           }}
         />
-      </View>
+      </Footer>
     </View>
   );
 }
@@ -121,5 +119,4 @@ const useStyles = makeStyles(({ colors }) => ({
   art: { position: 'absolute', right: -10, top: 14 },
   exercise: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md, gap: space.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.bg },
-  footer: { paddingHorizontal: space.xl, paddingTop: space.md, backgroundColor: colors.bg },
 }));

@@ -6,6 +6,7 @@ import { Card, IconButton, Page, T } from '@/components/ui';
 import { light } from '@/lib/device';
 import { shortDate, useWeight } from '@/lib/format';
 import { remove } from '@/lib/haptics';
+import { useSides } from '@/lib/hooks';
 import { weighInsByMonth, type WeighIn } from '@/lib/insights';
 import { deleteWeighIn, useStore } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
@@ -20,6 +21,7 @@ export default function WeighInsScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const sides = useSides();
   const weight = useWeight();
   const weights = useStore((s) => s.profile.weights);
   const months = useMemo(() => weighInsByMonth(weights), [weights]);
@@ -29,7 +31,7 @@ export default function WeighInsScreen() {
   return (
     <Page>
       <SectionList
-        contentContainerStyle={{ paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl }}
+        contentContainerStyle={{ paddingHorizontal: sides, paddingTop: space.lg, paddingBottom: insets.bottom + space.xxl }}
         showsVerticalScrollIndicator={false} stickySectionHeadersEnabled={false} initialNumToRender={14} windowSize={light ? 5 : 9}
         sections={months} keyExtractor={(w) => w.day}
         ListHeaderComponent={

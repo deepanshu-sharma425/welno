@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GearPicker, LengthPicker } from '@/components/choices';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
-import { Button, Card, Chip, IconButton, Screen, Segments, T, Touch } from '@/components/ui';
+import { Button, Card, Chip, Footer, IconButton, Screen, Segments, T, Touch } from '@/components/ui';
 import { findExercise, minutesFor } from '@/data/routines';
 import { sync } from '@/lib/api';
 import { duration, useWeight } from '@/lib/format';
@@ -20,7 +19,6 @@ const ways = ['Recovered', 'I’ll pick'] as const;
 export default function GenerateScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const weight = useWeight();
   const sessions = useStore((s) => s.sessions);
   const active = useStore((s) => s.active);
@@ -125,13 +123,13 @@ export default function GenerateScreen() {
           </Card>
         )}
       </Screen>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
+      <Footer>
         <Button title={active ? `Resume ${active.title}` : 'Start workout'} icon="play" disabled={!active && !items.length} onPress={() => {
           if (!active) startBuilt(title, items);
           void sync();
           router.replace('/session');
         }} />
-      </View>
+      </Footer>
     </View>
   );
 }
@@ -143,5 +141,4 @@ const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   open: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.bg },
-  footer: { paddingHorizontal: space.xl, paddingTop: space.md, backgroundColor: colors.bg },
 }));

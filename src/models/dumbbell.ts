@@ -1,10 +1,10 @@
-import { circle, hexagon, logo, Shape, type Model } from './mesh.ts';
+import { circle, hexagon, kept, logo, Shape } from './mesh.ts';
 
 /** Part 0 is steel, 1 the heads, 2 the letter on them and 3 the ring around it. */
 export const dumbbellPaint = (accent: string) => [{ color: '#E6E8EA' }, { color: '#4A4D53' }, { color: accent }, { color: '#FFFFFF' }];
 
 /** A hex dumbbell with its bar along x and the app's icon on both ends. */
-function build(): Model {
+export const dumbbell = kept(() => {
   const shape = new Shape();
   const round = circle(36);
 
@@ -40,7 +40,4 @@ function build(): Model {
     shape.finish = 'metal';
   }
   return shape.done('dumbbell', true);
-}
-
-let made: Model | undefined;
-export const dumbbell = () => (made ??= build());
+});

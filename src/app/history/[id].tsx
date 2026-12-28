@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Confetti } from '@/components/Confetti';
 import { HeatReplay } from '@/components/HeatBody';
 import { MuscleRatings } from '@/components/RateMuscle';
 import { Rings } from '@/components/Rings';
+import { Tile } from '@/components/Tile';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { fetchNote } from '@/lib/api';
 import { describeNext, describePart, describeSet, number, useWeight } from '@/lib/format';
@@ -12,24 +14,33 @@ import { recordText, sessionRecords } from '@/lib/records';
 import { useStore } from '@/lib/store';
 import { averageKg, heatFrames, previousOf, setCount, volumeKg, type Session } from '@/lib/training';
 import { assess, type Assessment } from '@/ml/coach';
+import { medal, medalPaint, metals } from '@/models/medal';
 import { makeStyles, space, useTheme } from '@/theme';
 
 const verdictColor = { Good: 'onPanel', Fair: 'mid', 'Needs work': 'accent' } as const;
 
 export default function HistoryScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, finished } = useLocalSearchParams<{ id: string; /** Set when it was finished a moment ago. */ finished?: string }>();
   const sessions = useStore((s) => s.sessions);
   const session = sessions.find((s) => s.id === id);
-  return session ? <Result session={session} sessions={sessions} /> : <Redirect href="/workouts" />;
+  if (!session) return <Redirect href="/workouts" />;
+  return (
+    <>
+      <Result session={session} sessions={sessions} />
+      {finished && <Confetti />}
+    </>
+  );
 }
 
 function Result({ session, sessions }: { session: Session; sessions: Session[] }) {
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
   const styles = useStyles();
   const weight = useWeight();
   const result = useMemo(() => assess(session, sessions), [session, sessions]);
   const frames = useMemo(() => heatFrames(session.exercises), [session]);
   const previous = useMemo(() => previousOf(session, sessions), [session, sessions]);
+  const paint = useMemo(() => medalPaint(result.score, metals[result.verdict], colors.accent), [result, colors.accent]);
 
   const records = useMemo(() => sessionRecords(session, sessions), [session, sessions]);
   const writeNote = () => router.push({ pathname: '/note', params: { session: session.id } });
@@ -48,10 +59,11 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
       </View>
 
       <Card style={styles.verdict}>
-        <Rings size={112} stroke={12} track={colors.panelRaised}
-          rings={[{ progress: result.score / 100, color: colors[verdictColor[result.verdict]] }]}>
-          <T variant="title" color={colors.onPanel}>{result.score}</T>
-        </Rings>
+        <Tile size={Math.min(width * 0.4, 164)} model={() => medal(result.score)} paint={paint} facing={0} tilt={0.1} label={`A medal with your score, ${result.score} of 100`} instead={(
+          <Rings size={112} stroke={12} track={colors.panelRaised} rings={[{ progress: result.score / 100, color: colors[verdictColor[result.verdict]] }]}>
+            <T variant="title" color={colors.onPanel}>{result.score}</T>
+          </Rings>
+        )} />
         <View style={{ flex: 1 }}>
           <T variant="title" color={colors[verdictColor[result.verdict]]}>{result.verdict}</T>
           <T color={colors.onPanelMuted}>
@@ -253,7 +265,7 @@ function Compare({ session, previous }: { session: Session; previous?: Session }
 
 const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  verdict: { flexDirection: 'row', alignItems: 'center', gap: space.xl, backgroundColor: colors.panel },
+  verdict: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.md, backgroundColor: colors.panel },
   finding: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   cell: { flex: 1, textAlign: 'right' },
 }));

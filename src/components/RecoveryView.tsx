@@ -5,9 +5,10 @@ import { tap } from '@/lib/haptics';
 import { useNow } from '@/lib/hooks';
 import { useStore } from '@/lib/store';
 import { fatigue, hottest, muscleNames, muscleStatus, recovery, type Muscle, type MuscleStatus } from '@/lib/training';
-import { makeStyles, radius, space, useTheme } from '@/theme';
+import { makeStyles, space, useTheme } from '@/theme';
 import { BodyModel } from './BodyModel';
 import { HeatBody, HeatLegend } from './HeatBody';
+import { Bar } from './motion';
 import { Card, IconButton, Segments, T } from './ui';
 
 const options = ['Now', '+12 h', '+24 h', '+48 h'] as const;
@@ -80,9 +81,7 @@ function Row({ status, later, divider, picked, onPick }: {
         <T variant="small" color={hoursLeft > 0 ? colors.muted : colors.ink}>{state}</T>
       </View>
       {(hoursLeft > 0 || status.hoursLeft > 0) && (
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${Math.max(recovered * 100, 3)}%`, backgroundColor: hoursLeft > 0 ? heat(0.33 + (1 - recovered) * 0.5) : colors.mid }]} />
-        </View>
+        <Bar value={Math.max(recovered, 0.03)} color={hoursLeft > 0 ? heat(0.33 + (1 - recovered) * 0.5) : colors.mid} />
       )}
       <T variant="small" color={colors.muted}>{worked(status)}</T>
     </Pressable>
@@ -97,6 +96,4 @@ const useStyles = makeStyles(({ colors }) => ({
   divider: { borderTopWidth: 1, borderTopColor: colors.bg },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.sunken },
-  track: { height: 10, borderRadius: radius.pill, backgroundColor: colors.bg, overflow: 'hidden' },
-  fill: { height: 10, borderRadius: radius.pill },
 }));

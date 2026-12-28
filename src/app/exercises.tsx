@@ -9,6 +9,7 @@ import { allExercises, defaultTarget, exercises, type Exercise } from '@/data/ro
 import { light } from '@/lib/device';
 import { fonts } from '@/lib/fonts';
 import { success, tap } from '@/lib/haptics';
+import { useSides } from '@/lib/hooks';
 import { swapExercise, toggleExercise, useStore } from '@/lib/store';
 import { muscleNames, type Muscle } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
@@ -24,6 +25,7 @@ export default function ExercisesScreen() {
   const { to, swap } = useLocalSearchParams<{ to: string; swap?: string }>();
   const target = to === 'routine' ? 'routine' : 'workout';
   const insets = useSafeAreaInsets();
+  const sides = useSides();
   const active = useStore((s) => s.active);
   const draft = useStore((s) => s.draft);
   const own = useStore((s) => s.ownExercises);
@@ -46,21 +48,21 @@ export default function ExercisesScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { paddingTop: insets.top + space.lg }]}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: sides }]}>
         <View style={{ flex: 1 }}>
           <T variant="title">{swap ? 'Do this instead' : 'Exercises'}</T>
           <T variant="small" color={colors.muted} numberOfLines={1}>{swap ? `In place of ${swap}` : `${added.size} selected. Tap one for help.`}</T>
         </View>
         <IconButton name={swap ? 'close' : 'checkmark'} label={swap ? 'Keep the exercise' : 'Done adding'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/workouts'))} />
       </View>
-      <View style={styles.search}>
+      <View style={[styles.search, { marginHorizontal: sides }]}>
         <Ionicons name="search" size={20} color={colors.muted} />
         <TextInput
           value={query} onChangeText={setQuery} placeholder={`Search ${exercises.length + own.length} exercises`}
           accessibilityLabel="Search exercises" placeholderTextColor={colors.muted} autoCorrect={false} style={styles.input}
         />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={styles.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={[styles.chips, { paddingHorizontal: sides }]}>
         {muscles.map((m) => <Chip key={m} label={muscleNames[m]} selected={m === muscle} onPress={() => setMuscle(m === muscle ? null : m)} />)}
       </ScrollView>
       <FlatList
@@ -71,7 +73,7 @@ export default function ExercisesScreen() {
         getItemLayout={(_, index) => ({ length: ROW, offset: ROW * index, index })}
         initialNumToRender={10} windowSize={light ? 5 : 7} removeClippedSubviews
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: insets.bottom + space.xl }}
+        contentContainerStyle={{ paddingHorizontal: sides, paddingBottom: insets.bottom + space.xl }}
         ListEmptyComponent={<T color={colors.muted}>No exercises match. Try fewer words or another muscle.</T>}
         ListFooterComponent={(
           <Button title="Make your own exercise" icon="add" bg={colors.surface} style={{ marginTop: space.xl }}
@@ -116,13 +118,13 @@ const Row = memo(function Row({ exercise, added, logged, to, swap }: { exercise:
 
 const useStyles = makeStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xl },
+  header: { flexDirection: 'row', alignItems: 'center' },
   search: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: space.xl, marginTop: space.lg,
+    flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.lg,
     paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: colors.surface,
   },
   input: { flex: 1, minWidth: 0, height: 52, ...fonts.regular, fontSize: 16, color: colors.ink },
-  chips: { gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.md },
+  chips: { gap: space.sm, paddingVertical: space.md },
   open: { flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: space.md },
   tick: { width: 52, height: '100%', alignItems: 'flex-end', justifyContent: 'center' },
   row: { height: ROW, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.sunken },

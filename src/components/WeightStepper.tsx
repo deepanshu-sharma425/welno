@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { fonts } from '@/lib/fonts';
 import { number, useWeight } from '@/lib/format';
-import { tap } from '@/lib/haptics';
 import { heaviest, liftNumber, readLift } from '@/lib/scale';
 import { useStore } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { useTyping } from './TypedReading';
-import { IconButton, T } from './ui';
+import { IconButton, T, Touch } from './ui';
 
 type Props = {
   label: string;
@@ -39,13 +38,9 @@ export function WeightStepper(props: Props) {
     <View style={styles.row}>
       <T color={dark ? colors.onPanelMuted : colors.muted} style={{ flex: 1 }}>{label}</T>
       <IconButton name="remove" label={`Less ${label.toLowerCase()}`} disabled={kg <= 0} onPress={() => onChange(weight.step(kg, -1))} bg={bg} color={color} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${value}. Type it instead.`}
-        style={({ pressed }) => [styles.value, { backgroundColor: bg }, pressed && { opacity: 0.75 }]} onPress={() => {
-          tap();
-          turn(true);
-        }}>
+      <Touch accessibilityLabel={`${label}, ${value}. Type it instead.`} style={[styles.value, { backgroundColor: bg }]} onPress={() => turn(true)}>
         <T variant="label" color={color} numberOfLines={1}>{value}</T>
-      </Pressable>
+      </Touch>
       <IconButton name="add" label={`More ${label.toLowerCase()}`} onPress={() => onChange(weight.step(kg, 1))} bg={bg} color={color} />
     </View>
   );

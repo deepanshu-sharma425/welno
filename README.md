@@ -55,19 +55,21 @@
 **Train**
 
 - Log sets, drop sets, holds, and walks and runs with their speed and slope, from 897 exercises, nearly all with written steps and a clear 3D picture of the start and end positions, with the muscles it works in red.
+- Step to the next weight you can load, or tap the number and type any weight, such as 41.75 kg.
+- For barbell lifts, see which plates go on each side, and the loaded bar in 3D.
 - The rest timer starts itself, picks a rest that suits the exercise, and can alert you while the phone is locked.
 - Swap an exercise when a machine is taken, link two into a superset, and add your own exercises.
 - Lighter warm-up sets are worked out before the first heavy one. After a set you can say how many reps you had left, which changes the next weight.
 - Keep a note with an exercise, such as the seat height, or with a whole workout.
 - Follow one of 6 programmes of 6 to 8 weeks, with a lighter week now and then if you like.
 - Get reminded on the days you want to train.
-- Each exercise shows what you did last time and when to go up in weight. A new record gets a cheer.
+- Each exercise shows what you did last time and when to go up in weight. A new record gets confetti.
 - Start from 8 ready-made plans, make your own routines, or let the app build a workout from your time, your equipment and the muscles that have recovered.
 - Rate how a muscle felt, and the next workout’s number of sets goes up or down to match.
 
 **Know if it was good**
 
-- Every workout gets a score for *your* goal (build muscle, lose fat or get stronger), with the changes that would help most.
+- Every workout gets a medal with its score for *your* goal (build muscle, lose fat or get stronger), and the changes that would help most.
 - A coach writes a short note about the workout, using the actual numbers.
 - Ask the coach anything about your own training and food. It sees what you have logged.
 - Share a finished workout as a picture.
@@ -92,19 +94,22 @@
 - Graphs over one month to a year: body weight against your target, how much stronger you’re getting over all your lifts, and the weight lifted, calories and training time of each week.
 - With Health Connect on an Android phone, your steps for every day, with the distance, the calories, your average and your best day. They’re saved with your account, so the website shows them too.
 - Your streak of weeks sits in the top corner of Home.
-- Three 3D models change as you train: a body that lights up where you worked, a barbell loaded with the plates you lifted, and a trophy that fills.
+- 3D models that change with what you do: rings of beads light up on the way to the day’s goals, an apple fills with what you eat and a bottle with what you drink, a body lights up where you trained, a barbell holds the plates you lifted, and a trophy fills with everything you’ve ever lifted. Turn them with a finger.
 - Body measurements over time, and progress photos side by side. The photos never leave the phone.
 - Log your exact weight: turn the dial by tenths, or tap the number and type it. Set a target, and look back at every weigh-in.
 - Records for every exercise, and comparisons with last week.
 
 **Make it yours**
 
+- Tap the menu at the bottom, or hold it and slide to the page you want. Your profile is in the top corner.
 - Vibrations for taps, dials, finished sets and records, with an off switch in Settings.
 - Light and dark, six colours, metric or imperial.
 - An Android home screen widget with your week, the next workout and the calories left.
 - Export workouts, food, steps and measurements as files for Excel or Google Sheets.
 - Works without a connection: what you log is saved on the phone first and backed up later.
-- Lighter on Android phones with 4 GB of memory or less: 3D is drawn smaller and less often, and pictures leave memory while the app is in the background. On a virtual phone with 2 GB and Android 9, it used about 100 MB on Home and 170 MB after opening nine screens.
+- The same on every phone and browser you log in on. What you change on one shows up on the others.
+- Moves less when your phone is set to reduce motion.
+- Lighter on Android phones with 4 GB of memory or less: 3D is drawn smaller and less often, and pictures leave memory while the app is in the background. On a virtual phone with 2 GB and Android 9, with three months of workouts, it used about 180 MB on Home and 220 MB with all five pages open.
 
 ## More screenshots
 
@@ -268,12 +273,15 @@ One codebase makes the Android app, the website and the server.
 | Barcodes | `expo-camera`, and Open Food Facts for the numbers |
 | Widget | `expo-widgets`, on Android only |
 | Workout score | Our own small neural networks, running on the phone |
-| 3D models | Our own shapes and lighting on `expo-gl`, about 5,500 to 40,000 triangles each |
+| 3D models | Our own shapes and lighting on `expo-gl`, about 5,500 to 31,000 triangles each |
+| Movement | Reanimated and Gesture Handler |
 | Steps, sleep and heart rate | Android Health Connect |
 | Storage on the phone | SQLite, and secure storage for the login |
 | Updates to installed apps | Expo Update, on Android |
 
 **Nothing gets lost in the gym.** Each set goes into a table on the phone the moment it’s logged. It’s sent when there’s a connection, and sending it twice changes nothing. If the app closes halfway through a workout, or you switch phones that day, the workout is picked up from its logged sets.
+
+**Every device stays in step.** The app sends each change together with how that thing was before. If another device changed it first, the server saves nothing and sends its newer version back. The app then joins the two: changes to different things are both kept, and if both changed the same thing, the one made here wins. This happens a moment after a change, when the app opens or comes back to the front, and when the connection returns. The rules are in [`merge.ts`](src/lib/merge.ts).
 
 ## Run it yourself
 
@@ -359,6 +367,8 @@ Add the values from `.env.local` to the project’s **production** environment o
 npm run deploy
 ```
 
+If the tables in [`db/schema.sql`](db/schema.sql) changed, run `npm run db:migrate` first. New columns need a default value, so that the old server keeps working until the new one is online.
+
 This builds the site and puts it online with those settings. If you run `eas deploy` yourself, keep `--environment production`. Without it your local settings are used and nobody can log in.
 
 ### Android file
@@ -399,12 +409,12 @@ This makes an unsigned `.ipa`, without an Apple developer account. The steps are
 ```text
 src/
   app/          Screens. Each file is one page or route
-    (tabs)/     Home, Workouts, Recovery, Food, Stats, Profile
-    api/        The server: login, workouts, sets, food, profile, coach, meal photos and voice
-  components/   Buttons, cards, charts, rings, dials and the 3D view
+    (tabs)/     Home, Workouts, Recovery, Food, Stats
+    api/        The server: login, syncing, sets, coach, meal photos and voice
+  components/   Buttons, cards, charts, dials, the menu, movement and the 3D view
   lib/          Training, calorie, food and sync logic, mostly plain functions
   ml/           The workout score and its trained networks
-  models/       Shapes of the 3D body, barbell, dumbbell and trophy, and their lighting
+  models/       Shapes of the 3D models, and their lighting
   data/         Exercises, how-to steps, foods, ready-made plans, programmes and the 3D body
   server/       Database, login, daily limits, Groq and email. Never sent to the phone
   widgets/      The Android home screen widget
@@ -424,16 +434,14 @@ Every route except login needs a logged-in account, and only returns that accoun
 | Route | Does |
 | --- | --- |
 | `/api/auth/*` | Sign up, log in, Google, log out |
-| `GET` `POST` `/api/workouts` | Finished workouts and custom routines |
+| `POST` `/api/sync` | Saves what changed on a device, and returns what changed on the others: workouts, routines, food, body details, notes and steps |
 | `GET` `POST` `/api/sets` | Single sets, and an unfinished workout to pick up |
-| `GET` `POST` `/api/food` | Food by day, own foods and saved meals |
-| `GET` `POST` `/api/profile` | Body details, goals and weigh-ins |
-| `GET` `POST` `/api/extras` | Exercise notes, own exercises, measurements and the programme being followed |
-| `GET` `POST` `/api/steps` | Steps for each day. Of two counts for a day, the larger is kept |
 | `POST` `/api/coach` | Writes the note after a workout. 20 a day per person |
 | `POST` `/api/chat` | Answers a question. 15 a day per person |
 | `POST` `/api/meal` | Turns a photo (10 a day) or a recording (15 a day) of a meal into text. Keeps neither |
 | `POST` `/api/account` | Deletes the account and everything in it |
+
+`/api/workouts`, `/api/food`, `/api/profile`, `/api/extras` and `/api/steps` did the work of `/api/sync` up to version 1.1.1. Phones that haven’t updated yet still use them, so they stay for now.
 
 Groq’s free plan allows 100 requests a day for each model (December 2026). [`limits.ts`](src/server/limits.ts) stops everyone together just below that, so the coach, photos and voice cost nothing. With more than a handful of people using them every day, they’ll run out for the day, and the app says so.
 
@@ -449,7 +457,7 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-180 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, the weight dial, the widget, the two Groq keys, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+202 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 
