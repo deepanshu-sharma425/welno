@@ -1,18 +1,19 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { SectionList, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Count, RiseRow, Rising, useOpened } from '@/components/motion';
 import { StepsCard } from '@/components/StepsCard';
+import { StepTargetDial } from '@/components/StepTarget';
 import { Beside } from '@/components/Tile';
-import { Card, IconButton, Page, T } from '@/components/ui';
-import { goals } from '@/data/routines';
+import { Button, Card, IconButton, Page, T } from '@/components/ui';
 import { stepsKm, walkingByDay } from '@/lib/calories';
 import { light } from '@/lib/device';
 import { number, shortDate, useWeight } from '@/lib/format';
+import { success } from '@/lib/haptics';
 import { useNow, useSides } from '@/lib/hooks';
 import { stepMonths } from '@/lib/step-days';
-import { useSteps } from '@/lib/steps';
+import { useSteps, useStepTarget } from '@/lib/steps';
 import { useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
 import { trail, trailPaint } from '@/models/mountain';
@@ -29,13 +30,16 @@ export default function StepsScreen() {
   const sides = useSides();
   const weight = useWeight();
   const { days } = useSteps();
+  const target = useStepTarget();
+  const { target: change } = useLocalSearchParams<{ target?: string }>();
+  const [editing, setEditing] = useState(change === '1');
   const sessions = useStore((s) => s.sessions);
   const profile = useStore((s) => s.profile);
   const months = useMemo(() => stepMonths(days), [days]);
   const all = useMemo(() => months.flatMap((m) => m.data), [months]);
   const burned = useMemo(() => walkingByDay(days, sessions, profile), [days, sessions, profile]);
   const today = days[dayKey(useNow(60_000))] ?? 0;
-  const share = Math.min(today / goals.steps, 1);
+  const share = Math.min(today / target, 1);
   const paint = useMemo(() => trailPaint(share, panelData.steps), [share, panelData]);
   const best = all.reduce((a, b) => (b.steps > (a?.steps ?? 0) ? b : a), all[0]);
 
@@ -58,7 +62,7 @@ export default function StepsScreen() {
                   <View>
                     <T variant="small" color={colors.muted}>Today</T>
                     <T variant="title"><Count to={today} /></T>
-                    <T variant="small" color={colors.muted}>{today >= goals.steps ? 'You reached the top' : `${number(goals.steps - today)} to the top`}</T>
+                    <T variant="small" color={colors.muted}>{today >= target ? 'You reached the top' : `${number(target - today)} to the top`}</T>
                   </View>
                   <View>
                     <T variant="small" color={colors.muted}>Daily average</T>
@@ -67,10 +71,26 @@ export default function StepsScreen() {
                 </Beside>
                 <View style={styles.header}>
                   <Fact label={`Best, ${shortDate(best.at)}`} value={number(best.steps)} />
-                  <Fact label={`Days with ${number(goals.steps)}`} value={`${all.filter((d) => d.steps >= goals.steps).length} of ${all.length}`} />
+                  <Fact label={`Days with ${number(target)}`} value={`${all.filter((d) => d.steps >= target).length} of ${all.length}`} />
                 </View>
               </Card>
             )}
+            <Card style={{ gap: space.lg }}>
+              {editing ? (
+                <>
+                  <StepTargetDial />
+                  <Button title="Done" bg={colors.bg} onPress={() => {
+                    success();
+                    setEditing(false);
+                  }} />
+                </>
+              ) : (
+                <View style={styles.header}>
+                  <Fact label="Daily target" value={`${number(target)} steps`} />
+                  <IconButton name="create-outline" label="Change target" bg={colors.bg} onPress={() => setEditing(true)} />
+                </View>
+              )}
+            </Card>
             </Rising>
           </View>
         }
@@ -81,7 +101,7 @@ export default function StepsScreen() {
           </View>
         )}
         renderItem={({ item, index, section }) => (
-          <RiseRow at={index + 3} opened={opened}><Row date={shortDate(item.at)} steps={item.steps} top={index === 0} bottom={index === section.data.length - 1}
+          <RiseRow at={index + 3} opened={opened}><Row date={shortDate(item.at)} steps={item.steps} share={Math.min(item.steps / target, 1)} top={index === 0} bottom={index === section.data.length - 1}
             detail={`${weight.distance(Math.round(stepsKm(item.steps, profile.cm) * 10) / 10)}, ${number(burned[item.day] ?? 0)} kcal`} /></RiseRow>
         )}
         ListEmptyComponent={<View style={{ marginTop: space.xl }}><StepsCard /></View>}
@@ -100,7 +120,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-const Row = memo(function Row({ date, steps, detail, top, bottom }: { date: string; steps: number; detail: string; top: boolean; bottom: boolean }) {
+const Row = memo(function Row({ date, steps, share, detail, top, bottom }: { date: string; steps: number; /** How much of the target that is. */ share: number; detail: string; top: boolean; bottom: boolean }) {
   const { colors, data } = useTheme();
   const styles = useStyles();
   return (
@@ -112,7 +132,7 @@ const Row = memo(function Row({ date, steps, detail, top, bottom }: { date: stri
         </View>
         <T variant="heading">{number(steps)}</T>
       </View>
-      <View style={styles.track}><View style={[styles.fill, { width: `${Math.min(steps / goals.steps, 1) * 100}%`, backgroundColor: data.steps }]} /></View>
+      <View style={styles.track}><View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: data.steps }]} /></View>
     </View>
   );
 });

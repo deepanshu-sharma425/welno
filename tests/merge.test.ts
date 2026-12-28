@@ -176,6 +176,16 @@ test('changes made on both at the same time are both kept', () => {
   }
 });
 
+test('a step target set on one device wins over a device where nobody has set one', () => {
+  const { phone, web } = pair();
+  web.change({ stepTarget: 7777 });
+  phone.change({ minutes: 60 });
+  web.sync();
+  phone.sync();
+  web.sync();
+  for (const d of [phone, web]) assert.deepEqual([d.s.profile.stepTarget, d.s.profile.minutes], [7777, 60]);
+});
+
 test('what was deleted on one stays deleted on both', () => {
   const { phone, web } = pair();
   phone.routine('push');

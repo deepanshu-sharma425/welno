@@ -92,7 +92,7 @@
 
 - After two weeks of food and weight logs, the app works out what you really burn in a day.
 - Graphs over one month to a year: body weight against your target, how much stronger you’re getting over all your lifts, and the weight lifted, calories and training time of each week. Slide a finger along a graph to read every point.
-- With Health Connect on an Android phone, your steps for every day, with the distance, the calories, your average and your best day. They’re saved with your account, so the website shows them too.
+- With Health Connect on an Android phone, your steps for every day, with the distance, the calories, your average and your best day. Set your own daily target: turn the dial, or type any number. The rings, the mountain and the bars all follow it. Steps are saved with your account, so the website shows them too.
 - Your streak of weeks sits in the top corner of Home.
 - Trophies of nine kinds: streaks, workouts, weight lifted, records, hours, calories, steps, food, and a crown for all-rounders. Each has six levels, from bronze to diamond, and comes out with confetti when you win it. They count everything you’ve logged so far.
 - 3D models that change with what you do: rings of beads light up on the way to the day’s goals, an apple fills with what you eat and a bottle with what you drink, a trail of lights climbs a mountain with your steps, a bathroom scale shows your weight, a body lights up where you trained, a barbell holds the plates you lifted, stairs show the weeks of a programme, and each trophy fills up on the way to its next level. Turn them with a finger.
@@ -479,7 +479,7 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-223 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the trophies, the news about updates, the haptics, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+225 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the trophies, the news about updates, the haptics, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 

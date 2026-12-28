@@ -3,6 +3,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { goals } from '@/data/routines';
 import { workoutGoal } from '@/lib/calories';
 import { number } from '@/lib/format';
+import { useStepTarget } from '@/lib/steps';
 import { useStore } from '@/lib/store';
 import { beadPaint, beads } from '@/models/beads';
 import { makeStyles, space, useTheme } from '@/theme';
@@ -18,10 +19,11 @@ export function Activity({ kcal, minutes, steps, counting, isToday }: { kcal: nu
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const goal = workoutGoal(useStore((s) => s.profile.kg));
+  const target = useStepTarget();
   const [flat, setFlat] = useState(false);
   const rings = useMemo(() => [
-    { progress: kcal / goal, color: panelData.kcal }, { progress: minutes / goals.minutes, color: panelData.minutes }, { progress: steps / goals.steps, color: panelData.steps },
-  ], [kcal, goal, minutes, steps, panelData]);
+    { progress: kcal / goal, color: panelData.kcal }, { progress: minutes / goals.minutes, color: panelData.minutes }, { progress: steps / target, color: panelData.steps },
+  ], [kcal, goal, minutes, steps, target, panelData]);
   const paint = useMemo(() => beadPaint(rings), [rings]);
   const percent = Math.round((kcal / goal) * 100);
   const left = goal - kcal;

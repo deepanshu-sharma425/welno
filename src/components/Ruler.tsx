@@ -1,12 +1,15 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { PixelRatio, Platform, Pressable, ScrollView, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { bump, tap, tick } from '@/lib/haptics';
 import { makeStyles, space, useTheme } from '@/theme';
 import { TypedReading, type Typing } from './TypedReading';
 import { IconButton, T } from './ui';
 
-const GAP = 12;
+const android = Platform.OS === 'android';
+// Android snaps to whole pixels and drops the rest, so anything in between would leave the needle further off with every mark.
+const GAP = android ? PixelRatio.roundToNearestPixel(12) : 12;
+const SNAP = android ? GAP + 0.01 : GAP;
 const AHEAD = 4;
 
 type Props = {
@@ -135,7 +138,7 @@ export function Ruler({ label, count, every, value, format, mark, onChange, live
           <ScrollView
             ref={scroller} horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled
             contentOffset={{ x: start * GAP, y: 0 }} onLayout={() => scroller.current?.scrollTo({ x: saved.current * GAP, animated: false })}
-            snapToInterval={GAP} decelerationRate="normal" scrollEventThrottle={16} onScroll={onScroll}
+            snapToInterval={SNAP} decelerationRate="normal" scrollEventThrottle={16} onScroll={onScroll}
           >
             <View style={{ width: (count - 1) * GAP + width, height: 72 }}>
               {chunks.map((c) => (

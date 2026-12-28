@@ -8,6 +8,7 @@ import { ConnectGoogle } from '@/components/ConnectGoogle';
 import { ExportData } from '@/components/ExportData';
 import { LogOut } from '@/components/LogOut';
 import { RemindPicker } from '@/components/RemindPicker';
+import { StepTargetDial } from '@/components/StepTarget';
 import { Button, Card, IconButton, PrivacyLink, Screen, Segments, Stepper, T } from '@/components/ui';
 import { number } from '@/lib/format';
 import { get, saveFoodGoals, saveProfile, setLook, useStore } from '@/lib/store';
@@ -71,6 +72,7 @@ export default function SettingsScreen() {
         <Segments options={['Metric', 'Imperial'] as const} value={units} onChange={(u) => saveProfile({ units: u })} />
       </Section>
       <Section title="About you"><AboutYou /></Section>
+      <Section title="Daily steps"><Card><StepTargetDial /></Card></Section>
       <FoodGoals />
       <Section title="Export your data"><ExportData /></Section>
       <Section title="Account">

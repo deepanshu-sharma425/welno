@@ -1,14 +1,14 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { goals } from '@/data/routines';
 import { walkingKcal } from '@/lib/calories';
 import { number, useWeight } from '@/lib/format';
-import { connectSteps, useSteps } from '@/lib/steps';
+import { connectSteps, useSteps, useStepTarget } from '@/lib/steps';
 import { useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
 import { space, useTheme } from '@/theme';
 import { BarChart } from './BarChart';
-import { Button, Card, T } from './ui';
+import { Button, Card, T, Touch } from './ui';
 
 const copy = {
   checking: ['Checking for step data', null],
@@ -53,14 +53,19 @@ export function StepsCard() {
 export function StepsWeek({ days, selected, onSelect }: { days: Date[]; selected: string; onSelect: (day: string) => void }) {
   const { colors, data } = useTheme();
   const { status, days: all } = useSteps();
+  const target = useStepTarget();
   const keys = days.map(dayKey);
   const steps = all[selected] ?? 0;
   const again = status === 'connected' || status === 'checking' || status === 'unsupported' ? null : copy[status];
   return (
     <Card style={{ gap: space.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <T variant="heading" style={{ flex: 1 }}>Steps</T>
-        <T color={colors.muted}>{number(steps)} of {number(goals.steps)}</T>
+        <Touch accessibilityLabel={`${number(steps)} of ${number(target)} steps. Change your target.`} hitSlop={12} onPress={() => router.push('/steps?target=1')}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <T color={colors.muted}>{number(steps)} of {number(target)}</T>
+          <Ionicons name="pencil" size={14} color={colors.muted} />
+        </Touch>
       </View>
       <BarChart height={84} slides={false} color={data.steps} selected={keys.indexOf(selected)} onSelect={(i) => onSelect(keys[i])} bars={days.map((d, i) => ({
         label: d.toLocaleDateString('en', { weekday: 'short' }), value: all[keys[i]] ?? 0,

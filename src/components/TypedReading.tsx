@@ -9,6 +9,8 @@ export type Typing = {
   /** What the box starts with. */
   text: string;
   unit: string;
+  /** For counting, without a point. The unit is only next to the box for measures. */
+  whole?: boolean;
   /** What fits, such as "30 to 250 kg". */
   range: string;
   /** Takes what was typed. False when it can't be used. */
@@ -56,8 +58,9 @@ export function useTyping({ text: given, onType, onBad, live, onClose }: Pick<Ty
   return { text, change, done, refused };
 }
 
+const spoken: Record<string, string> = { kg: 'kilos', lb: 'pounds' };
 /** The reading of a dial, as a box to type in. */
-export function TypedReading({ label, unit, range, onClose, ...rest }: Typing & { label: string; live: boolean; onClose: () => void }) {
+export function TypedReading({ label, unit, whole, range, onClose, ...rest }: Typing & { label: string; live: boolean; onClose: () => void }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { width } = useWindowDimensions();
@@ -68,14 +71,14 @@ export function TypedReading({ label, unit, range, onClose, ...rest }: Typing & 
       <View style={styles.side} />
       <View style={styles.middle}>
         {/* Above the box, as the keyboard can cover what's below it. */}
-        <T variant="small" accessibilityLiveRegion="polite" color={refused ? colors.error : colors.muted}>{label}: {range}</T>
+        <T variant="small" accessibilityLiveRegion="polite" color={refused ? colors.error : colors.muted} style={{ textAlign: 'center' }}>{label}: {range}</T>
         <View style={styles.number}>
           <TextInput
             autoFocus selectTextOnFocus value={text} onChangeText={change} onBlur={onClose} onSubmitEditing={done} blurOnSubmit={false}
-            accessibilityLabel={`${label} in ${unit === 'kg' ? 'kilos' : 'pounds'}`} keyboardType="decimal-pad" returnKeyType="done" maxLength={6} maxFontSizeMultiplier={1.3}
+            accessibilityLabel={`${label} in ${spoken[unit] ?? unit}`} keyboardType={whole ? 'number-pad' : 'decimal-pad'} returnKeyType="done" maxLength={whole ? 7 : 6} maxFontSizeMultiplier={1.3}
             style={[styles.box, { fontSize: size, width: size * 4 }]}
           />
-          <T variant="heading" color={colors.muted}>{unit}</T>
+          {!whole && <T variant="heading" color={colors.muted}>{unit}</T>}
         </View>
       </View>
       <IconButton name="checkmark" label={`Use this ${label.toLowerCase()}`} bg={colors.accent} color={colors.onFill} onPress={done} />

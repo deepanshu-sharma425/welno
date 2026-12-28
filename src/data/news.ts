@@ -6,6 +6,12 @@ export type News = { /** The day it came out, with a letter behind it for a seco
 /** What's new in Welno, newest first. The server hands this out too, so a phone can say what a new version brings before it has it. */
 export const news: News[] = [
   {
+    id: '2026-12-28c',
+    items: [
+      { icon: 'footsteps', title: 'Your own step target', text: 'Choose how many steps to aim for in a day. Tap the number next to Steps on Home, then turn the dial or type any number.' },
+    ],
+  },
+  {
     id: '2026-12-28b',
     items: [
       { icon: 'phone-portrait', title: 'More you can feel', text: 'A rest counts down its last three seconds in your hand, 3D models click as they spin, and the menu, dials, switches and trophies each have a feel of their own.' },

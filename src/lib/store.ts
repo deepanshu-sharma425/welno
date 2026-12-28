@@ -88,6 +88,8 @@ export type State = {
     /** What the workout generator may use, and how long it plans for. */
     gear: Gear[];
     minutes: number;
+    /** Steps to walk in a day. Missing until someone sets it, so that it wins over a device where nobody has. */
+    stepTarget?: number;
     /** True once first-time setup is finished. */
     ready: boolean;
   };

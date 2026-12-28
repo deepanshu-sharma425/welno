@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { goals } from '@/data/routines';
 import { syncSoon } from './api';
 import { health, source } from './health';
 import { get, saveSteps, useStore } from './store';
@@ -36,6 +37,9 @@ const steps = source(['Steps'], {}, async () => {
 const { use: useStatus, refresh, connect } = steps;
 export const connectSteps = connect;
 export const refreshSteps = refresh;
+
+/** Steps to walk in a day. */
+export const useStepTarget = () => useStore((s) => s.profile.stepTarget ?? goals.steps);
 
 /** The state of Health Connect, and every day saved so far. Days counted on a phone also show on the web. */
 export function useSteps() {

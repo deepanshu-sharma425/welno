@@ -24,6 +24,7 @@ export const setOwnExercises = (list: Exercise[]) => {
 export const allExercises = (mine: Exercise[]) => (mine.length ? [...mine, ...exercises] : exercises);
 export const findExercise = (name: string) => byName.get(name) ?? own.get(name);
 
+/** What to aim for in a day. The steps are for whoever hasn't set their own target. */
 export const goals = { minutes: 30, steps: 10000, water: 8 };
 
 const startKg: Record<string, number> = {
