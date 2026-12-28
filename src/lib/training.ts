@@ -131,10 +131,13 @@ export function categoryOf(kinds: Kind[]): Category {
   return count('cardio') >= count('stretch') ? 'Cardio' : 'Mobility';
 }
 
-/** Next step of a drop set: about 20% lighter, or fewer reps when there is no weight to remove. */
-export function nextDrop({ reps, kg, seconds }: Part): Part {
+/**
+ * Next step of a drop set: about 20% lighter, or fewer reps when there is no weight to remove. `round` gives the nearest weight that
+ * can be loaded, and `lighter` the next one down, in the person's own units.
+ */
+export function nextDrop({ reps, kg, seconds }: Part, round = (x: number) => Math.round(x / 2.5) * 2.5, lighter = (x: number) => Math.max(0, x - 2.5)): Part {
   if (kg <= 0) return { reps: Math.max(1, Math.floor(reps * 0.7)), kg: 0, seconds };
-  return { reps, kg: Math.max(0, Math.min(Math.round((kg * 0.8) / 2.5) * 2.5, kg - 2.5)), seconds };
+  return { reps, kg: Math.min(round(kg * 0.8), lighter(kg)), seconds };
 }
 
 /** Hard sets that a minute of cardio tires a muscle like. A rough guide: walking hardly does, and sprints do most. First match wins. */

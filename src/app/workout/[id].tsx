@@ -82,7 +82,7 @@ export default function WorkoutDetailScreen() {
               <View style={{ flex: 1, gap: 2 }}>
                 <T variant="label">{e.name}</T>
                 <T variant="small" color={colors.muted}>
-                  {e.sets} × {e.seconds ? duration(e.seconds) : `${e.reps} reps`}{kg ? `, ${weight.show(kg)}` : ''}{e.link && i < routine.items.length - 1 ? ', superset with the next one' : ''}
+                  {e.sets} × {e.seconds ? duration(e.seconds) : `${e.reps} reps`}{kg ? `, ${weight.lift(kg)}` : ''}{e.link && i < routine.items.length - 1 ? ', superset with the next one' : ''}
                 </T>
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />

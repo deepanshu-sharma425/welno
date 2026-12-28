@@ -98,7 +98,7 @@ export default function GenerateScreen() {
                       <View style={{ flex: 1 }}>
                         <T variant="label" numberOfLines={2}>{item.name}</T>
                         <T variant="small" color={colors.muted}>
-                          {item.sets} × {item.seconds ? duration(item.seconds) : `${item.reps} reps`}{item.kg ? `, ${weight.show(item.kg)}` : ''}
+                          {item.sets} × {item.seconds ? duration(item.seconds) : `${item.reps} reps`}{item.kg ? `, ${weight.lift(item.kg)}` : ''}
                         </T>
                       </View>
                     </Touch>

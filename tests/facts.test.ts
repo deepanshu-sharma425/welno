@@ -7,7 +7,7 @@ import type { Session } from '../src/lib/training.ts';
 
 const DAY = 86_400_000;
 const now = new Date(2026, 5, 18, 18).getTime(); // a Thursday
-const words = { show: (kg: number) => `${kg} kg` };
+const words = { show: (kg: number) => `${kg} kg`, lift: (kg: number) => `${kg} kg` };
 const session = (daysAgo: number): Session => ({
   id: `d${daysAgo}`, planId: 'p:basics:0', title: 'Full body A', category: 'Strength', plannedMinutes: 40, startedAt: now - daysAgo * DAY, seconds: 2400, effort: 7, kcal: 200,
   exercises: Array.from({ length: 12 }, (_, i) => ({

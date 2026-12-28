@@ -101,6 +101,8 @@ test('advice about effort fits the kind of workout', () => {
 test('drop sets lower the weight, add volume and add heat', () => {
   assert.deepEqual(nextDrop({ reps: 8, kg: 40, seconds: 0 }), { reps: 8, kg: 32.5, seconds: 0 });
   assert.equal(nextDrop({ reps: 8, kg: 2.5, seconds: 0 }).kg, 0);
+  // From a 12 kg dumbbell to 10, not 9.5.
+  assert.equal(nextDrop({ reps: 8, kg: 12, seconds: 0 }, undefined, () => 10).kg, 10);
   assert.equal(nextDrop({ reps: 10, kg: 0, seconds: 0 }).reps, 7);
   const plain = bench(1);
   const drop = { ...plain, sets: [{ parts: [...plain.sets[0].parts, { reps: 8, kg: 32.5, seconds: 0 }] }] };

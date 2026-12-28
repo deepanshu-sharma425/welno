@@ -31,7 +31,7 @@ export default function RecordsScreen() {
   const heaviest = list.filter((r) => r.type === 'weight').reduce<ExerciseRecord | null>((a, r) => (r.kg > (a?.kg ?? 0) ? r : a), null);
 
   const highlights: { label: string; icon: IconName; value: string; detail: string; id?: string }[] = [
-    ...(heaviest ? [{ label: 'Heaviest lift', icon: 'barbell' as const, value: weight.show(heaviest.kg), detail: heaviest.name, id: heaviest.sessionId }] : []),
+    ...(heaviest ? [{ label: 'Heaviest lift', icon: 'barbell' as const, value: weight.lift(heaviest.kg), detail: heaviest.name, id: heaviest.sessionId }] : []),
     ...(best.volume ? [{ label: 'Most lifted in a workout', icon: 'layers' as const, value: weight.show(best.volume.value), detail: date(best.volume.at), id: best.volume.sessionId }] : []),
     ...(best.kcal ? [{ label: 'Most calories burned', icon: 'flame' as const, value: `${number(best.kcal.value)} kcal`, detail: date(best.kcal.at), id: best.kcal.sessionId }] : []),
     ...(best.seconds ? [{ label: 'Longest workout', icon: 'time' as const, value: `${Math.max(1, Math.round(best.seconds.value / 60))} min`, detail: date(best.seconds.at), id: best.seconds.sessionId }] : []),
@@ -82,7 +82,7 @@ function Row({ record: r, fresh }: { record: ExerciseRecord; fresh: boolean }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const weight = useWeight();
-  const value = r.type === 'time' ? duration(r.seconds) : r.type === 'reps' ? `${r.reps} reps` : `${weight.show(r.kg)} × ${r.reps}`;
+  const value = r.type === 'time' ? duration(r.seconds) : r.type === 'reps' ? `${r.reps} reps` : `${weight.lift(r.kg)} × ${r.reps}`;
   return (
     <Touch accessibilityRole="button" onPress={() => open(r.sessionId)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}>
       <ExercisePhoto name={r.name} />

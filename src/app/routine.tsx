@@ -4,27 +4,31 @@ import { Redirect, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { Button, Card, IconButton, Screen, Stepper, T } from '@/components/ui';
+import { WeightStepper } from '@/components/WeightStepper';
 import { minutesFor, type RoutineItem } from '@/data/routines';
 import { sync } from '@/lib/api';
 import { fonts } from '@/lib/fonts';
-import { duration, useWeight } from '@/lib/format';
+import { duration } from '@/lib/format';
 import { remove, success } from '@/lib/haptics';
-import { deleteRoutine, saveDraft, set, useStore, withoutItem } from '@/lib/store';
+import { deleteRoutine, get, saveDraft, set, useStore, withoutItem } from '@/lib/store';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 export default function RoutineScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const weight = useWeight();
   const draft = useStore((s) => s.draft);
   const saved = useStore((s) => s.routines).some((r) => r.id === draft?.id);
   const [confirming, setConfirming] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  /** A weight is being typed that can't be used. */
+  const [bad, setBad] = useState(false);
   if (!draft) return leaving ? null : <Redirect href="/workouts" />;
 
-  const update = (name: string, patch: Partial<RoutineItem>) =>
-    set({ draft: { ...draft, items: draft.items.map((i) => (i.name === name ? { ...i, ...patch } : i)) } });
+  const update = (name: string, patch: Partial<RoutineItem>) => {
+    const now = get().draft;
+    if (now) set({ draft: { ...now, items: now.items.map((i) => (i.name === name ? { ...i, ...patch } : i)) } });
+  };
   const leave = (action: () => void) => {
     setLeaving(true);
     router.dismissTo('/workouts');
@@ -64,8 +68,7 @@ export default function RoutineScreen() {
               <>
                 <Stepper label="Reps" value={String(i.reps)} atMin={i.reps <= 1}
                   onStep={(d) => update(i.name, { reps: Math.max(1, i.reps + d) })} />
-                <Stepper label="Weight" value={i.kg ? weight.show(i.kg) : 'Body'} atMin={i.kg <= 0}
-                  onStep={(d) => update(i.name, { kg: weight.step(i.kg, d) })} />
+                <WeightStepper label="Weight" kg={i.kg} onChange={(kg) => update(i.name, { kg })} onBad={setBad} />
               </>
             )}
             {at < draft.items.length - 1 && (
@@ -85,7 +88,7 @@ export default function RoutineScreen() {
         )}
       </Screen>
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
-        <Button title="Save routine" disabled={!draft.title.trim() || !draft.items.length} onPress={() => {
+        <Button title="Save routine" disabled={bad || !draft.title.trim() || !draft.items.length} onPress={() => {
           success();
           leave(saveDraft);
         }} />

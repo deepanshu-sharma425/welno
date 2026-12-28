@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { syncSoon } from '@/lib/api';
@@ -17,6 +17,7 @@ import { makeStyles, radius, space, useTheme } from '@/theme';
 import { ExercisePhoto } from './ExercisePhoto';
 import { SorePrompt } from './RateMuscle';
 import { Button, Chip, IconButton, Stepper, T, Tool, Touch } from './ui';
+import { WeightStepper } from './WeightStepper';
 
 const same = (a: Part, b: Part) => a.reps === b.reps && a.kg === b.kg && a.seconds === b.seconds && a.km === b.km && a.incline === b.incline;
 
@@ -39,6 +40,9 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
   const [part, setPart] = useState(() => suggestion(sets.length));
   /** The full-weight values to return to after a drop. */
   const [dropFrom, setDropFrom] = useState<Part | null>(null);
+  /** The weight before it was being typed. The warm-up sets wait for the new one, or they would come and go with every digit. */
+  const [typedFrom, setTypedFrom] = useState<number | null>(null);
+  const [bad, setBad] = useState(false);
   const timed = target.seconds > 0;
   const allDone = sets.length >= target.sets;
   const note = useStore((s) => s.exerciseNotes[name]);
@@ -46,6 +50,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
   const secondStep = part.seconds >= 300 ? 60 : 15;
 
   const add = (parts: Part[]) => {
+    Keyboard.dismiss();
     const record = logSet(name, parts);
     if (record) {
       celebrate();
@@ -56,6 +61,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
   };
   const log = () => {
     if (dropFrom) {
+      Keyboard.dismiss();
       success();
       logDrop(name, part);
       setPart(dropFrom);
@@ -70,10 +76,12 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
   const startDrop = () => {
     const before = sets.at(-1)?.parts.at(-1);
     if (!before) return;
+    Keyboard.dismiss();
     setDropFrom(part);
-    setPart(nextDrop(before));
+    setPart(nextDrop(before, weight.round, (kg) => weight.step(kg, -1)));
   };
   const cancelDrop = () => {
+    Keyboard.dismiss();
     if (dropFrom) setPart(dropFrom);
     setDropFrom(null);
   };
@@ -107,7 +115,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
               <T color={colors.onPanel}>{note}</T>
             </Touch>
           )}
-          {cold && sets.length === 0 && !timed && <WarmUp exercise={exercise} kg={part.kg} />}
+          {cold && sets.length === 0 && !timed && <WarmUp exercise={exercise} kg={typedFrom ?? part.kg} />}
           {last && <Advice last={last.log} at={last.at} first={suggestion(0)} target={target} />}
           <View>
             {Array.from({ length: Math.max(target.sets, sets.length) }, (_, i) => {
@@ -152,20 +160,20 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, open, cold, p
             </>
           ) : (
             <>
-              <Stepper dark label={isPair(name) ? 'Weight in each hand' : 'Weight'} value={part.kg ? weight.show(part.kg) : 'Body'} atMin={part.kg <= 0}
-                onStep={(d) => setPart((p) => ({ ...p, kg: weight.step(p.kg, d) }))} />
+              <WeightStepper dark label={isPair(name) ? 'Weight in each hand' : 'Weight'} kg={part.kg} onChange={(kg) => setPart((p) => ({ ...p, kg }))}
+                onBad={setBad} onOpen={(open) => setTypedFrom(open ? part.kg : null)} />
               <Stepper dark label="Reps" value={String(part.reps)} atMin={part.reps <= 1}
                 onStep={(d) => setPart((p) => ({ ...p, reps: Math.max(1, p.reps + d) }))} />
             </>
           )}
           <View style={styles.actions}>
-            <Button title={dropFrom ? 'Log drop' : 'Log set'} onPress={log} bg={dropFrom ? colors.accent : colors.onPanel} color={colors.onFill} style={styles.action} />
+            <Button title={dropFrom ? 'Log drop' : 'Log set'} disabled={bad} onPress={log} bg={dropFrom ? colors.accent : colors.onPanel} color={colors.onFill} style={styles.action} />
             {dropFrom ? (
               <Button title="Cancel" onPress={cancelDrop} bg={colors.panel} color={colors.onPanel} style={styles.action} />
             ) : sets.length === 0 ? (
               <Button title="Remove" onPress={() => removeExercise(name)} bg={colors.panel} color={colors.onPanel} style={styles.action} />
             ) : !timed && (
-              <Button title="Drop set" onPress={startDrop} bg={colors.panel} color={colors.onPanel} style={styles.action} />
+              <Button title="Drop set" disabled={bad} onPress={startDrop} bg={colors.panel} color={colors.onPanel} style={styles.action} />
             )}
           </View>
         </View>
@@ -207,7 +215,7 @@ function WarmUp({ exercise: { name, warm = 0 }, kg }: { exercise: ExerciseLog; k
       <T variant="small" color={colors.onPanelMuted}>Warm up first</T>
       <View style={[styles.actions, { flexWrap: 'wrap' }]}>
         {list.map((s, i) => (
-          <Chip key={i} dark label={`${s.reps} × ${weight.show(s.kg)}`} selected={i < warm} onPress={() => setWarm(name, warm === i + 1 ? i : i + 1)} />
+          <Chip key={i} dark label={`${s.reps} × ${weight.lift(s.kg)}`} selected={i < warm} onPress={() => setWarm(name, warm === i + 1 ? i : i + 1)} />
         ))}
       </View>
     </View>
@@ -252,13 +260,13 @@ function Advice({ last, at, first, target }: { last: ExerciseLog; at: number; fi
   let text = '';
   if (last.kind !== 'reps') text = '';
   else if (target.easy) text = 'This is a lighter week, so keep it easy and leave plenty in the tank.';
-  else if (target.wave && target.reps < last.target.reps && first.kg > top.kg) text = `Your plan drops to ${target.reps} reps, so go up to ${weight.show(first.kg)}.`;
-  else if (top.kg > 0 && first.kg < top.kg) text = `Your plan now has ${target.reps} reps, so start lighter at ${weight.show(first.kg)}.`;
-  else if (step?.kind === 'weight') text = `You hit every rep${step.by > 2.5 ? ' with plenty left' : ''}, so go up to ${weight.show(first.kg)} today.`;
+  else if (target.wave && target.reps < last.target.reps && first.kg > top.kg) text = `Your plan drops to ${target.reps} reps, so go up to ${weight.lift(first.kg)}.`;
+  else if (top.kg > 0 && first.kg < top.kg) text = `Your plan now has ${target.reps} reps, so start lighter at ${weight.lift(first.kg)}.`;
+  else if (step?.kind === 'weight') text = `You hit every rep${step.by > 2.5 ? ' with plenty left' : ''}, so go up to ${weight.lift(first.kg)} today.`;
   else if (step?.kind === 'reps') text = `You hit every rep, so try ${first.reps} today.`;
   else if (step?.kind === 'time') text = `You held every set, so try ${duration(first.seconds)} today.`;
-  else if (spent(last) && top.kg > 0) text = `You had nothing left last time, so stay at ${weight.show(top.kg)}.`;
-  else if (top.kg > 0) text = `Stay at ${weight.show(top.kg)} until all ${last.target.sets} sets reach ${last.target.reps} reps.`;
+  else if (spent(last) && top.kg > 0) text = `You had nothing left last time, so stay at ${weight.lift(top.kg)}.`;
+  else if (top.kg > 0) text = `Stay at ${weight.lift(top.kg)} until all ${last.target.sets} sets reach ${last.target.reps} reps.`;
   return (
     <View style={styles.advice}>
       {step && !target.easy && <Ionicons name="trending-up" size={22} color={colors.accent} />}

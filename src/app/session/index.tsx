@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertPrompt } from '@/components/AlertPrompt';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { RatePrompt, soreOn } from '@/components/RateMuscle';
-import { Button, IconButton, LightStatusBar, T, Touch } from '@/components/ui';
+import { Button, IconButton, LightStatusBar, Scroller, T, Touch } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { clock, describePart, useWeight } from '@/lib/format';
 import { complete, remove } from '@/lib/haptics';
@@ -98,14 +98,14 @@ export default function SessionScreen() {
         </ScrollView>
       ) : (
         <>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+          <Scroller style={styles.content}>
             {active.exercises.map((e, i) => (
               <ExerciseCard key={e.name} exercise={e} open={open === e.name} cold={isCold(active.exercises, i)} partners={partnersOf(i)}
                 last={i === active.exercises.length - 1} sore={sore?.get(e.name)} onToggle={toggle} onRecord={setRecord} />
             ))}
             <Button title="Add exercise" icon="add" bg={colors.panelRaised} color={colors.onPanel}
               onPress={() => router.push('/exercises?to=workout')} />
-          </ScrollView>
+          </Scroller>
           {record && <RecordBanner key={`${record.name}${record.part.kg}${record.part.reps}${record.part.seconds}`} record={record} onDone={hideRecord} />}
           <RatePrompt />
           <RestTimer />

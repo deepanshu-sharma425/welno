@@ -17,11 +17,8 @@ export type Typing = {
   onBad?: (bad: boolean) => void;
 };
 
-/** The reading of a dial, as a box to type in. Closing it passes on what was typed, or puts back what was there if that can't be used. */
-export function TypedReading({ label, live, text: given, unit, range, onType, onBad, onClose }: Typing & { label: string; live: boolean; onClose: () => void }) {
-  const { colors } = useTheme();
-  const styles = useStyles();
-  const { width } = useWindowDimensions();
+/** What happens in a box that is being typed in. Closing it passes on what was typed, or puts back what was there if that can't be used. */
+export function useTyping({ text: given, onType, onBad, live, onClose }: Pick<Typing, 'text' | 'onType' | 'onBad'> & { /** Pass on every change as it's typed. */ live: boolean; onClose: () => void }) {
   // What was there when the box opened. The text given changes along with what is typed.
   const [first] = useState(given);
   const [text, setText] = useState(first);
@@ -56,6 +53,15 @@ export function TypedReading({ label, live, text: given, unit, range, onType, on
   });
   useEffect(() => () => close.current(), []);
 
+  return { text, change, done, refused };
+}
+
+/** The reading of a dial, as a box to type in. */
+export function TypedReading({ label, unit, range, onClose, ...rest }: Typing & { label: string; live: boolean; onClose: () => void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const { width } = useWindowDimensions();
+  const { text, change, done, refused } = useTyping({ ...rest, onClose });
   const size = Math.min(32, width / 12);
   return (
     <View style={styles.row}>

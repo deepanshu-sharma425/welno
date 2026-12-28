@@ -1,6 +1,6 @@
 import { speedOf } from './calories';
 import { nextStep } from './progression';
-import { bodyNumber, LB } from './scale';
+import { bodyNumber, LB, liftNumber, nextLift } from './scale';
 import { useStore, type Profile } from './store';
 import type { ExerciseLog, Part, SetEntry } from './training';
 
@@ -17,12 +17,14 @@ export function weightIn(units: Profile['units']) {
     show: (kg: number) => `${metric ? number(kg, 1) : number(kg * LB)} ${unit}`,
     /** For small differences, where a whole pound is too coarse. */
     fine: (kg: number) => `${number(metric ? kg : kg * LB, 1)} ${unit}`,
+    /** A weight someone lifts, as exactly as it was entered. */
+    lift: (kg: number) => `${number(liftNumber(units, kg), 2)} ${unit}`,
     /** A person's own weight, as exactly as it was entered. */
     body: (kg: number) => `${bodyNumber(units, kg)} ${unit}`,
     /** Turns an amount per kg into one per kg or lb, to two figures. */
     per: (perKg: number) => Number((metric ? perKg : perKg / LB).toPrecision(2)),
-    /** One press of a weight stepper, in kg. */
-    step: (kg: number, dir: 1 | -1) => (metric ? Math.max(0, kg + dir * 2.5) : Math.max(0, (Math.round((kg * LB) / 5) + dir) * 5) / LB),
+    /** The next weight up or down, in kg. */
+    step: (kg: number, dir: 1 | -1) => nextLift(units, kg, dir),
     /** The nearest weight that can be loaded. */
     round: (kg: number) => (metric ? Math.round(kg / 2.5) * 2.5 : (Math.round((kg * LB) / 5) * 5) / LB),
     distance: (km: number) => (metric ? `${number(km, 2)} km` : `${number(km / MILE, 2)} miles`),
@@ -39,7 +41,7 @@ export const clock = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 };
 export const describePart = (p: Part, w: Weight) => {
-  if (!p.seconds) return p.kg ? `${p.reps} × ${w.show(p.kg)}` : `${p.reps} reps`;
+  if (!p.seconds) return p.kg ? `${p.reps} × ${w.lift(p.kg)}` : `${p.reps} reps`;
   const kmh = speedOf(p);
   return `${duration(p.seconds)}${kmh ? ` at ${w.speed(kmh)}` : ''}${p.incline ? `, ${number(p.incline, 1)}% incline` : ''}`;
 };
@@ -53,7 +55,7 @@ export function describeNext(e: ExerciseLog, w: Weight): string | null {
   if (!step) return null;
   if (step.kind === 'weight') {
     const once = w.step(Math.max(...e.sets.map((s) => s.parts[0].kg)), 1);
-    return `Go up to ${w.show(step.by > 2.5 ? w.step(once, 1) : once)}`;
+    return `Go up to ${w.lift(step.by > 2.5 ? w.step(once, 1) : once)}`;
   }
   return step.kind === 'reps' ? `Add ${step.by} ${step.by === 1 ? 'rep' : 'reps'} a set` : `Hold ${step.by} seconds longer`;
 }

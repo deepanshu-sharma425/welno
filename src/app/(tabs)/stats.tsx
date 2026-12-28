@@ -129,7 +129,7 @@ function Strength() {
                 <View style={[styles.pick, b.name === name && { backgroundColor: colors.accent }]} />
                 <View style={{ flex: 1 }}>
                   <T variant="label">{b.name}</T>
-                  <T variant="small" color={colors.muted}>Best set {b.reps} × {weight.show(b.kg)}</T>
+                  <T variant="small" color={colors.muted}>Best set {b.reps} × {weight.lift(b.kg)}</T>
                 </View>
                 <T variant="label">{weight.show(b.max)}</T>
               </Pressable>

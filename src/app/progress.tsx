@@ -100,11 +100,11 @@ export default function ProgressScreen() {
             <Card style={{ gap: space.lg }}>
               {tops.length > 1 ? (
                 <Ruler key={lift} label={`${shortDate(top.at)}, ${top.reps} ${top.reps === 1 ? 'rep' : 'reps'}`} buttons={['Earlier workout', 'Later workout']} count={tops.length} every={5} value={tops.indexOf(top)} onChange={setLiftAt}
-                  format={(i) => weight.show(tops[i].kg)} mark={(i) => day(tops[i].at)} />
+                  format={(i) => weight.lift(tops[i].kg)} mark={(i) => day(tops[i].at)} />
               ) : (
                 <View>
                   <T variant="small" color={colors.muted}>{shortDate(top.at)}, {top.reps} {top.reps === 1 ? 'rep' : 'reps'}</T>
-                  <T variant="title">{weight.show(top.kg)}</T>
+                  <T variant="title">{weight.lift(top.kg)}</T>
                 </View>
               )}
               <View style={{ gap: space.xs }}>

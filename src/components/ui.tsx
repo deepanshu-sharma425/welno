@@ -39,23 +39,23 @@ export function Page({ children }: { children: ReactNode }) {
   return <View style={[styles.screen, { paddingTop: insets.top }]}>{children}</View>;
 }
 
+/** A list that keeps the box being typed in above the keyboard. */
+export const Scroller = ({ children, style }: { children: ReactNode; /** For what's inside it. */ style: StyleProp<ViewStyle> }) => (
+  // Android lays the keyboard over the app. With less room, the list scrolls to the box, as it does by itself on an iPhone.
+  <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={space.lg} enabled={Platform.OS === 'android'} style={{ flex: 1 }}>
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={style}>
+      {children}
+    </ScrollView>
+  </KeyboardAvoidingView>
+);
+
 export function Screen({ children, bottomInset = false }: ScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <Page>
-      {/* Android lays the keyboard over the app. With less room, the list scrolls to the box being typed in, as it does by itself on an iPhone. */}
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={space.lg} enabled={Platform.OS === 'android'} style={{ flex: 1 }}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-          contentContainerStyle={{
-            paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.xxl + (bottomInset ? insets.bottom : 0), gap: space.xl,
-          }}
-        >
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <Scroller style={{ paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.xxl + (bottomInset ? insets.bottom : 0), gap: space.xl }}>
+        {children}
+      </Scroller>
     </Page>
   );
 }

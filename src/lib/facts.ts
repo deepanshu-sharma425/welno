@@ -15,13 +15,13 @@ export type Known = {
   };
 };
 /** How weights are written, in the person's own units. */
-type Words = { show: (kg: number) => string };
+type Words = { show: (kg: number) => string; /** The same for a lift, as exactly as it was entered. */ lift: (kg: number) => string };
 
 const DAY = 86_400_000;
 const setText = (s: SetEntry, w: Words) => {
   const [p] = s.parts;
   const left = s.rir === undefined ? '' : ` with ${s.rir} left`;
-  return `${p.seconds ? `${p.seconds} sec` : p.kg ? `${p.reps} x ${w.show(p.kg)}` : `${p.reps} reps`}${left}`;
+  return `${p.seconds ? `${p.seconds} sec` : p.kg ? `${p.reps} x ${w.lift(p.kg)}` : `${p.reps} reps`}${left}`;
 };
 const rounded = (m: Macros) => ({ kcal: Math.round(m.kcal), protein: Math.round(m.protein), carbs: Math.round(m.carbs), fat: Math.round(m.fat) });
 
@@ -56,6 +56,6 @@ export function factsFor({ sessions, food, foodGoals, program, profile }: Known,
       daysAgo: ago(s.startedAt), title: s.title, minutes: Math.round(s.seconds / 60), effortOutOf10: s.effort, ...(s.note && { note: s.note.slice(0, 200) }),
       exercises: s.exercises.filter((e) => e.sets.length).slice(0, 8).map((e) => `${e.name}: ${e.sets.map((x) => setText(x, words)).join(', ')}`),
     })),
-    bestLifts: personalBests(sessions).slice(0, 6).map((b) => `${b.name}: ${b.reps} x ${words.show(b.kg)}`),
+    bestLifts: personalBests(sessions).slice(0, 6).map((b) => `${b.name}: ${b.reps} x ${words.lift(b.kg)}`),
   };
 }
