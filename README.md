@@ -22,7 +22,7 @@
 <table>
   <tr>
     <td><img src="docs/screenshots/welcome.png" width="200" alt="Welcome screen with a turning 3D dumbbell"></td>
-    <td><img src="docs/screenshots/home.png" width="200" alt="Home screen with the streak in the top corner, activity rings, calories and minutes"></td>
+    <td><img src="docs/screenshots/home.png" width="200" alt="Home screen with the profile and streak in the top corner, rings of 3D beads for the day’s goals, and the menu"></td>
     <td><img src="docs/screenshots/workout.png" width="200" alt="A workout in progress, asking how many reps were left, with the rest timer running"></td>
     <td><img src="docs/screenshots/recovery.png" width="200" alt="3D body with every muscle drawn, showing which are tired and which have recovered"></td>
   </tr>
@@ -115,69 +115,75 @@
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/score.png" width="200" alt="A finished workout scored for the goal, with advice"></td>
+    <td><img src="docs/screenshots/plates.png" width="200" alt="The plates for each side of the bar, and the loaded bar in 3D"></td>
+    <td><img src="docs/screenshots/record.png" width="200" alt="Confetti and a banner for a new record during a workout"></td>
+    <td><img src="docs/screenshots/score.png" width="200" alt="A finished workout with its score on a 3D medal, the new records and advice"></td>
     <td><img src="docs/screenshots/coach.png" width="200" alt="The coach’s note about a workout"></td>
-    <td><img src="docs/screenshots/generate.png" width="200" alt="Building a workout from time, equipment and recovered muscles"></td>
-    <td><img src="docs/screenshots/exercise.png" width="200" alt="How to do an exercise, with a picture and steps"></td>
   </tr>
   <tr>
+    <td align="center">Plates on the bar</td>
+    <td align="center">New record</td>
     <td align="center">Workout score</td>
     <td align="center">Coach’s note</td>
-    <td align="center">Build a workout</td>
-    <td align="center">How to do it</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/food.png" width="200" alt="Today’s food with calories, protein, carbs and fat"></td>
+    <td><img src="docs/screenshots/generate.png" width="200" alt="Building a workout from time, equipment and recovered muscles"></td>
+    <td><img src="docs/screenshots/exercise.png" width="200" alt="How to do an exercise, with a picture and steps"></td>
+    <td><img src="docs/screenshots/programme.png" width="200" alt="A programme of 8 weeks with the next workout and the weeks already done"></td>
+    <td><img src="docs/screenshots/readiness.png" width="200" alt="How ready you are today, from sleep, resting heart rate and heart rate variability"></td>
+  </tr>
+  <tr>
+    <td align="center">Build a workout</td>
+    <td align="center">How to do it</td>
+    <td align="center">Programme</td>
+    <td align="center">Readiness</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/food.png" width="200" alt="Today’s food with a 3D apple that fills up, calories, protein, carbs and fat"></td>
+    <td><img src="docs/screenshots/water.png" width="200" alt="Glasses of water today, with a 3D bottle that fills up"></td>
     <td><img src="docs/screenshots/burn.png" width="200" alt="What the person really burns in a day, from their food and weight"></td>
     <td><img src="docs/screenshots/weight.png" width="200" alt="Weight over three months as a graph, with the target as a dotted line"></td>
-    <td><img src="docs/screenshots/stats.png" width="200" alt="Strength over three months as a graph, with how much each lift went up"></td>
   </tr>
   <tr>
     <td align="center">Food</td>
+    <td align="center">Water</td>
     <td align="center">Real daily burn</td>
     <td align="center">Weight graph</td>
-    <td align="center">Strength graph</td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/stats.png" width="200" alt="Strength over three months as a graph, with how much each lift went up"></td>
     <td><img src="docs/screenshots/muscles.png" width="200" alt="3D body lit up by the sets done this week"></td>
     <td><img src="docs/screenshots/strength.png" width="200" alt="3D barbell loaded with the person’s heaviest set"></td>
     <td><img src="docs/screenshots/trophy.png" width="200" alt="3D trophy filling up with the total weight lifted"></td>
-    <td><img src="docs/screenshots/dark.png" width="200" alt="Home screen in dark mode"></td>
   </tr>
   <tr>
+    <td align="center">Strength graph</td>
     <td align="center">Muscles this week</td>
     <td align="center">Heaviest lift</td>
     <td align="center">Total lifted</td>
-    <td align="center">Dark mode</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/programme.png" width="200" alt="A programme of 8 weeks with the next workout and the weeks already done"></td>
     <td><img src="docs/screenshots/steps.png" width="200" alt="Steps for each day, with the average and the best day"></td>
-    <td><img src="docs/screenshots/readiness.png" width="200" alt="How ready you are today, from sleep, resting heart rate and heart rate variability"></td>
     <td><img src="docs/screenshots/chat.png" width="200" alt="Asking the coach what to train today"></td>
-  </tr>
-  <tr>
-    <td align="center">Programme</td>
-    <td align="center">Steps by day</td>
-    <td align="center">Readiness</td>
-    <td align="center">Ask the coach</td>
-  </tr>
-  <tr>
     <td><img src="docs/screenshots/meal.png" width="200" alt="Foods and amounts found in a photo of a meal, to check before adding them"></td>
     <td><img src="docs/screenshots/barcode.png" width="200" alt="A scanned pack of noodles with its calories, protein, carbs and fat"></td>
-    <td><img src="docs/screenshots/body.png" width="200" alt="Progress photos and a graph of waist measurements"></td>
-    <td><img src="docs/screenshots/share.png" width="200" alt="A finished workout as a picture to share"></td>
   </tr>
   <tr>
+    <td align="center">Steps by day</td>
+    <td align="center">Ask the coach</td>
     <td align="center">Meal photo</td>
     <td align="center">Barcode</td>
-    <td align="center">Photos and measurements</td>
-    <td align="center">Share a workout</td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/body.png" width="200" alt="Progress photos and a graph of waist measurements"></td>
+    <td><img src="docs/screenshots/share.png" width="200" alt="A finished workout as a picture to share"></td>
+    <td><img src="docs/screenshots/dark.png" width="200" alt="Home screen in dark mode"></td>
     <td><img src="docs/screenshots/widget.png" width="200" alt="The widget on an Android home screen, with the week, the next workout and the calories left"></td>
   </tr>
   <tr>
+    <td align="center">Photos and measurements</td>
+    <td align="center">Share a workout</td>
+    <td align="center">Dark mode</td>
     <td align="center">Widget</td>
   </tr>
 </table>
