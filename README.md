@@ -94,7 +94,8 @@
 - Your streak of weeks sits in the top corner of Home.
 - Three 3D models change as you train: a body that lights up where you worked, a barbell loaded with the plates you lifted, and a trophy that fills.
 - Body measurements over time, and progress photos side by side. The photos never leave the phone.
-- Weight history with a target, records for every exercise and comparisons with last week.
+- Log your exact weight: turn the dial by tenths, or tap the number and type it. Set a target, and look back at every weigh-in.
+- Records for every exercise, and comparisons with last week.
 
 **Make it yours**
 
@@ -189,7 +190,7 @@ Welno isn’t in the Play Store. It’s one file, for Android 8 or newer, on the
 3. If Play Protect says it doesn’t know the app, choose **More details**, then **Install anyway**.
 4. Open Welno and create an account.
 
-To update, install the newer file over the old one. Your data stays.
+From version 1.1.1, Welno updates itself. It fetches what’s new while it’s open and shows it the next time you start it, or when you come back after half an hour. Now and then a bigger change needs a newer file from the download page: install it over the old one and your data stays.
 
 ### On an iPhone or a computer
 
@@ -250,6 +251,7 @@ flowchart LR
   C <--> E["Groq: coach, meal photos, voice"]
   C --> H["Brevo: password emails"]
   C <--> F["Google login"]
+  U["Expo Update"] -->|"new versions"| A
 ```
 
 One codebase makes the Android app, the website and the server.
@@ -269,6 +271,7 @@ One codebase makes the Android app, the website and the server.
 | 3D models | Our own shapes and lighting on `expo-gl`, about 5,500 to 40,000 triangles each |
 | Steps, sleep and heart rate | Android Health Connect |
 | Storage on the phone | SQLite, and secure storage for the login |
+| Updates to installed apps | Expo Update, on Android |
 
 **Nothing gets lost in the gym.** Each set goes into a table on the phone the moment it’s logged. It’s sent when there’s a connection, and sending it twice changes nothing. If the app closes halfway through a workout, or you switch phones that day, the workout is picked up from its logged sets.
 
@@ -291,6 +294,8 @@ DATABASE_URL=
 BETTER_AUTH_SECRET=
 # From Groq
 GROQ_API_KEY=
+# Optional: a second key that shares the work
+GROQ_API_KEY_2=
 # Leave empty on your own computer
 BETTER_AUTH_URL=
 # Only for Google login. See below
@@ -320,6 +325,8 @@ Press `w` for the browser, or scan the code with Expo Go. Google login, Health C
 | `npm run lint` | Checks the code style |
 | `npm run db:migrate` | Creates or updates the database tables. Safe to repeat |
 | `npm run deploy` | Builds the website and server and puts them online |
+| `npm run update "What changed"` | Sends the newest version to Android phones that have the app |
+| `npm run release "What changed"` | Does both |
 | `npm run train` | Trains the score networks again. Needs Python with NumPy |
 
 ### Google login
@@ -364,6 +371,21 @@ This builds on Expo’s computers and gives you a link to the APK. The app talks
 
 For the Play Store, use `--profile production`, which makes an app bundle instead.
 
+### Updates for installed apps
+
+```bash
+npm run release "Faster food search"
+```
+
+This checks the types and runs the tests, puts the website and server online, then sends the same version to every Android phone that has the app, 1.1.1 or newer. `npm run update` leaves the website and server alone. Nobody has to install anything: the app fetches the update while it’s open, and shows it at the next start or when someone comes back after half an hour. It never switches in the middle of a workout.
+
+- **An update can carry** screens, texts, pictures, calculations and fixes.
+- **It can’t carry** a new library with native code, a new permission, another icon, other exercise pictures or a newer Expo version. The command notices, says so and sends nothing. Raise `version` in [`app.json`](app.json), build the Android file again and share that.
+- **Phones update at different times**, so the server has to keep working with the version before.
+- **If an update turns out bad**, `npx eas-cli@latest update:rollback` puts every phone back on the version before it. A screen that can’t be drawn shows **Try again** instead of closing the app, and that button looks for the repaired version.
+
+Expo takes at most 1,000 files in one update, and there are 1,548 exercise pictures. So [`app.json`](app.json) leaves those out, because every installed app already has them, and [`fingerprint.config.js`](fingerprint.config.js) asks for a new app file when they change. The free plan sends updates to 1,000 phones a month (December 2026).
+
 ### iPhone file
 
 ```bash
@@ -389,7 +411,7 @@ src/
 plugins/        Adds the widget to the Android build, and keeps Gradle from looking online for code it already has
 db/             Database tables
 ml/             Training script for the score networks
-scripts/        Database setup, and tools that built the data, pictures and 3D body
+scripts/        Database setup, updates for installed apps, and tools that built the data, pictures and 3D body
 tests/          Tests
 assets/         Icons and exercise pictures
 public/         Google’s proof of who owns the site. Deleting it undoes the check
@@ -415,6 +437,8 @@ Every route except login needs a logged-in account, and only returns that accoun
 
 Groq’s free plan allows 100 requests a day for each model (December 2026). [`limits.ts`](src/server/limits.ts) stops everyone together just below that, so the coach, photos and voice cost nothing. With more than a handful of people using them every day, they’ll run out for the day, and the app says so.
 
+With a second key, each request picks one of the two by chance, and the other steps in when the first is refused or has run out. Groq counts requests for a whole account, so two keys from the same account still share one allowance.
+
 Expo’s free hosting stops a request after 10 calls to other servers, and every database query is one (December 2026). Nothing shows this on your own computer. Setting a new password comes closest, with 9, so count the queries before adding to a route.
 
 The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for users, sessions and login attempts.
@@ -425,7 +449,7 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-170 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, the widget, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+180 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, the weight dial, the widget, the two Groq keys, the set log and its database queries, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 
@@ -434,6 +458,8 @@ npm test
 **Never leaves the phone:** sleep, heart data, progress photos, water and how the app looks.
 
 **Only after the person agrees:** meal photos, recordings and questions to the coach go to Groq.
+
+**When the Android app opens,** it asks Expo for a newer version. Expo gets the IP address, the version, a random number made for that installation and, after a failed start, the error.
 
 **Deleting it all:** Settings has **Delete account**, and `/delete-account` explains it to anyone, as Google Play asks. It removes everything at once.
 

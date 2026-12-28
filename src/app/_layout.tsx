@@ -9,6 +9,7 @@ import About from './about';
 import DeleteAccount from './delete-account';
 import Privacy from './privacy';
 import { Opening } from '@/components/Opening';
+import { Problem } from '@/components/Problem';
 import { backFromGoogle, checkSession, useOpening, wait } from '@/lib/account';
 import { sync, syncNow } from '@/lib/api';
 import { light } from '@/lib/device';
@@ -18,14 +19,17 @@ import { alertAccess, setRestAlert, setTimerOnScreen } from '@/lib/rest-alert';
 import { progressOf } from '@/lib/programs';
 import { setReminders } from '@/lib/reminders';
 import { refreshSteps } from '@/lib/steps';
+import { useNewVersion } from '@/lib/updates';
 import { refreshVitals } from '@/lib/vitals';
 import { updateWidget } from '@/lib/widget';
 import { get, programOf, setRest, useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
 import { getTheme, ThemeContext } from '@/theme';
 
-// Keeps the tabs underneath when a workout is opened from a link.
-export const unstable_settings = { anchor: '(tabs)' };
+// Keeps the tabs underneath when a workout is opened from a link, and the tab bar in place when one screen can't be drawn.
+export const unstable_settings = { anchor: '(tabs)', screenErrorBoundary: Problem };
+/** For anything around the screens. */
+export { Problem as ErrorBoundary };
 
 /** Pages with nothing personal on them. The server can write these out in full, for visitors and checks that don't run JavaScript. */
 const readable: Record<string, () => ReactNode> = { '/about': About, '/privacy': Privacy, '/delete-account': DeleteAccount };
@@ -74,6 +78,12 @@ function useReminders() {
     const next = plan && program ? progressOf(plan, program, get().sessions).next : null;
     setReminders(remind.on && loggedIn ? remind : null, dayKey(last) === today, plan && next ? plan.days[next.day].title : null);
   }, [remind, loggedIn, program, last, today, access]);
+}
+
+/** A component of its own, as it renders again with every step of a download. */
+function NewVersion({ background }: { background: string }) {
+  useNewVersion(background);
+  return null;
 }
 
 export default function RootLayout() {
@@ -149,6 +159,7 @@ export default function RootLayout() {
     <ThemeContext value={theme}>
       <ThemeProvider value={navigation}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
+        <NewVersion background={colors.bg} />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected guard={!account} redirectTo={inside}>
             <Stack.Screen name="welcome" />

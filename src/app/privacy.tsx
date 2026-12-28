@@ -8,7 +8,7 @@ export const generateMetadata = (): Metadata => ({ title: 'Privacy policy | Weln
 
 /** Who to ask about their data. Shown to everyone. */
 const CONTACT = 'chuiwaldeepanshu@gmail.com';
-const UPDATED = '27 December 2026';
+const UPDATED = '28 December 2026';
 
 /** Keep this true: change it whenever the app starts to store or share something else. */
 const parts: { title: string; points: string[] }[] = [
@@ -34,6 +34,7 @@ const parts: { title: string; points: string[] }[] = [
   ] },
   { title: 'Who else handles it', points: [
     'Expo runs our server. Neon keeps our database, in the United States.',
+    'The Android app asks Expo for a newer version when it opens. Expo gets the IP address, the version of the app, a random number made for that installation and, if the app couldn’t open last time, the error. None of it is tied to your account.',
     'Groq writes the coach’s note after a workout. It gets the workout, its score and your goal, but not your name or email.',
     'Brevo sends the email when you forget your password. It gets your email address.',
     'Open Food Facts gets the number of a barcode you scan.',

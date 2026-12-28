@@ -2,7 +2,7 @@
   "expo": {
     "name": "Welno",
     "slug": "fitness-app",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -136,6 +136,17 @@
         "projectId": "2ef6c5e5-4afb-4eb9-9b1c-f8c6a8fefdd8"
       }
     },
-    "owner": "deepanshuchuiwals-team"
+    "owner": "deepanshuchuiwals-team",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2ef6c5e5-4afb-4eb9-9b1c-f8c6a8fefdd8",
+      "assetPatternsToBeBundled": [
+        "!(assets)/**",
+        "assets/!(exercises)/**",
+        "assets/*"
+      ]
+    }
   }
 }
