@@ -61,3 +61,12 @@ create table if not exists step_days (
   steps int not null,                -- the most any of the person's phones counted that day
   primary key (device, day)
 );
+-- When each row last changed, so that a phone can ask for only what is new.
+alter table workouts add column if not exists changed timestamptz not null default now();
+alter table routines add column if not exists changed timestamptz not null default now();
+alter table food_days add column if not exists changed timestamptz not null default now();
+alter table custom_foods add column if not exists changed timestamptz not null default now();
+alter table profiles add column if not exists changed timestamptz not null default now();
+alter table saved_meals add column if not exists changed timestamptz not null default now();
+alter table extras add column if not exists changed timestamptz not null default now();
+alter table step_days add column if not exists changed timestamptz not null default now();

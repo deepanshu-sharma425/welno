@@ -1,15 +1,12 @@
 import { averageKg, previousOf, setCount, volumeKg, type ExerciseLog, type Session } from './training';
 import type { Assessment } from '@/ml/coach';
-import type { SavedMeal } from './meals';
-import type { Food, FoodEntry, Macros } from './nutrition';
 import type { SetRow } from './set-log';
 import { setLog } from './set-store';
-import type { Routine } from '@/data/routines';
 import { sessionHeaders } from './auth-client';
 import { describeNext, describeSet, duration, weightIn, type Weight } from './format';
+import { letter, nothing, outgoing, receive, type News } from './merge';
 import { outcome } from './progression';
-import { mergeSteps, type StepDays } from './step-days';
-import { countKcal, extrasOf, get, needsCount, resumeFrom, set, unsent, type CoachNote, type Profile } from './store';
+import { countKcal, get, needsCount, resumeFrom, set, unsent, type CoachNote } from './store';
 
 /** The server answered, but with a refusal. */
 class Refused extends Error {
@@ -30,12 +27,14 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-const BATCH = 20;
-const STEP_BATCH = 200;
 let syncing: Promise<boolean> | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const [SOONEST, LATEST] = [5_000, 300_000];
 let retryIn = SOONEST;
+/** Ask what changed on the person's other devices, even with nothing to send. True at first, so opening the app always asks. */
+let curious = true;
+/** When the server last said. */
+let told = 0;
 
 /** Backs up anything new. Resolves to false when offline, and then tries again by itself, less and less often. */
 export function sync(): Promise<boolean> {
@@ -51,10 +50,16 @@ export function sync(): Promise<boolean> {
     return ok;
   }).finally(() => (syncing = null)));
 }
+/** For someone coming back to the app: also asks what changed on their other devices, unless it only just did. */
+export function refresh(): Promise<boolean> {
+  // During a workout people come and go all the time, and this is the phone they're using.
+  if (Date.now() - told > (get().active ? 300_000 : 15_000)) curious = true;
+  return sync();
+}
 /** The connection came back, so don't wait for the next retry. */
 export function syncNow() {
   retryIn = SOONEST;
-  void sync();
+  void refresh();
 }
 /** For changes that come in bursts, such as sets. */
 export function syncSoon() {
@@ -62,6 +67,8 @@ export function syncSoon() {
   timer = setTimeout(() => void sync(), 1_500);
 }
 
+/** How often a change may be refused in a row. Once is normal, when two devices changed the same thing. */
+const TRIES = 4;
 async function push(): Promise<boolean> {
   const { account } = get();
   if (!account || account.expired) return false;
@@ -72,44 +79,9 @@ async function push(): Promise<boolean> {
       setLog.sent(rows); // A set changed while this was in flight stays unsent.
       set({ setsWaiting: setLog.waiting() });
     }
-    if (get().profilePending) {
-      const { profile, foodGoals } = get();
-      await call('/api/profile', { profile: { ...profile, foodGoals } });
-      set({ profilePending: get().profile !== profile || get().foodGoals !== foodGoals });
-    }
-    if (get().extrasPending) {
-      const extras = extrasOf(get());
-      await call('/api/extras', { extras });
-      const now = extrasOf(get());
-      set({ extrasPending: (Object.keys(extras) as (keyof typeof extras)[]).some((k) => now[k] !== extras[k]) });
-    }
-    while (get().stepsPending.length) {
-      const { steps, stepsPending } = get();
-      const batch = stepsPending.slice(0, STEP_BATCH);
-      await call('/api/steps', { days: batch.map((day) => ({ day, steps: steps[day] })) });
-      // A day that went up while this was in flight stays pending.
-      set({ stepsPending: get().stepsPending.filter((d) => !batch.includes(d) || get().steps[d] !== steps[d]) });
-    }
-    while (get().pending.length || get().routinesPending) {
-      const { pending, sessions, routines } = get();
-      const batch = pending.slice(0, BATCH);
-      await call('/api/workouts', { sessions: sessions.filter((s) => batch.includes(s.id)), routines });
-      set({
-        pending: get().pending.filter((id) => !batch.includes(id)),
-        // Still pending if a routine changed while this was in flight.
-        routinesPending: get().routines !== routines,
-      });
-    }
-    while (get().foodPending.length || get().customFoodsPending || get().mealsPending) {
-      const { food, foodPending, customFoods, savedMeals } = get();
-      const batch = foodPending.slice(0, BATCH);
-      await call('/api/food', { days: batch.map((day) => ({ day, entries: food[day] ?? [] })), foods: customFoods, meals: savedMeals });
-      set({
-        // A day edited while this was in flight has a new list, so it stays pending.
-        foodPending: get().foodPending.filter((day) => !batch.includes(day) || get().food[day] !== food[day]),
-        customFoodsPending: get().customFoods !== customFoods,
-        mealsPending: get().savedMeals !== savedMeals,
-      });
+    for (let tries = 0; curious || unsent(get()) > get().setsWaiting; ) {
+      if (tries === TRIES) return false;
+      tries = (await exchange()) ? 0 : tries + 1;
     }
     return true;
   } catch {
@@ -117,85 +89,30 @@ async function push(): Promise<boolean> {
   }
 }
 
-/** Downloads the account's data and merges it with what is already here. */
+/** Sends what changed here and takes in what changed elsewhere. False when something was refused, because the server had a newer one. */
+async function exchange(): Promise<boolean> {
+  const { account, since, sent: unanswered } = get();
+  // The first time, listen before saying anything.
+  const sent = unanswered ?? (since ? outgoing(get()) : nothing);
+  if (unsent(get())) set({ sent });
+  const news = await call<News>('/api/sync', letter(sent, get())).catch((error) => {
+    // Turned down, so the server has none of it. Without any answer, it might.
+    if (error instanceof Refused && error.status < 500) set({ sent: null });
+    throw error;
+  });
+  if (get().account?.id !== account?.id) throw new Error('Someone else has logged in');
+  curious = false;
+  told = Date.now();
+  set(receive(get(), sent, news, unanswered !== null, (s, profile) => (needsCount(s) ? countKcal(s, profile) : s)));
+  return !Object.keys(news.docs).some((name) => name in sent.docs) && !news.days.some((d) => d.day in sent.days) && !news.sessions.some((s) => s.id in sent.sessions);
+}
+
+/** Downloads the account's data after a login, and joins it with what is already here. */
 export async function pull(): Promise<void> {
-  const [remote, eaten, { profile: saved }, unfinished, { extras }, { days: walked }] = await Promise.all([
-    call<{ sessions: Session[]; routines: Routine[] }>('/api/workouts'),
-    call<Eaten>('/api/food'),
-    call<{ profile: (Profile & { foodGoals: Macros }) | null }>('/api/profile'),
-    call<{ sets: SetRow[] }>('/api/sets'),
-    call<{ extras: Partial<ReturnType<typeof extrasOf>> | null }>('/api/extras'),
-    call<Walked>('/api/steps'),
-  ]);
-  if (saved && !get().profile.ready) {
-    const { foodGoals, ...profile } = saved;
-    set({ profile: { ...get().profile, ...profile }, foodGoals, profilePending: false });
-  }
-  mergeExtras(extras ?? {});
-  mergeWalked(walked);
-  const { sessions, routines } = get();
-  const stored = new Set(remote.sessions.map((s) => s.id));
-  const have = new Set(sessions.map((s) => s.id));
-  const fetched = remote.sessions.filter((s) => !have.has(s.id));
-  const old = fetched.filter(needsCount).map((s) => s.id);
-  const added = fetched.map((s) => (needsCount(s) ? countKcal(s) : s));
-  const haveRoutine = new Set(routines.map((r) => r.id));
-  set({
-    needsPull: false,
-    sessions: [...sessions, ...added].sort((a, b) => b.startedAt - a.startedAt),
-    routines: [...routines, ...remote.routines.filter((r) => !haveRoutine.has(r.id))],
-    // Whatever was only on this phone now belongs to that backup too.
-    pending: [...sessions.filter((s) => !stored.has(s.id)).map((s) => s.id), ...old],
-    routinesPending: routines.length > 0,
-  });
-  mergeFood(eaten);
+  const [{ sets }] = await Promise.all([call<{ sets: SetRow[] }>('/api/sets'), exchange()]);
+  set({ needsPull: false });
   // A workout started on another phone, or before the app was reinstalled.
-  resumeFrom(unfinished.sets);
-}
-
-/** What is on this phone was written by the same person more recently, so it wins. */
-function mergeExtras({ exerciseNotes = {}, ownExercises = [], measures = {}, program = null }: Partial<ReturnType<typeof extrasOf>>) {
-  const here = extrasOf(get());
-  const names = new Set(here.ownExercises.map((e) => e.name));
-  const days = new Set([...Object.keys(measures), ...Object.keys(here.measures)]);
-  set({
-    exerciseNotes: { ...exerciseNotes, ...here.exerciseNotes },
-    ownExercises: [...here.ownExercises, ...ownExercises.filter((e) => !names.has(e.name))],
-    measures: Object.fromEntries([...days].map((d) => [d, { ...measures[d], ...here.measures[d] }])),
-    program: here.program ?? program,
-    extrasPending: Object.keys(here.exerciseNotes).length + here.ownExercises.length + Object.keys(here.measures).length > 0 || here.program !== null,
-  });
-}
-
-type Walked = { days: { day: string; steps: number }[] };
-function mergeWalked(list: Walked['days']) {
-  const saved: StepDays = Object.fromEntries(list.map((d) => [d.day, d.steps]));
-  const { days: steps } = mergeSteps(get().steps, saved);
-  set({ steps, stepsPending: Object.keys(steps).filter((d) => steps[d] > (saved[d] ?? 0)) });
-}
-/** Brings in the steps that the person's phone has saved, for places that can't count any. */
-export async function pullSteps(): Promise<void> {
-  const { account } = get();
-  if (!account || account.expired) return;
-  const { days } = await call<Walked>('/api/steps');
-  if (get().account?.id === account.id) mergeWalked(days);
-}
-
-type Eaten = { days: { day: string; entries: FoodEntry[] }[]; foods: Food[]; /** Null until this account first saves its meals. */ meals: SavedMeal[] | null };
-function mergeFood({ days, foods, meals }: Eaten) {
-  const { food, customFoods, savedMeals } = get();
-  const kept = new Set(meals?.map((m) => m.id));
-  const merged = { ...food };
-  for (const { day, entries } of days) {
-    const have = new Set(entries.map((e) => e.id));
-    merged[day] = [...entries, ...(food[day] ?? []).filter((e) => !have.has(e.id))];
-  }
-  const names = new Set(customFoods.map((f) => f.name));
-  set({
-    food: merged, customFoods: [...customFoods, ...foods.filter((f) => !names.has(f.name))],
-    foodPending: Object.keys(food), customFoodsPending: customFoods.length > 0,
-    savedMeals: meals ? [...savedMeals.filter((m) => !kept.has(m.id) && !m.id.startsWith('starter-')), ...meals] : savedMeals,
-  });
+  resumeFrom(sets);
 }
 
 const describe = (exercises: ExerciseLog[], w: Weight) =>
@@ -226,7 +143,7 @@ export function fetchNote(s: Session, a: Assessment): Promise<void> {
         exercises: now.exercises.map((e, i) => {
           const log = s.exercises[i];
           const kg = Math.max(0, ...log.sets.map((x) => x.parts[0].kg));
-          const same = kg ? `Stay at ${w.show(kg)}` : log.target.kg ? 'Use your usual weight' : 'Same again';
+          const same = kg ? `Stay at ${w.lift(kg)}` : log.target.kg ? 'Use your usual weight' : 'Same again';
           return { ...e, result: outcome(log), nextTime: `${e.target}. ${describeNext(log, w) ?? same}.` };
         }),
         verdict: a.verdict, score: a.score, mainIssues: a.improvements, previousSession: previous ? digest(previous, w) : null,

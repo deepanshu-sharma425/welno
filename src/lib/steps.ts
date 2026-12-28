@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { Platform } from 'react-native';
-import { pullSteps, syncSoon } from './api';
+import { syncSoon } from './api';
 import { health, source } from './health';
 import { get, saveSteps, useStore } from './store';
 import { dayKey, lastDays } from './training';
@@ -36,17 +35,7 @@ const steps = source(['Steps'], {}, async () => {
 // Named as a hook, or the React compiler would skip it when a screen draws again.
 const { use: useStatus, refresh, connect } = steps;
 export const connectSteps = connect;
-const web = Platform.OS === 'web';
-const PAUSE = 10 * 60_000;
-let pulled = { by: '', at: 0 };
-/** Reads what is new. A browser can't count steps, so it asks the server for the ones the phone counted. */
-export async function refreshSteps() {
-  if (!web) return refresh();
-  const by = get().account?.id ?? '';
-  if (!by || (pulled.by === by && Date.now() - pulled.at < PAUSE)) return;
-  pulled = { by, at: Date.now() };
-  await pullSteps().catch(() => {});
-}
+export const refreshSteps = refresh;
 
 /** The state of Health Connect, and every day saved so far. Days counted on a phone also show on the web. */
 export function useSteps() {

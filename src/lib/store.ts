@@ -12,6 +12,7 @@ import type { Measures, Site } from './body';
 import { targetLike } from './generate';
 import type { WeightTarget } from './insights';
 import { starters, type MealItem, type SavedMeal } from './meals';
+import { newestWeights, remember, type Base, type Sent } from './merge';
 import type { Food, FoodEntry, Macros } from './nutrition';
 import { dayPlan, type ActiveProgram, type Place } from './programs';
 import { bestsIn, recordsBySet } from './records';
@@ -47,7 +48,7 @@ export type Pose = (typeof poses)[number];
 /** A progress photo. The picture itself is a file on this phone, and never leaves it. */
 export type Photo = { id: string; day: string; pose: Pose; /** The account it belongs to. */ owner: string };
 export type ChatLine = { role: 'user' | 'assistant'; text: string; at: number };
-type State = {
+export type State = {
   sessions: Session[];
   routines: Routine[];
   /** The routine being created or edited. */
@@ -93,6 +94,11 @@ type State = {
   account: Account | null;
   /** The account's data couldn't be downloaded at login, so do that before backing anything up. */
   needsPull: boolean;
+  /** How far this device has heard from the server, by the server's clock, and what the server had before the changes still waiting here. */
+  since: number;
+  base: Base;
+  /** What went out without an answer so far. It goes out again as it was, because the server may or may not have it. */
+  sent: Sent | null;
   /** Session ids not backed up yet. */
   pending: string[];
   routinesPending: boolean;
@@ -119,7 +125,7 @@ const initial: State = {
   savedMeals: [], mealsPending: false, setsWaiting: 0,
   profile: { name: null, kg: 70, cm: 170, born: null, sex: null, weights: {}, target: null, units: 'Metric', goal: 'Build muscle', gymDays: 3, gear: ['Dumbbells', 'Barbell', 'Bench', 'Cables', 'Machines', 'Pull-up bar'], minutes: 45, ready: false }, profilePending: false,
   look: { mode: 'System', accent: 'Red', haptics: true, vivid: true, alerts: true, warmUps: true, repsLeft: true, remind: { on: false, days: [0, 2, 4], at: 18 * 60 }, ai: false },
-  account: null, needsPull: false, pending: [], routinesPending: false,
+  account: null, needsPull: false, since: 0, base: { docs: {}, days: {}, sessions: {} }, sent: null, pending: [], routinesPending: false,
   exerciseNotes: {}, ownExercises: [], measures: {}, program: null, extrasPending: false, steps: {}, stepsPending: [], photos: [], chat: [],
 };
 const PREFIX = 'fitness.';
@@ -165,10 +171,24 @@ function save() {
 AppState.addEventListener('change', (next) => {
   if (next !== 'active') save();
 });
-if (typeof window !== 'undefined') window.addEventListener?.('pagehide', save);
+if (typeof window !== 'undefined') {
+  window.addEventListener?.('pagehide', save);
+  // The website is open in another tab, and something changed there. Without this, the two would undo each other's work.
+  window.addEventListener?.('storage', ({ key, newValue }) => {
+    const name = keys.find((k) => PREFIX + k === key);
+    if (!name || newValue === null || unsaved.has(name)) return;
+    const value = JSON.parse(newValue);
+    // Someone logged in or out there, so start again as they left it.
+    if (name === 'account' && value?.id !== state.account?.id) return window.location.reload();
+    state = { ...state, [name]: value };
+    if (name === 'ownExercises') setOwnExercises(state.ownExercises);
+    listeners.forEach((fn) => fn());
+  });
+}
 
 /** Updates the screen first, then writes the parts that changed, once per burst of changes. */
-export function set(patch: Partial<State>) {
+export function set(change: Partial<State>) {
+  const patch = remember(state, change);
   state = { ...state, ...patch };
   if (patch.ownExercises) setOwnExercises(patch.ownExercises);
   for (const key of Object.keys(patch) as (keyof State)[]) unsaved.add(key);
@@ -192,14 +212,9 @@ export function clearAccountData() {
 export const unsent = (s: State) =>
   s.pending.length + s.foodPending.length + s.stepsPending.length + s.setsWaiting + Number(s.routinesPending || s.customFoodsPending || s.mealsPending || s.profilePending || s.extrasPending);
 
-/** The server accepts about two years of these. */
-const WEIGH_INS = 700;
 export function saveProfile(patch: Partial<Omit<Profile, 'weights'>>) {
   const profile = { ...state.profile, ...patch };
-  if (patch.kg !== undefined) {
-    const kept = Object.entries({ ...profile.weights, [dayKey(Date.now())]: patch.kg }).sort(([a], [b]) => a.localeCompare(b));
-    profile.weights = Object.fromEntries(kept.slice(-WEIGH_INS));
-  }
+  if (patch.kg !== undefined) profile.weights = newestWeights({ ...profile.weights, [dayKey(Date.now())]: patch.kg });
   set({ profile, profilePending: true });
 }
 /** Removes a weigh-in entered by mistake. The newest one left becomes the current weight. */
@@ -213,9 +228,7 @@ export const saveFoodGoals = (foodGoals: Macros) => set({ foodGoals, profilePend
 export const setLook = (patch: Partial<Look>) => set({ look: { ...state.look, ...patch } });
 
 // Notes, own exercises, measurements and the programme are backed up together.
-type Extras = Pick<State, 'exerciseNotes' | 'ownExercises' | 'measures' | 'program'>;
-export const extrasOf = ({ exerciseNotes, ownExercises, measures, program }: State): Extras => ({ exerciseNotes, ownExercises, measures, program });
-const saveExtras = (patch: Partial<Extras>) => set({ ...patch, extrasPending: true });
+const saveExtras = (patch: Partial<Pick<State, 'exerciseNotes' | 'ownExercises' | 'measures' | 'program'>>) => set({ ...patch, extrasPending: true });
 
 export function saveExerciseNote(name: string, text: string) {
   const { [name]: _, ...others } = state.exerciseNotes;
@@ -436,7 +449,8 @@ export function finishWorkout(effort: number): string | null {
     id: a.id, planId: a.planId, goal: state.profile.goal, title: a.title, category, plannedMinutes: a.plannedMinutes, startedAt: a.startedAt,
     seconds, effort, kcal: 0, exercises: a.exercises, ...(a.feedback && { feedback: a.feedback }),
   });
-  set({ sessions: [session, ...state.sessions], active: null, pending: [...state.pending, session.id] });
+  // It may have been finished on another device already, with fewer sets.
+  set({ sessions: [session, ...state.sessions.filter((s) => s.id !== a.id)], active: null, pending: [...new Set([...state.pending, a.id])] });
   return session.id;
 }
 
@@ -482,7 +496,7 @@ export const deleteRoutine = (id: string) =>
 /** Picks up a workout from its logged sets alone. */
 export function resumeFrom(rows: SetRow[]) {
   const [first] = rows;
-  if (!first || state.active) return;
+  if (!first || state.active || state.sessions.some((s) => s.id === first.workoutId)) return;
   const workout = { id: first.workoutId, title: first.title, startedAt: first.startedAt };
   const exercises = [...setsFrom(rows)].flatMap(([name, sets]) => {
     const exercise = findExercise(name);
