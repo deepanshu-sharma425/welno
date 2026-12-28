@@ -17,6 +17,8 @@
   <a href="#how-the-numbers-are-worked-out">How the numbers work</a>
 </p>
 
+<p align="center">Made by <a href="https://github.com/deepanshu-sharma425">deepanshu-sharma425</a></p>
+
 <table>
   <tr>
     <td><img src="docs/screenshots/welcome.png" width="200" alt="Welcome screen with a turning 3D dumbbell"></td>
