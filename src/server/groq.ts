@@ -1,7 +1,18 @@
 const URL = 'https://api.groq.com/openai/v1';
-const key = () => ({ Authorization: `Bearer ${process.env.GROQ_API_KEY}` });
 
 const LONGEST_WAIT = 10;
+
+/** Sent with either key, chosen by chance so they share the load. When Groq turns one down or it has run out, the other is tried. */
+async function post(path: string, body: BodyInit, signal: AbortSignal, type?: string): Promise<Response> {
+  const keys = [process.env.GROQ_API_KEY, process.env.GROQ_API_KEY_2].filter(Boolean);
+  if (keys.length > 1 && Math.random() < 0.5) keys.reverse();
+  let response = Response.error();
+  for (const key of keys) {
+    response = await fetch(URL + path, { method: 'POST', signal, body, headers: { Authorization: `Bearer ${key}`, ...(type && { 'Content-Type': type }) } });
+    if (![401, 403, 429].includes(response.status)) break;
+  }
+  return response;
+}
 
 type Message = { role: 'system' | 'user' | 'assistant'; content: string | unknown[] };
 type Ask = {
@@ -20,13 +31,10 @@ export async function ask({ models, messages, temperature, tokens, seconds, effo
   try {
     for (let i = 0; i < models.length; i++) {
       const model = models[i];
-      const response = await fetch(`${URL}/chat/completions`, {
-        method: 'POST', signal, headers: { ...key(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model, messages, temperature, reasoning_effort: effort, max_completion_tokens: tokens,
-          ...(schema && { response_format: { type: 'json_schema', json_schema: { ...schema, strict: true } } }),
-        }),
-      });
+      const response = await post('/chat/completions', JSON.stringify({
+        model, messages, temperature, reasoning_effort: effort, max_completion_tokens: tokens,
+        ...(schema && { response_format: { type: 'json_schema', json_schema: { ...schema, strict: true } } }),
+      }), signal, 'application/json');
       if (response.ok) {
         const result = (await response.json()) as { choices: { message: { content: string | null } }[] };
         return result.choices[0]?.message.content || null;
@@ -57,7 +65,7 @@ export async function transcribe(audio: Blob, name: string, hint: string): Promi
       // Food is searched by its name in English letters, whichever language it was said in.
       form.append('language', 'en');
       form.append('prompt', hint);
-      const response = await fetch(`${URL}/audio/transcriptions`, { method: 'POST', signal, headers: key(), body: form });
+      const response = await post('/audio/transcriptions', form, signal);
       if (response.ok) return ((await response.json()) as { text: string }).text.trim();
       console.error('Groq returned', response.status, 'for', model);
     }
