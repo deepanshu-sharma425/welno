@@ -3,8 +3,15 @@
 import { execFileSync } from 'node:child_process';
 
 const eas = ['eas-cli@latest'];
+const run = (args: string[], show: boolean) => {
+  try {
+    return execFileSync('npx', args, { encoding: 'utf8', stdio: show ? 'inherit' : ['ignore', 'pipe', 'inherit'] });
+  } catch {
+    process.exit(1); // It has already said what went wrong.
+  }
+};
 const read = (args: string[]) => {
-  const text = execFileSync('npx', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  const text = run(args, false);
   return JSON.parse(text.slice(text.search(/[[{]/)));
 };
 
@@ -23,4 +30,4 @@ if (!builds.length) {
 }
 
 // The preview environment, as for the app file. It holds none of the server's secrets.
-execFileSync('npx', [...eas, 'update', '--channel', 'production', '--environment', 'preview', '--platform', 'android', '--message', message, '--non-interactive'], { stdio: 'inherit' });
+run([...eas, 'update', '--channel', 'production', '--environment', 'preview', '--platform', 'android', '--message', message, '--non-interactive'], true);
