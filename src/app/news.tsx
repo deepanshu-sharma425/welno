@@ -6,7 +6,7 @@ import { Bar, SlideIn } from '@/components/motion';
 import { Tile } from '@/components/Tile';
 import { Button, IconTile, T } from '@/components/ui';
 import { news, type NewsItem } from '@/data/news';
-import { fail } from '@/lib/haptics';
+import { bump, fail } from '@/lib/haptics';
 import { useSides } from '@/lib/hooks';
 import { newestOf, newsAfter } from '@/lib/news';
 import { fetchNews, fetchedNews } from '@/lib/news-feed';
@@ -40,6 +40,11 @@ export default function NewsScreen() {
     if (offer) void fetchNews().then(setList);
     else setLook({ news: here });
   }, [offer]);
+
+  // It comes up by itself then.
+  useEffect(() => {
+    if (asked || unread) bump();
+  }, [asked, unread]);
 
   const items: NewsItem[] = offer ? newsAfter(list, here) : unread && seen ? newsAfter(news, seen) : news[0].items;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));

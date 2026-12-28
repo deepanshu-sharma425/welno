@@ -15,7 +15,8 @@ import { backFromGoogle, checkSession, useOpening, wait } from '@/lib/account';
 import { refresh, sync, syncNow, syncSoon } from '@/lib/api';
 import { light } from '@/lib/device';
 import { toLoad } from '@/lib/fonts';
-import { restOver } from '@/lib/haptics';
+import { restOver, soon } from '@/lib/haptics';
+import { lastSeconds } from '@/lib/moments';
 import { newestOf } from '@/lib/news';
 import { fetchNews } from '@/lib/news-feed';
 import { alertAccess, setRestAlert, setTimerOnScreen } from '@/lib/rest-alert';
@@ -56,7 +57,9 @@ function useRestTimer() {
       if (AppState.currentState === 'active' && Date.now() - until < 3000) restOver();
       setRest(null);
     }, Math.max(until - Date.now(), 0));
-    return () => clearTimeout(id);
+    // Three, two, one, so nobody has to watch the clock.
+    const count = lastSeconds(until, Date.now()).map((wait) => setTimeout(() => AppState.currentState === 'active' && soon(), wait));
+    return () => [id, ...count].forEach(clearTimeout);
   }, [until]);
 }
 

@@ -1,7 +1,8 @@
-import { useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { IconName } from '@/data/routines';
+import { thump } from '@/lib/haptics';
 import type { Model } from '@/models/mesh';
 import { radius, space, useTheme } from '@/theme';
 import { Model3D } from './Model3D';
@@ -14,7 +15,7 @@ type Props = Omit<ComponentProps<typeof Model3D>, 'model' | 'back' | 'accent' | 
   width?: number; height?: number;
   /** Takes its place where 3D can't be drawn. */
   instead: IconName | ReactElement;
-  /** Makes it beat like a heart, this many times a minute. */
+  /** Makes it beat like a heart, this many times a minute. Hold it to feel that. */
   beat?: number;
 };
 
@@ -22,8 +23,18 @@ type Props = Omit<ComponentProps<typeof Model3D>, 'model' | 'back' | 'accent' | 
 export function Tile({ size, width = size, height = size, model, instead, beat, ...rest }: Props) {
   const { colors } = useTheme();
   const [flat, setFlat] = useState(false);
+  const pulse = useRef<ReturnType<typeof setInterval>>(undefined);
+  const letGo = () => clearInterval(pulse.current);
+  useEffect(() => () => clearInterval(pulse.current), []);
+  const held = beat ? {
+    onTouchStart: () => {
+      letGo();
+      thump();
+      pulse.current = setInterval(thump, 60_000 / beat);
+    }, onTouchEnd: letGo, onTouchCancel: letGo,
+  } : null;
   return (
-    <View style={{ width, height, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel }}>
+    <View {...held} style={{ width, height, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel }}>
       {!flat ? (
         <Stage size={size}>
           {() => {

@@ -8,7 +8,7 @@ import { Model3D } from '@/components/Model3D';
 import { SlideIn } from '@/components/motion';
 import { prizeIcon } from '@/components/Trophies';
 import { Button, LightStatusBar, T } from '@/components/ui';
-import { celebrate } from '@/lib/haptics';
+import { buildUp, celebrate } from '@/lib/haptics';
 import { useSides } from '@/lib/hooks';
 import { get, set, useStore } from '@/lib/store';
 import { allShown, feat, fresh, levels, metals, nameOf, type Win } from '@/lib/trophies';
@@ -48,7 +48,11 @@ function Won({ list }: { list: Win[] }) {
   useEffect(() => {
     // Once most of the dust has landed.
     const id = setTimeout(celebrate, 900);
-    return () => clearTimeout(id);
+    const stop = buildUp(900);
+    return () => {
+      clearTimeout(id);
+      stop();
+    };
   }, [at]);
   return (
     <View style={[styles.page, { paddingHorizontal: sides, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.lg }]}>

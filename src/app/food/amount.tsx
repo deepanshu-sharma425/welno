@@ -6,7 +6,8 @@ import { Button, Card, IconButton, Screen, T, Touch } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { useFoodIndex } from '@/lib/foods';
 import { number } from '@/lib/format';
-import { remove, success } from '@/lib/haptics';
+import { remove } from '@/lib/haptics';
+import { eatenOn, feelFood } from '@/lib/log-meal';
 import { calorieState, GRAMS, macrosFor, meals, total, type Food, type FoodEntry, type Meal } from '@/lib/nutrition';
 import { deleteEntry, saveEntry, useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
@@ -108,8 +109,11 @@ function Editor({ food, day, meal, entry, onLeave }: { food: Food; day: string; 
       {!valid && amount !== '' && <T color={colors.error}>Enter an amount above zero, up to 5 kg.</T>}
       <Button title={entry ? 'Save' : 'Add food'} disabled={!valid}
         onPress={() => {
-          success();
-          leave(() => saveEntry(day, { id: entry?.id, meal: entry?.meal ?? meal, food, portion, count }));
+          const before = eatenOn(day);
+          leave(() => {
+            saveEntry(day, { id: entry?.id, meal: entry?.meal ?? meal, food, portion, count });
+            feelFood(day, before);
+          });
         }} />
     </Screen>
   );

@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { tap } from '@/lib/haptics';
+import { tap, tick } from '@/lib/haptics';
+import { useScrub } from '@/lib/scrub';
 import { radius, space, useTheme } from '@/theme';
 import { Column } from './motion';
 import { useSeen } from './Stage';
@@ -7,15 +8,23 @@ import { T } from './ui';
 
 export type Bar = { label: string; value: number; description: string };
 
-/** Tappable bars, scaled from zero to the largest value. */
-export function BarChart({ bars, selected, onSelect, color, height = 180 }: {
+/** Bars to tap or slide a finger over, scaled from zero to the largest value. */
+export function BarChart({ bars, selected, onSelect, color, height = 180, slides = true }: {
   bars: Bar[]; selected: number; onSelect: (i: number) => void; color: string; height?: number;
+  /** Whether a finger can slide from bar to bar. Not when choosing one changes the page around it. */
+  slides?: boolean;
 }) {
   const { colors, vivid } = useTheme();
   const [box, seen] = useSeen();
   const max = Math.max(...bars.map((b) => b.value), 1);
+  const [row, slide] = useScrub((x, width) => {
+    const i = Math.min(Math.max(Math.floor((x / width) * bars.length), 0), bars.length - 1);
+    if (i === selected) return;
+    tick();
+    onSelect(i);
+  });
   return (
-    <View ref={box} collapsable={false} style={styles.row}>
+    <View ref={box} collapsable={false}><View ref={row} {...(slides && slide)} style={styles.row}>
       {bars.map((b, i) => (
         <Pressable
           key={i}
@@ -39,7 +48,7 @@ export function BarChart({ bars, selected, onSelect, color, height = 180 }: {
           </T>
         </Pressable>
       ))}
-    </View>
+    </View></View>
   );
 }
 

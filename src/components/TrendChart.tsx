@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line as Rule, Path } from 'react-native-svg';
-import { tap } from '@/lib/haptics';
+import { tap, tick } from '@/lib/haptics';
+import { useScrub } from '@/lib/scrub';
 import { space, useTheme } from '@/theme';
 import { Draw } from './motion';
 import { T } from './ui';
@@ -23,7 +24,7 @@ function ticksFor(values: number[]) {
 }
 const day = (at: number) => new Date(at).toLocaleDateString('en', { month: 'short', day: 'numeric' });
 
-/** A line over time. Tap or point anywhere to read the nearest value; it starts on the latest. */
+/** A line over time. Tap, point or slide a finger anywhere to read the nearest value; it starts on the latest. */
 export function TrendChart({ points, dots = [], goal, fromZero, show, caption, height = 170 }: {
   points: Point[];
   /** Single readings behind the line. */
@@ -48,6 +49,12 @@ export function TrendChart({ points, dots = [], goal, fromZero, show, caption, h
   const y = (v: number) => PAD + (1 - (v - low) / (high - low)) * (height - PAD * 2);
   // Each point owns the space halfway to its neighbours, so the whole chart can be tapped.
   const edges = points.map((p, i) => (i === 0 ? 0 : (x(points[i - 1].at) + x(p.at)) / 2));
+  const [box, slide] = useScrub((at) => {
+    const i = Math.max(edges.findLastIndex((edge) => edge <= at), 0);
+    if (i === index) return;
+    tick();
+    setPicked(i);
+  });
 
   return (
     <View style={{ gap: space.sm }}>
@@ -55,7 +62,7 @@ export function TrendChart({ points, dots = [], goal, fromZero, show, caption, h
         <T variant="small" color={colors.muted}>{caption(selected)}</T>
         <T variant="title">{show(selected.value)}</T>
       </View>
-      <View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <View ref={box} {...slide} style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {width > 0 && ticks.map((t) => (
           <T key={t} variant="small" color={colors.muted} importantForAccessibility="no" style={[styles.tick, { top: y(t) - TICK / 2 }]}
             onLayout={(e) => {

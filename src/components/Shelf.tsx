@@ -17,6 +17,13 @@ const TILT = 0.12;
 /** Seconds one takes to appear, and how long they keep moving after they were last touched. */
 const [ARRIVES, RESTS] = [1.1, 14];
 
+/** A click every eighth of a turn, firmer when they're square on. */
+function click(m: { spin: number; notch: number }) {
+  const next = Math.round(m.spin / (Math.PI / 4));
+  if (next !== m.notch) tick(next % 2 === 0);
+  m.notch = next;
+}
+
 type Seen = { turn: number; tilt: number; zoom: number; formed: number; paint: Float32Array };
 type Drawing = { load: (i: number, model: Model) => void; colors: (back: string, accent: string) => void; draw: (list: Seen[]) => void; free: () => void };
 
@@ -97,7 +104,7 @@ export function Shelf({ items, columns, width, row, back, accent, children, onFa
   const rows = Math.ceil(items.length / columns);
   const height = rows * row;
   const motion = useRef({
-    time: 0, /** Seconds since it last woke up. */ up: 0, spin: 0, speed: 0, held: false, sway: 0,
+    time: 0, /** Seconds since it last woke up. */ up: 0, spin: 0, speed: 0, held: false, sway: 0, /** The eighth of a turn they were last at. */ notch: 0,
     keys: [] as string[], formed: [] as number[], paint: [] as Float32Array[], wake: null as (() => void) | null,
   });
 
@@ -164,6 +171,8 @@ export function Shelf({ items, columns, width, row, back, accent, children, onFa
       if (!m.held) {
         m.spin += m.speed * dt;
         m.speed *= 1 - Math.min(dt * 1.8, 1);
+        // After a flick they click on, slower and slower.
+        if (Math.abs(m.speed) > 1.4) click(m);
         // Once a flick has worn off, they come round to the front again.
         if (Math.abs(m.speed) < 1.2) m.spin += (Math.round(m.spin / (Math.PI * 2)) * Math.PI * 2 - m.spin) * Math.min(dt * 2.4, 1);
       }
@@ -187,7 +196,7 @@ export function Shelf({ items, columns, width, row, back, accent, children, onFa
   }, [drawing, reduced, focused, awake, back, accent, items]);
 
   const [pan] = useState(() => {
-    let [from, notch] = [0, 0];
+    let from = 0;
     const sideways = (dx: number, dy: number) => Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy);
     const drop = (speed: number) => {
       const m = motion.current;
@@ -205,9 +214,7 @@ export function Shelf({ items, columns, width, row, back, accent, children, onFa
       onPanResponderMove: (_, g) => {
         const m = motion.current;
         m.spin = from + g.dx * 0.014;
-        const next = Math.round(m.spin / (Math.PI / 4));
-        if (next !== notch) tick(next % 2 === 0);
-        notch = next;
+        click(m);
         m.wake?.();
       },
       onPanResponderRelease: (_, g) => drop(g.vx),

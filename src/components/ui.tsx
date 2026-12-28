@@ -7,7 +7,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '@/data/routines';
 import { fonts } from '@/lib/fonts';
-import { press, tap } from '@/lib/haptics';
+import { flip, press, tap } from '@/lib/haptics';
 import { useBarSpace, useSides } from '@/lib/hooks';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 import { Mark, Push, Rising } from './motion';
@@ -196,7 +196,8 @@ export function Segments<V extends string>({ options, value, onChange, dark }: {
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => {
-              tap();
+              if (o === 'On' || o === 'Off') flip(o === 'On');
+              else tap();
               onChange(o);
             }}
             style={styles.segment}

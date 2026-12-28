@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
-import { tap, tick } from '@/lib/haptics';
+import { bump, tap, tick } from '@/lib/haptics';
 import { makeStyles, space, useTheme } from '@/theme';
 import { TypedReading, type Typing } from './TypedReading';
 import { IconButton, T } from './ui';
@@ -80,7 +80,9 @@ export function Ruler({ label, count, every, value, format, mark, onChange, live
     if (index === at.current) return;
     at.current = index;
     spinning.current = true;
-    tick(index % every === 0);
+    // Either end stops the dial.
+    if (index === 0 || index === count - 1) bump();
+    else tick(index % every === 0);
     if (live) commit();
   };
   const nudge = (by: 1 | -1) => {

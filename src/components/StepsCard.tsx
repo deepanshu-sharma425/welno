@@ -62,7 +62,7 @@ export function StepsWeek({ days, selected, onSelect }: { days: Date[]; selected
         <T variant="heading" style={{ flex: 1 }}>Steps</T>
         <T color={colors.muted}>{number(steps)} of {number(goals.steps)}</T>
       </View>
-      <BarChart height={84} color={data.steps} selected={keys.indexOf(selected)} onSelect={(i) => onSelect(keys[i])} bars={days.map((d, i) => ({
+      <BarChart height={84} slides={false} color={data.steps} selected={keys.indexOf(selected)} onSelect={(i) => onSelect(keys[i])} bars={days.map((d, i) => ({
         label: d.toLocaleDateString('en', { weekday: 'short' }), value: all[keys[i]] ?? 0,
         description: `${d.toLocaleDateString('en', { weekday: 'long' })}, ${number(all[keys[i]] ?? 0)} steps`,
       }))} />

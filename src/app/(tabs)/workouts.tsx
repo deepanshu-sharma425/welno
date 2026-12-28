@@ -12,6 +12,7 @@ import { programs } from '@/data/programs';
 import { builtIn } from '@/data/routines';
 import { light } from '@/lib/device';
 import { useBarSpace, useSides } from '@/lib/hooks';
+import { begin } from '@/lib/haptics';
 import { editRoutine, startWorkout, useStore } from '@/lib/store';
 import { space, useTheme } from '@/theme';
 
@@ -56,7 +57,10 @@ function Plans() {
         title={active ? `Resume ${active.title}` : 'Start empty workout'}
         icon="play"
         onPress={() => {
-          if (!active) startWorkout();
+          if (!active) {
+            begin();
+            startWorkout();
+          }
           router.push('/session');
         }}
       />

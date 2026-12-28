@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import { goals } from '@/data/routines';
-import { success } from '@/lib/haptics';
+import { complete, pour } from '@/lib/haptics';
 import { addWater, useStore, waterOn } from '@/lib/store';
 import { bottle, bottlePaint } from '@/models/bottle';
 import { space, useTheme } from '@/theme';
@@ -24,7 +24,8 @@ export function WaterCard({ day }: { day: string }) {
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <IconButton name="remove" label="Remove a glass" bg={colors.bg} disabled={water === 0} onPress={() => addWater(-1)} />
           <IconButton name="add" label="Add a glass" bg={colors.bg} disabled={water >= goals.water} onPress={() => {
-            if (water + 1 >= goals.water) success();
+            if (water + 1 >= goals.water) complete();
+            else pour();
             addWater(1);
           }} />
         </View>

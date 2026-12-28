@@ -1,21 +1,31 @@
 import { useCallback, useState } from 'react';
 import { sync } from './api';
 import { number } from './format';
-import { success } from './haptics';
+import { complete, success, warn } from './haptics';
 import type { MealItem } from './meals';
-import { calorieState, total, type Meal } from './nutrition';
+import { mealMoment } from './moments';
+import { calorieState, total, type Macros, type Meal } from './nutrition';
 import { get, logMeal, removeEntries } from './store';
 
 export type Notice = { id: number; text: string; detail?: string; /** The day is over its calories. */ over?: boolean; undo?: () => void };
 
 /** What's left of a day's calories and protein, in words. */
 export function leftFor(day: string) {
-  const { foodGoals, food } = get();
-  const eaten = total(food[day] ?? []);
+  const { foodGoals } = get();
+  const eaten = eatenOn(day);
   const { left, over } = calorieState(eaten.kcal, foodGoals.kcal);
   const protein = Math.round(foodGoals.protein - eaten.protein);
   if (over) return { over: true, detail: `${number(over)} kcal over your goal of ${number(foodGoals.kcal)}` };
   return { over: false, detail: protein > 0 ? `${number(left)} kcal and ${protein} g protein left` : `${number(left)} kcal left, protein goal reached` };
+}
+
+export const eatenOn = (day: string) => total(get().food[day] ?? []);
+/** Food was added. That feels different when it took the day over its calories, or to its protein. */
+export function feelFood(day: string, before: Macros) {
+  const moment = mealMoment(before, eatenOn(day), get().foodGoals);
+  if (moment === 'over') warn();
+  else if (moment === 'reached') complete();
+  else success();
 }
 
 /** Logs a meal in one go and keeps a message with an undo for it. */
@@ -23,8 +33,9 @@ export function useMealLog(day: string, meal: Meal) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const clear = useCallback(() => setNotice(null), []);
   const log = (what: { id?: string; items: MealItem[] }) => {
-    success();
+    const before = eatenOn(day);
     const ids = logMeal(day, meal, what);
+    feelFood(day, before);
     setNotice({
       id: Date.now(), text: `Added to ${meal.toLowerCase()}`, ...leftFor(day),
       undo: () => {

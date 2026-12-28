@@ -11,6 +11,7 @@ import { WinRow } from '@/components/Trophies';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { fetchNote } from '@/lib/api';
 import { describeNext, describePart, describeSet, number, useWeight } from '@/lib/format';
+import { buildUp, success } from '@/lib/haptics';
 import { recordText, sessionRecords } from '@/lib/records';
 import { useStore } from '@/lib/store';
 import { averageKg, heatFrames, previousOf, setCount, volumeKg, type Session } from '@/lib/training';
@@ -22,10 +23,23 @@ import { makeStyles, space, useTheme } from '@/theme';
 
 const verdictColor = { Good: 'onPanel', Fair: 'mid', 'Needs work': 'accent' } as const;
 
+/** How long the medal takes to gather itself, in milliseconds. */
+const MEDAL = 1600;
+
 export default function HistoryScreen() {
   const { id, finished } = useLocalSearchParams<{ id: string; /** Set when it was finished a moment ago. */ finished?: string }>();
   const sessions = useStore((s) => s.sessions);
   const session = sessions.find((s) => s.id === id);
+  // Leads up to the medal, which has gathered by then.
+  useEffect(() => {
+    if (!finished) return;
+    const start = setTimeout(success, MEDAL);
+    const stop = buildUp(MEDAL);
+    return () => {
+      clearTimeout(start);
+      stop();
+    };
+  }, [finished]);
   if (!session) return <Redirect href="/workouts" />;
   return (
     <>

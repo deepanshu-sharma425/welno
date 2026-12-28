@@ -94,7 +94,7 @@ export function HapticsPicker() {
         setLook({ haptics: v === 'On' });
         success(); // Felt only when they were just turned on.
       }} />
-      <T variant="small" color={colors.muted}>Small vibrations when you tap, finish a set, turn a dial or a rest ends.</T>
+      <T variant="small" color={colors.muted}>Small vibrations when you tap, turn a dial, finish a set or a rest is about to end.</T>
     </>
   );
 }

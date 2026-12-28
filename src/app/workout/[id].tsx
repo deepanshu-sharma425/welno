@@ -13,6 +13,7 @@ import { useNow } from '@/lib/hooks';
 import { suggestPart } from '@/lib/progression';
 import { dayOfPlan, progressOf } from '@/lib/programs';
 import { lastTime } from '@/lib/records';
+import { begin } from '@/lib/haptics';
 import { editRoutine, planFor, programDay, startWorkout, useStore } from '@/lib/store';
 import { muscleNames } from '@/lib/training';
 import { heart, heartPaint } from '@/models/heart';
@@ -101,7 +102,10 @@ export default function WorkoutDetailScreen() {
           title={active ? `Resume ${active.title}` : 'Start workout'}
           icon="play"
           onPress={() => {
-            if (!active) startWorkout(plan);
+            if (!active) {
+              begin();
+              startWorkout(plan);
+            }
             router.push('/session');
           }}
         />

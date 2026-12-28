@@ -7,7 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, wi
 import { scheduleOnRN } from 'react-native-worklets';
 import type { IconName } from '@/data/routines';
 import { fonts } from '@/lib/fonts';
-import { tick } from '@/lib/haptics';
+import { drop, grab, tick } from '@/lib/haptics';
 import { barHeight, BAR } from '@/lib/hooks';
 import { makeStyles, space, useTheme } from '@/theme';
 import { T } from './ui';
@@ -63,7 +63,9 @@ export function TabBar({ tabs, state, emitter, navigateToTab, insets }: BottomTa
 
   const letGo = (i: number) => {
     ended.current = Date.now();
-    if (i >= 0) go(i);
+    if (i < 0) return;
+    drop();
+    go(i);
   };
 
   const slide = usePanGesture({
@@ -73,11 +75,15 @@ export function TabBar({ tabs, state, emitter, navigateToTab, insets }: BottomTa
       at.set(withSpring(under.get(), spring));
       held.set(withSpring(1, spring));
     },
-    onActivate: () => slid.set(true),
+    onActivate: () => {
+      slid.set(true);
+      scheduleOnRN(grab);
+    },
     onUpdate: (e) => {
       if (e.y < -AWAY || e.y > BAR + AWAY) {
         if (under.get() < 0) return;
         under.set(-1);
+        scheduleOnRN(drop);
         at.set(withSpring(open.get(), spring));
         return held.set(withSpring(0, spring));
       }

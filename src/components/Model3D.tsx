@@ -18,6 +18,15 @@ const EIGHTH = Math.PI / 4;
 /** The widest it is drawn, in screen units. Each drawing is kept four times over, so 1000 pixels take 16 MB and 1600 take 40. */
 const WIDEST = light ? 1000 / PixelRatio.get() : Infinity;
 
+/** Turning faster than this by itself, it still clicks. */
+const CLICKS = 1.4;
+/** A click every eighth of a turn, firmer when it's square on. */
+function click(m: { turn: number; notch: number }) {
+  const next = Math.round(m.turn / EIGHTH);
+  if (next !== m.notch) tick(next % 2 === 0);
+  m.notch = next;
+}
+
 /** Where to look: a height on the model, and how many times closer than usual. */
 export type Focus = { y: number; zoom: number };
 const WHOLE: Focus = { y: 0, zoom: 1 };
@@ -152,7 +161,7 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
   const [drawing, setDrawing] = useState<Drawing | null>(null);
   const motion = useRef({
     turn: 0.7, speed: IDLE, time: 0, formed: 0, models: 0, held: false, /** Dragged since it was last told where to face. */ free: false,
-    focus: { ...WHOLE }, paint: null as Float32Array | null, still: null as (() => void) | null, wake: null as (() => void) | null,
+    focus: { ...WHOLE }, /** The eighth of a turn it was last at. */ notch: 0, paint: null as Float32Array | null, still: null as (() => void) | null, wake: null as (() => void) | null,
     /** Seconds since it last woke up, and how much of its swaying it does, from 0 to 1. */ up: 0, sway: 0, /** How fast it turned a moment ago, and how what's in the glass leans over and rocks because of it. */ spin: 0, wave: 0, rock: 0,
   });
 
@@ -213,6 +222,8 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
           m.turn += m.speed * dt;
           m.speed += ((facing === null ? IDLE : 0) - m.speed) * ease(1.4); // A flick eases back to the idle turn.
           if (returns && Math.abs(m.speed) < 0.6) m.free = false;
+          // After a flick it clicks on, slower and slower.
+          if (Math.abs(m.speed) > CLICKS) click(m);
         }
       }
       if (model?.bowl && dt) {
@@ -244,14 +255,13 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
   // eslint-disable-next-line react-hooks/refs -- Only read once a finger moves, never while drawing the screen.
   const [pan] = useState(() => {
     let from = 0;
-    let notch = 0;
     return PanResponder.create({
       // Only sideways drags, so the page still scrolls.
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
       onPanResponderGrant: () => {
         const m = motion.current;
         from = m.turn;
-        notch = Math.round(from / EIGHTH);
+        m.notch = Math.round(from / EIGHTH);
         m.held = true;
         m.free = true;
         m.wake?.();
@@ -259,10 +269,7 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
       onPanResponderMove: (_, g) => {
         const m = motion.current;
         m.turn = from + g.dx * 0.012;
-        // A click every eighth of a turn, firmer when it's square on.
-        const next = Math.round(m.turn / EIGHTH);
-        if (next !== notch) tick(next % 2 === 0);
-        notch = next;
+        click(m);
         m.still?.();
       },
       onPanResponderRelease: (_, g) => {
