@@ -30,7 +30,7 @@ export function WeightRuler({ label, kg, from, live, onBad, onChange }: WeightPr
       key={`${unit}${scale.low}`} live={live} label={label} count={scale.count} every={10} value={here} mark={(i) => String(scale.at(i))}
       format={(i) => (i === here ? body(kg) : `${scale.at(i)} ${unit}`)} onChange={(i) => onChange(scale.kgAt(i))}
       typing={{
-        unit, text: bodyNumber(units, kg), hint: `From ${scale.low} to ${scale.high} ${unit}`, onBad,
+        unit, text: bodyNumber(units, kg), range: `${scale.low} to ${scale.high} ${unit}`, onBad,
         onType: (text) => {
           const typed = scale.read(text);
           if (typed !== null) onChange(typed);

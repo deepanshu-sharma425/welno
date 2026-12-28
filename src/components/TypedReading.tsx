@@ -9,8 +9,8 @@ export type Typing = {
   /** What the box starts with. */
   text: string;
   unit: string;
-  /** What fits, such as "From 30 to 250 kg". */
-  hint: string;
+  /** What fits, such as "30 to 250 kg". */
+  range: string;
   /** Takes what was typed. False when it can't be used. */
   onType: (text: string) => boolean;
   /** Whether the box holds something that can't be used, for screens with their own save button. */
@@ -18,7 +18,7 @@ export type Typing = {
 };
 
 /** The reading of a dial, as a box to type in. Closing it passes on what was typed, or puts back what was there if that can't be used. */
-export function TypedReading({ label, live, text: given, unit, hint, onType, onBad, onClose }: Typing & { label: string; live: boolean; onClose: () => void }) {
+export function TypedReading({ label, live, text: given, unit, range, onType, onBad, onClose }: Typing & { label: string; live: boolean; onClose: () => void }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { width } = useWindowDimensions();
@@ -58,10 +58,12 @@ export function TypedReading({ label, live, text: given, unit, hint, onType, onB
 
   const size = Math.min(32, width / 12);
   return (
-    <View style={{ gap: space.sm }}>
-      <View style={styles.row}>
-        <View style={styles.side} />
-        <View style={styles.middle}>
+    <View style={styles.row}>
+      <View style={styles.side} />
+      <View style={styles.middle}>
+        {/* Above the box, as the keyboard can cover what's below it. */}
+        <T variant="small" accessibilityLiveRegion="polite" color={refused ? colors.error : colors.muted}>{label}: {range}</T>
+        <View style={styles.number}>
           <TextInput
             autoFocus selectTextOnFocus value={text} onChangeText={change} onBlur={onClose} onSubmitEditing={done} blurOnSubmit={false}
             accessibilityLabel={`${label} in ${unit === 'kg' ? 'kilos' : 'pounds'}`} keyboardType="decimal-pad" returnKeyType="done" maxLength={6} maxFontSizeMultiplier={1.3}
@@ -69,9 +71,8 @@ export function TypedReading({ label, live, text: given, unit, hint, onType, onB
           />
           <T variant="heading" color={colors.muted}>{unit}</T>
         </View>
-        <IconButton name="checkmark" label={`Use this ${label.toLowerCase()}`} bg={colors.accent} color={colors.onFill} onPress={done} />
       </View>
-      <T variant="small" accessibilityLiveRegion="polite" color={refused ? colors.error : colors.muted} style={{ textAlign: 'center' }}>{hint}</T>
+      <IconButton name="checkmark" label={`Use this ${label.toLowerCase()}`} bg={colors.accent} color={colors.onFill} onPress={done} />
     </View>
   );
 }
@@ -79,6 +80,7 @@ export function TypedReading({ label, live, text: given, unit, hint, onType, onB
 const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center' },
   side: { width: 46 },
-  middle: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  middle: { flex: 1, alignItems: 'center', gap: space.xs },
+  number: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   box: { ...fonts.bold, height: 54, padding: 0, borderRadius: radius.md, backgroundColor: colors.bg, color: colors.ink, textAlign: 'center' },
 }));

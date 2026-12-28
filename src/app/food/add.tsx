@@ -1,5 +1,5 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,7 +34,7 @@ export default function AddFoodScreen() {
   const shown = useMemo(() => (searching && index ? searchFoods(index, search) : searching ? [] : recent), [index, search, searching, recent]);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + space.lg }]}>
+    <KeyboardAvoidingView behavior="padding" style={[styles.root, { paddingTop: insets.top + space.lg }]}>
       <View style={styles.header}>
         <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
         <T variant="title" style={{ flex: 1 }}>Add to {meal.toLowerCase()}</T>
@@ -61,7 +61,7 @@ export default function AddFoodScreen() {
             onPress={() => router.push({ pathname: '/food/create', params: { day, meal, name: query.trim() } })} />
         }
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  Pressable, ScrollView, Text, View,
+  KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View,
   type PressableProps, type StyleProp, type TextProps, type ViewStyle,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -43,16 +43,19 @@ export function Screen({ children, bottomInset = false }: ScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <Page>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{
-          paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.xxl + (bottomInset ? insets.bottom : 0), gap: space.xl,
-        }}
-      >
-        {children}
-      </ScrollView>
+      {/* Android lays the keyboard over the app. With less room, the list scrolls to the box being typed in, as it does by itself on an iPhone. */}
+      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={space.lg} enabled={Platform.OS === 'android'} style={{ flex: 1 }}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={{
+            paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.xxl + (bottomInset ? insets.bottom : 0), gap: space.xl,
+          }}
+        >
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Page>
   );
 }

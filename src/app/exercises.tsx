@@ -1,5 +1,5 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,7 +45,7 @@ export default function ExercisesScreen() {
     () => new Set(target === 'workout' ? active?.exercises.filter((e) => e.sets.length).map((e) => e.name) : []), [target, active]);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + space.lg }]}>
+    <KeyboardAvoidingView behavior="padding" style={[styles.root, { paddingTop: insets.top + space.lg }]}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <T variant="title">{swap ? 'Do this instead' : 'Exercises'}</T>
@@ -78,7 +78,7 @@ export default function ExercisesScreen() {
             onPress={() => router.push({ pathname: '/new-exercise', params: { to: target, name: query.trim(), ...(swap && { swap }) } })} />
         )}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
