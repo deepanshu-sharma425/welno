@@ -34,7 +34,7 @@ export default function SetupScreen() {
       missing: !name ? 'Enter your name.' : born === null ? 'Enter your age, from 13 to 99.' : !sexAsked && 'Choose your sex, or Skip.',
     },
     {
-      title: 'What’s your size?', text: 'Slide each scale to your weight and height.',
+      title: 'What’s your size?', text: 'Slide each scale to your weight and height. You can also tap your weight to type it.',
       body: (
         <View style={{ gap: space.lg }}>
           <Segments options={['Metric', 'Imperial'] as const} value={units} onChange={(u) => saveProfile({ units: u })} />
@@ -137,7 +137,7 @@ function Recommended() {
       icon: 'barbell', title: `Start with: ${titleFor(first, findExercise).toLowerCase()}`,
       text: `${first.slice(0, 3).map((i) => i.name).join(', ')}${first.length > 3 ? ` and ${first.length - 3} more` : ''}, ${minutesFor({ items: first }, goal)} minutes. It’s in Workouts, under “Build one for me”.`,
     },
-    ...(minor ? [] : [{ icon: 'scale' as const, title: `${weight.show(Math.ceil(range.low))} to ${weight.show(Math.floor(range.high))} is usual`, text: `That’s the usual weight range for your height. You’re at ${weight.show(kg)}.` }]),
+    ...(minor ? [] : [{ icon: 'scale' as const, title: `${weight.show(Math.ceil(range.low))} to ${weight.show(Math.floor(range.high))} is usual`, text: `That’s the usual weight range for your height. You’re at ${weight.body(kg)}.` }]),
   ];
   return (
     <View style={{ gap: space.md }}>

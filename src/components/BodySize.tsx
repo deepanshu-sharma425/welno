@@ -1,32 +1,43 @@
 import { sync } from '@/lib/api';
+import { useWeight } from '@/lib/format';
+import { bodyNumber, bodyScale } from '@/lib/scale';
 import { saveProfile, useStore, type Profile } from '@/lib/store';
 import { Card } from './ui';
 import { Ruler } from './Ruler';
 
-const LB = 2.20462;
 const CM = 2.54;
 const feet = (inches: number) => `${Math.floor(inches / 12)}′${inches % 12}″`;
 
-/**
- * Each unit system gets its own scale. Nothing is reported until the dial is moved, so switching units never rounds a value.
- * `from` is the lightest weight offered, in kg.
- */
-export function WeightRuler({ label, kg, from = 30, live, onChange }: { label: string; kg: number; from?: number; live?: boolean; onChange: (kg: number) => void }) {
-  const metric = useStore((s) => s.profile.units) === 'Metric';
-  // Half-kilo or one-pound marks.
-  if (metric) {
-    const low = Math.ceil(from);
-    const count = (250 - low) * 2 + 1;
-    return (
-      <Ruler live={live} key={`kg${low}`} label={label} count={count} every={10} value={clamp((kg - low) * 2, count - 1)}
-        format={(i) => `${low + i / 2} kg`} mark={(i) => String(low + i / 2)} onChange={(i) => onChange(low + i / 2)} />
-    );
-  }
-  const low = from <= 30 ? 70 : Math.ceil(from * LB);
-  const count = 551 - low;
+type WeightProps = {
+  label: string;
+  kg: number;
+  /** The lightest weight offered, in kg. */
+  from?: number;
+  /** For screens with their own save button: reports every change at once, and whether what's being typed can't be used. */
+  live?: boolean;
+  onBad?: (bad: boolean) => void;
+  onChange: (kg: number) => void;
+};
+
+/** Turn it by tenths, or tap the number to type any weight. Nothing is reported until it's changed, so switching units never rounds a value. */
+export function WeightRuler({ label, kg, from, live, onBad, onChange }: WeightProps) {
+  const units = useStore((s) => s.profile.units);
+  const { unit, body } = useWeight();
+  const scale = bodyScale(units, from);
+  const here = scale.mark(kg);
   return (
-    <Ruler live={live} key={`lb${low}`} label={label} count={count} every={10} value={clamp(kg * LB - low, count - 1)}
-      format={(i) => `${low + i} lb`} mark={(i) => String(low + i)} onChange={(i) => onChange((low + i) / LB)} />
+    <Ruler
+      key={`${unit}${scale.low}`} live={live} label={label} count={scale.count} every={10} value={here} mark={(i) => String(scale.at(i))}
+      format={(i) => (i === here ? body(kg) : `${scale.at(i)} ${unit}`)} onChange={(i) => onChange(scale.kgAt(i))}
+      typing={{
+        unit, text: bodyNumber(units, kg), hint: `From ${scale.low} to ${scale.high} ${unit}`, onBad,
+        onType: (text) => {
+          const typed = scale.read(text);
+          if (typed !== null) onChange(typed);
+          return typed !== null;
+        },
+      }}
+    />
   );
 }
 

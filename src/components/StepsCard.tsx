@@ -28,7 +28,7 @@ export function WalkingNote() {
   const cm = useStore((s) => s.profile.cm);
   return (
     <T variant="small" color={colors.muted}>
-      1,000 steps burn about {walkingKcal(1000, { kg, cm })} kcal at {weight.show(kg)}.
+      1,000 steps burn about {walkingKcal(1000, { kg, cm })} kcal at {weight.body(kg)}.
     </T>
   );
 }

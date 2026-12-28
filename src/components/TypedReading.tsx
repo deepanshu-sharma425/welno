@@ -1,0 +1,84 @@
+import { useEffect, useRef, useState } from 'react';
+import { TextInput, useWindowDimensions, View } from 'react-native';
+import { fonts } from '@/lib/fonts';
+import { fail } from '@/lib/haptics';
+import { makeStyles, radius, space, useTheme } from '@/theme';
+import { IconButton, T } from './ui';
+
+export type Typing = {
+  /** What the box starts with. */
+  text: string;
+  unit: string;
+  /** What fits, such as "From 30 to 250 kg". */
+  hint: string;
+  /** Takes what was typed. False when it can't be used. */
+  onType: (text: string) => boolean;
+  /** Whether the box holds something that can't be used, for screens with their own save button. */
+  onBad?: (bad: boolean) => void;
+};
+
+/** The reading of a dial, as a box to type in. Closing it passes on what was typed, or puts back what was there if that can't be used. */
+export function TypedReading({ label, live, text: given, unit, hint, onType, onBad, onClose }: Typing & { label: string; live: boolean; onClose: () => void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const { width } = useWindowDimensions();
+  // What was there when the box opened. The text given changes along with what is typed.
+  const [first] = useState(given);
+  const [text, setText] = useState(first);
+  const [refused, setRefused] = useState(false);
+  const typed = useRef(first);
+  const sent = useRef(first);
+
+  const send = () => {
+    if (typed.current === sent.current) return true;
+    if (!onType(typed.current)) return false;
+    sent.current = typed.current;
+    return true;
+  };
+  const change = (to: string) => {
+    setText(to);
+    setRefused(false);
+    typed.current = to;
+    if (live) onBad?.(!send());
+  };
+  const done = () => {
+    if (send()) return onClose();
+    fail();
+    setRefused(true);
+  };
+
+  const close = useRef(() => {});
+  useEffect(() => {
+    close.current = () => {
+      if (!send() && sent.current !== first) onType(first);
+      onBad?.(false);
+    };
+  });
+  useEffect(() => () => close.current(), []);
+
+  const size = Math.min(32, width / 12);
+  return (
+    <View style={{ gap: space.sm }}>
+      <View style={styles.row}>
+        <View style={styles.side} />
+        <View style={styles.middle}>
+          <TextInput
+            autoFocus selectTextOnFocus value={text} onChangeText={change} onBlur={onClose} onSubmitEditing={done} blurOnSubmit={false}
+            accessibilityLabel={`${label} in ${unit === 'kg' ? 'kilos' : 'pounds'}`} keyboardType="decimal-pad" returnKeyType="done" maxLength={6} maxFontSizeMultiplier={1.3}
+            style={[styles.box, { fontSize: size, width: size * 4 }]}
+          />
+          <T variant="heading" color={colors.muted}>{unit}</T>
+        </View>
+        <IconButton name="checkmark" label={`Use this ${label.toLowerCase()}`} bg={colors.accent} color={colors.onFill} onPress={done} />
+      </View>
+      <T variant="small" accessibilityLiveRegion="polite" color={refused ? colors.error : colors.muted} style={{ textAlign: 'center' }}>{hint}</T>
+    </View>
+  );
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  side: { width: 46 },
+  middle: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  box: { ...fonts.bold, height: 54, padding: 0, borderRadius: radius.md, backgroundColor: colors.bg, color: colors.ink, textAlign: 'center' },
+}));

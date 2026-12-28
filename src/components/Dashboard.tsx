@@ -63,8 +63,8 @@ export function Dashboard({ now }: { now: number }) {
     <View style={{ gap: space.md }}>
       <T variant="heading">Insights</T>
       <View style={styles.grid}>
-        <Tile label="Weight" value={weight.show(kg)} to="/weight"
-          detail={plan.reached ? 'Target reached' : plan.left !== null ? `${weight.show(plan.left)} to go` : moved === null ? (minor ? 'Tap to log it' : `BMI ${number(bmi(kg, cm).value, 1)}`)
+        <Tile label="Weight" value={weight.body(kg)} to="/weight"
+          detail={plan.reached ? 'Target reached' : plan.left !== null ? `${weight.body(plan.left)} to go` : moved === null ? (minor ? 'Tap to log it' : `BMI ${number(bmi(kg, cm).value, 1)}`)
             : Math.abs(moved) < 0.1 ? 'Steady this month' : `${moved > 0 ? '+' : '−'}${weight.show(Math.abs(moved))} this month`}>
           {weeks.length > 1 && <Line points={weeks.map((w) => w.kg)} at={weeks.map((w) => w.at)} />}
         </Tile>

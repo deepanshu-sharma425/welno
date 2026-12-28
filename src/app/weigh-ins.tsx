@@ -42,12 +42,12 @@ export default function WeighInsScreen() {
               <Card style={{ gap: space.lg }}>
                 <View>
                   <T variant="small" color={colors.muted}>Since {longDate(first.at)}</T>
-                  <T variant="title">{moved(all[0].kg - first.kg, weight.show)}</T>
-                  <T color={colors.muted}>{weight.show(first.kg)} then, {weight.show(all[0].kg)} now</T>
+                  <T variant="title">{moved(all[0].kg - first.kg, weight.body)}</T>
+                  <T color={colors.muted}>{weight.body(first.kg)} then, {weight.body(all[0].kg)} now</T>
                 </View>
                 <View style={styles.header}>
-                  <Fact label="Lowest" value={weight.show(Math.min(...all.map((w) => w.kg)))} />
-                  <Fact label="Highest" value={weight.show(Math.max(...all.map((w) => w.kg)))} />
+                  <Fact label="Lowest" value={weight.body(Math.min(...all.map((w) => w.kg)))} />
+                  <Fact label="Highest" value={weight.body(Math.max(...all.map((w) => w.kg)))} />
                   <Fact label="Weigh-ins" value={String(all.length)} />
                 </View>
               </Card>
@@ -61,8 +61,8 @@ export default function WeighInsScreen() {
           </View>
         )}
         renderItem={({ item, index, section }) => (
-          <Row item={item} top={index === 0} bottom={index === section.data.length - 1} only={all.length === 1} kg={weight.show(item.kg)}
-            change={item.change === null ? 'First weigh-in' : moved(item.change, weight.show)} />
+          <Row item={item} top={index === 0} bottom={index === section.data.length - 1} only={all.length === 1} kg={weight.body(item.kg)}
+            change={item.change === null ? 'First weigh-in' : moved(item.change, weight.body)} />
         )}
         ListEmptyComponent={<T color={colors.muted} style={{ marginTop: space.xl }}>Nothing logged yet. Save today’s weight and it will show here with its date.</T>}
       />

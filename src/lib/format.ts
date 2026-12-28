@@ -1,9 +1,9 @@
 import { speedOf } from './calories';
 import { nextStep } from './progression';
+import { bodyNumber, LB } from './scale';
 import { useStore, type Profile } from './store';
 import type { ExerciseLog, Part, SetEntry } from './training';
 
-const LB = 2.20462;
 const MILE = 1.609344;
 export const number = (n: number, digits = 0) => n.toLocaleString('en', { maximumFractionDigits: digits });
 
@@ -17,6 +17,8 @@ export function weightIn(units: Profile['units']) {
     show: (kg: number) => `${metric ? number(kg, 1) : number(kg * LB)} ${unit}`,
     /** For small differences, where a whole pound is too coarse. */
     fine: (kg: number) => `${number(metric ? kg : kg * LB, 1)} ${unit}`,
+    /** A person's own weight, as exactly as it was entered. */
+    body: (kg: number) => `${bodyNumber(units, kg)} ${unit}`,
     /** Turns an amount per kg into one per kg or lb, to two figures. */
     per: (perKg: number) => Number((metric ? perKg : perKg / LB).toPrecision(2)),
     /** One press of a weight stepper, in kg. */

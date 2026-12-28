@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import { router } from 'expo-router';
 import { WeightRuler } from '@/components/BodySize';
 import { TrendChart } from '@/components/TrendChart';
@@ -28,6 +28,7 @@ export default function WeightScreen() {
   const { kg, cm, weights, target, goal, born } = useStore((s) => s.profile);
   const steps = useSteps();
   const [reading, setReading] = useState<number | null>(null);
+  const [bad, setBad] = useState(false);
   const [savedNow, setSaved] = useState(false);
   const [editing, setEditing] = useState(false);
   useEffect(() => () => void sync(), []);
@@ -50,12 +51,13 @@ export default function WeightScreen() {
       </View>
 
       <Card style={{ gap: space.lg }}>
-        <WeightRuler live label="Today" kg={kg} onChange={(v) => {
+        <WeightRuler live label="Today" kg={reading ?? kg} onBad={setBad} onChange={(v) => {
           setReading(v);
           setSaved(false);
         }} />
-        <Button title={saved ? 'Saved' : loggedToday ? 'Update today’s weight' : 'Save today’s weight'} icon={saved ? 'checkmark' : undefined} onPress={() => {
+        <Button title={saved ? 'Saved' : loggedToday ? 'Update today’s weight' : 'Save today’s weight'} icon={saved ? 'checkmark' : undefined} disabled={bad} onPress={() => {
           success();
+          Keyboard.dismiss();
           saveProfile({ kg: reading ?? kg });
           setReading(null);
           setSaved(true);
@@ -68,8 +70,8 @@ export default function WeightScreen() {
         <Card style={{ gap: space.lg }}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <T variant="small" color={colors.muted}>Target {weight.show(target.kg)}</T>
-              <T variant="title">{plan.reached ? 'Target reached' : `${weight.show(plan.left ?? 0)} to go`}</T>
+              <T variant="small" color={colors.muted}>Target {weight.body(target.kg)}</T>
+              <T variant="title">{plan.reached ? 'Target reached' : `${weight.body(plan.left ?? 0)} to go`}</T>
             </View>
             <IconButton name="create-outline" label="Change target" bg={colors.bg} onPress={() => setEditing(true)} />
           </View>
@@ -125,15 +127,16 @@ function TargetEditor({ onDone }: { onDone: () => void }) {
   const minor = isMinor(born);
   // Targets never go below the usual range for this height, and never down for someone who is still growing.
   const lowest = Math.max(30, minor ? kg : low);
+  const [bad, setBad] = useState(false);
   const [value, setValue] = useState(() => Math.max(Math.ceil(lowest), target?.kg ?? Math.round(kg * (goal === 'Lose fat' ? 0.95 : 1) * 2) / 2));
   return (
     <Card style={{ gap: space.lg }}>
-      <WeightRuler live label="Target" kg={value} from={lowest} onChange={setValue} />
+      <WeightRuler live label="Target" kg={value} from={lowest} onBad={setBad} onChange={setValue} />
       <T variant="small" color={colors.muted}>
         {minor ? 'Weight-loss targets are for adults. If your weight worries you, talk to a doctor.'
           : `The usual range for your height starts at ${weight.show(low)}. Losing 5% is a good first step.`}
       </T>
-      <Button title="Save target" onPress={() => {
+      <Button title="Save target" disabled={bad} onPress={() => {
         success();
         saveProfile({ target: { kg: value, from: kg } });
         onDone();
