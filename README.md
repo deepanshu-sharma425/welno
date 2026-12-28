@@ -167,13 +167,13 @@
   <tr>
     <td><img src="docs/screenshots/steps.png" width="200" alt="Steps for each day, with a 3D mountain that lights up on the way to the goal"></td>
     <td><img src="docs/screenshots/chat.png" width="200" alt="Asking the coach what to train today"></td>
-    <td><img src="docs/screenshots/meal.png" width="200" alt="Foods and amounts found in a photo of a meal, to check before adding them"></td>
+    <td><img src="docs/screenshots/meal.png" width="200" alt="A typed dinner turned into foods and amounts, to check before adding them"></td>
     <td><img src="docs/screenshots/barcode.png" width="200" alt="A scanned pack of noodles with its calories, protein, carbs and fat"></td>
   </tr>
   <tr>
     <td align="center">Steps by day</td>
     <td align="center">Ask the coach</td>
-    <td align="center">Meal photo</td>
+    <td align="center">Type your dinner</td>
     <td align="center">Barcode</td>
   </tr>
   <tr>
@@ -202,7 +202,7 @@
   </tr>
 </table>
 
-These pictures are from the app. The person, their numbers, the coach’s chat answer and the foods found in the photo are made up for the pictures.
+These pictures are from the app. The person and their numbers are made up for the pictures.
 
 ## Install it
 
