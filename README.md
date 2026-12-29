@@ -4,6 +4,8 @@
 
 <h1 align="center">Welno</h1>
 
+<p align="center"><a href="https://github.com/deepanshu-sharma425/welno/releases/tag/v2.0.0">Version 2.0</a></p>
+
 <p align="center">
   Log your workouts and food, see which muscles are ready to train, and find out what you really burn.<br>
   For Android phones and the web.
@@ -389,6 +391,8 @@ Without these two values the app tells people that resets aren’t available yet
 3. Put the key in `BREVO_API_KEY` and the address in `MAIL_FROM`, here and in the hosting settings below. Then deploy again.
 
 ## Release it
+
+Keep the app name **Welno** in every release. Give each release its own title and Git tag, such as **Version 2.0** and `v2.0.0`. When you change the version in [`app.json`](app.json), update the version in [`package.json`](package.json), the lockfile and the release link above together.
 
 You need an [Expo](https://expo.dev) account: `npx eas-cli@latest login`. To release under your own account, first remove `owner` and `extra.eas.projectId` from [`app.json`](app.json) and run `npx eas-cli@latest init`.
 

@@ -13,6 +13,7 @@ if (!databaseUrl || !secret) throw new Error('DATABASE_URL and BETTER_AUTH_SECRE
 const development = process.env.NODE_ENV === 'development';
 
 export const authOptions = {
+  appName: 'Welno',
   database: { dialect: neonDialect(databaseUrl), type: 'postgres' },
   secret,
   // Without a public address, use whichever one the request came in on. Fine locally; set it when deployed.

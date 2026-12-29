@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { AboutYou } from '@/components/AboutYou';
 import { AlertPrompt } from '@/components/AlertPrompt';
@@ -84,6 +85,9 @@ export default function SettingsScreen() {
   );
 }
 
+// Show 2.0.0 as 2.0, keeping nonzero patches such as 2.0.1.
+const version = Constants.expoConfig?.version?.replace(/^(\d+\.\d+)\.0$/, '$1');
+
 /** Which version this is, and the way to a newer one. */
 function Version() {
   const { colors } = useTheme();
@@ -95,9 +99,10 @@ function Version() {
     setFound(isNew === null ? 'failed' : isNew ? 'unknown' : 'nothing');
     if (isNew) router.push('/news?get=1');
   };
-  const from = made && `Your version is from ${made.toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' })}.`;
+  const from = made && `Built ${made.toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' })}.`;
   return (
     <>
+      {version && <T variant="label">Version {version}</T>}
       {able && (
         <>
           <T color={colors.muted} accessibilityLiveRegion="polite">
