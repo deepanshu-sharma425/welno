@@ -78,7 +78,7 @@ export default function AccountScreen() {
   };
 
   return (
-    <Screen bottomInset rising>
+    <Screen hue="accent" bottomInset rising>
       <IconButton name="close" label="Close" onPress={close} />
       <T variant="title">{joining ? 'Create your account' : 'Welcome back'}</T>
       <Segments options={modes} value={mode} onChange={(m) => {

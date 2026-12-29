@@ -19,7 +19,7 @@ import { wonIn } from '@/lib/trophies';
 import { useTrophies } from '@/lib/use-trophies';
 import { assess, type Assessment } from '@/ml/coach';
 import { medal, medalPaint, metals } from '@/models/medal';
-import { makeStyles, space, useTheme } from '@/theme';
+import { blend, makeStyles, space, useTheme } from '@/theme';
 
 const verdictColor = { Good: 'onPanel', Fair: 'mid', 'Needs work': 'accent' } as const;
 
@@ -50,7 +50,7 @@ export default function HistoryScreen() {
 }
 
 function Result({ session, sessions }: { session: Session; sessions: Session[] }) {
-  const { colors } = useTheme();
+  const { colors, raised, tones, vivid } = useTheme();
   const { width } = useWindowDimensions();
   const styles = useStyles();
   const weight = useWeight();
@@ -59,6 +59,8 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
   const previous = useMemo(() => previousOf(session, sessions), [session, sessions]);
   const paint = useMemo(() => medalPaint(result.score, metals[result.verdict], colors.accent), [result, colors.accent]);
 
+  // The metal of the medal.
+  const said = vivid ? metals[result.verdict] : colors[verdictColor[result.verdict]];
   const records = useMemo(() => sessionRecords(session, sessions), [session, sessions]);
   const won = wonIn(useTrophies(), session);
   const writeNote = () => router.push({ pathname: '/note', params: { session: session.id } });
@@ -77,13 +79,13 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
       </View>
 
       <Card style={styles.verdict}>
-        <Tile size={Math.min(width * 0.4, 164)} model={() => medal(result.score)} paint={paint} facing={0} tilt={0.1} label={`A medal with your score, ${result.score} of 100`} instead={(
-          <Rings size={112} stroke={12} track={colors.panelRaised} rings={[{ progress: result.score / 100, color: colors[verdictColor[result.verdict]] }]}>
+        <Tile hue="violet" size={Math.min(width * 0.4, 164)} model={() => medal(result.score)} paint={paint} facing={0} tilt={0.1} label={`A medal with your score, ${result.score} of 100`} instead={(
+          <Rings size={112} stroke={12} track={raised} rings={[{ progress: result.score / 100, color: said }]}>
             <T variant="title" color={colors.onPanel}>{result.score}</T>
           </Rings>
         )} />
         <View style={{ flex: 1 }}>
-          <T variant="title" color={colors[verdictColor[result.verdict]]}>{result.verdict}</T>
+          <T variant="title" color={said}>{result.verdict}</T>
           <T color={colors.onPanelMuted}>
             For your goal: {result.goal.toLowerCase()}
           </T>
@@ -102,7 +104,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
       ) : <Button title="Add a note" icon="create" bg={colors.surface} onPress={writeNote} />}
 
       {records.length > 0 && (
-        <Card style={{ gap: space.sm, backgroundColor: colors.light }}>
+        <Card style={[{ gap: space.sm }, blend(tones.gold.fill, tones.gold.sweep)]}>
           <View style={styles.row}>
             <Ionicons name="trophy" size={22} color={colors.onFill} />
             <T variant="heading" color={colors.onFill}>{records.length === 1 ? 'New record' : `${records.length} new records`}</T>
@@ -121,7 +123,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
 
       <Findings title="What to improve" icon="arrow-up-circle" color={colors.accent} items={result.improvements}
         empty="Nothing stands out. Repeat this and build up slowly." />
-      {result.strengths.length > 0 && <Findings title="What went well" icon="checkmark-circle" color={colors.ink} items={result.strengths} />}
+      {result.strengths.length > 0 && <Findings title="What went well" icon="checkmark-circle" color={tones.green.ink} items={result.strengths} />}
 
       <NextTime session={session} />
       <MuscleRatings session={session} />
@@ -288,9 +290,9 @@ function Compare({ session, previous }: { session: Session; previous?: Session }
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, tones }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  verdict: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.md, backgroundColor: colors.panel },
+  verdict: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.md, backgroundColor: tones.violet.deep },
   finding: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   cell: { flex: 1, textAlign: 'right' },
 }));

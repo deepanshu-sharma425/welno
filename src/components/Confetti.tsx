@@ -17,7 +17,7 @@ const any = (i: number, k: number) => {
 
 /** Confetti from both sides of the page, for something to be proud of. It cleans up after itself. */
 export function Confetti() {
-  const { colors } = useTheme();
+  const { colors, pop, vivid } = useTheme();
   const { width, height } = useWindowDimensions();
   const still = useReducedMotion();
   const [over, setOver] = useState(false);
@@ -26,7 +26,7 @@ export function Confetti() {
     return () => clearTimeout(id);
   }, []);
   if (still || over) return null;
-  const tints = [colors.accent, '#F2BE4A', colors.mid, colors.accent, colors.light];
+  const tints = vivid ? [colors.accent, pop.gold, pop.pink, pop.sky, pop.green, pop.violet, pop.orange] : [colors.accent, '#F2BE4A', colors.mid, colors.accent, colors.light];
   return (
     <View aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { overflow: 'hidden', pointerEvents: 'none' }]}>
       {Array.from({ length: PIECES }, (_, i) => {

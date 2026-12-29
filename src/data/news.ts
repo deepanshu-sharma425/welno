@@ -6,6 +6,13 @@ export type News = { /** The day it came out, with a letter behind it for a seco
 /** What's new in Welno, newest first. The server hands this out too, so a phone can say what a new version brings before it has it. */
 export const news: News[] = [
   {
+    id: '2026-12-29',
+    items: [
+      { icon: 'color-palette', title: 'Brighter, in 14 themes', text: 'Fuller colours all over the app, and eight new themes, such as Sunset, Ocean and Galaxy. Pick yours in Settings, or choose Soft for a calmer look.' },
+      { icon: 'cube', title: 'Ten new 3D models', text: 'A robot for your coach, a bowl for your meals, a calendar of your workouts, a clock for your reminders and more. Turn them with a finger.' },
+    ],
+  },
+  {
     id: '2026-12-28d',
     items: [
       { icon: 'color-palette', title: 'More colour', text: 'Workouts, recovery, food and stats each have a colour of their own, from the menu to the charts. Prefer it calm? Choose One colour in Settings.' },

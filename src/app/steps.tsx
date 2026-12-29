@@ -58,7 +58,7 @@ export default function StepsScreen() {
             </View>
             {best && (
               <Card style={{ gap: space.lg }}>
-                <Beside model={trail} paint={paint} facing={null} tilt={0.14} instead="footsteps" label={`A mountain, climbed ${Math.round(share * 100)}% of the way`}>
+                <Beside hue="teal" model={trail} paint={paint} facing={null} tilt={0.14} instead="footsteps" label={`A mountain, climbed ${Math.round(share * 100)}% of the way`}>
                   <View>
                     <T variant="small" color={colors.muted}>Today</T>
                     <T variant="title"><Count to={today} /></T>

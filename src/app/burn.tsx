@@ -126,7 +126,7 @@ function Goals({ burn }: { burn: number }) {
 /** A fire that burns as high as `full`, from 0 to 1. */
 function Fire({ full, children }: { full: number; children: ReactNode }) {
   const paint = useMemo(() => campfirePaint(full), [full]);
-  return <Beside model={campfire} paint={paint} facing={null} tilt={0.16} instead="flame" label={full < 1 ? `A fire, ${Math.round(full * 100)}% lit` : 'A fire'}>{children}</Beside>;
+  return <Beside hue="orange" model={campfire} paint={paint} facing={null} tilt={0.16} instead="flame" label={full < 1 ? `A fire, ${Math.round(full * 100)}% lit` : 'A fire'}>{children}</Beside>;
 }
 
 function Waiting({ missing }: { missing: Missing }) {

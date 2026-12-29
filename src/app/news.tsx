@@ -69,7 +69,7 @@ export default function NewsScreen() {
       <Pressable aria-hidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={busy ? undefined : close} />
       <SlideIn style={[styles.sheet, { maxHeight: height * 0.92 - insets.top, marginHorizontal: sides, paddingBottom: insets.bottom + space.lg }]}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} style={{ flexShrink: 1 }}>
-          <View style={styles.sky}><Tile size={offer ? 140 : 190} height={offer ? 118 : 172} model={rocket} paint={paint} facing={null} tilt={0.12} rest={20} instead="rocket" label="A rocket" /></View>
+          <View style={styles.sky}><Tile hue="violet" size={offer ? 140 : 190} height={offer ? 118 : 172} model={rocket} paint={paint} facing={null} tilt={0.12} rest={20} instead="rocket" label="A rocket" /></View>
           <T variant="title" style={{ fontSize: 27, lineHeight: 33 }}>{offer ? 'A new version is ready' : unread ? 'Welno was updated' : 'What’s new'}</T>
           {items.length ? items.map((item, i) => (
             <View key={item.title} style={styles.item}>
@@ -99,11 +99,11 @@ export default function NewsScreen() {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, tones }) => ({
   page: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: colors.surface, paddingTop: space.lg },
   content: { gap: space.lg, paddingHorizontal: space.lg, paddingBottom: space.lg },
-  sky: { alignItems: 'center', borderRadius: radius.md, backgroundColor: colors.panel, overflow: 'hidden' },
+  sky: { alignItems: 'center', borderRadius: radius.md, backgroundColor: tones.violet.deep, overflow: 'hidden' },
   item: { flexDirection: 'row', gap: space.md },
   actions: { gap: space.md, paddingHorizontal: space.lg },
 }));

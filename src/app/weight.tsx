@@ -132,7 +132,7 @@ function Scale({ kg }: { kg: number }) {
   const paint = useMemo(() => scalePaint(colors.accent), [colors.accent]);
   const wide = Math.min(width - space.xl * 2, 680) - space.xl * 2;
   const size = Math.min(wide * 0.9, 300);
-  return <Tile size={size} width={wide} height={size * 0.66} model={() => scale(number, unit.toUpperCase())} paint={paint} facing={0.2} tilt={0.8} focus={whole} instead="scale" label={`A scale that says ${number} ${unit}`} />;
+  return <Tile hue="sky" size={size} width={wide} height={size * 0.66} model={() => scale(number, unit.toUpperCase())} paint={paint} facing={0.2} tilt={0.8} focus={whole} instead="scale" label={`A scale that says ${number} ${unit}`} />;
 }
 
 function TargetEditor({ onDone }: { onDone: () => void }) {

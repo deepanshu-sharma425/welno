@@ -1,6 +1,6 @@
 import { isRunningInExpoGo } from 'expo';
 import { builtIn, findExercise } from '@/data/routines';
-import { accents } from '@/theme';
+import { accents, themeOf } from '@/theme';
 import { get } from './store';
 import { widgetData } from './widget-data';
 
@@ -11,7 +11,7 @@ export function updateWidget() {
   try {
     const state = get();
     const plans = [...state.routines, ...builtIn].map((r) => ({ title: r.title, muscles: r.items.flatMap((i) => findExercise(i.name)?.primary ?? []) }));
-    const data = widgetData(state, plans, accents[state.look.accent], new Date());
+    const data = widgetData(state, plans, accents[themeOf(state.look)].from, new Date());
     if (JSON.stringify(data) === shown) return;
     // Loaded only where the native module exists.
     // eslint-disable-next-line @typescript-eslint/no-require-imports

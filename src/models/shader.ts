@@ -18,6 +18,25 @@ vec4 seen(vec3 p) {
   return vec4(p.x * 2.4 * focus.y, (p.y - focus.x) * 2.4 * focus.y, (7.0 * depth - 18.0) / 3.0, depth);
 }`;
 
+/** What's behind the model: a soft light in the middle that has faded to `back` where the picture ends. */
+const behind = `
+uniform vec3 back, halo;
+uniform vec2 half_size;
+float faded() { return smoothstep(0.0, 1.0, length(gl_FragCoord.xy / half_size - 1.0)); }`;
+export const backdrop = {
+  vertex: `
+attribute vec2 place;
+void main() { gl_Position = vec4(place, 0.0, 1.0); }`,
+  fragment: `
+precision highp float;${behind}
+void main() {
+  float far = faded();
+  // A little noise, or the fade would show rings.
+  float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+  gl_FragColor = vec4(mix(halo, back, far) + noise * (1.0 - far) / 90.0, 1.0);
+}`,
+};
+
 /** The surface itself. */
 export const solid = {
   vertex: `${camera}
@@ -36,11 +55,11 @@ void main() {
   gl_Position = seen(at);
 }`,
   fragment: `
-precision highp float;
-uniform vec3 back, accent;
+precision highp float;${behind}
+uniform vec3 accent;
 /** How much of the surface has appeared, and how many pixels there are to a unit. */
 uniform float reveal, fine;
-uniform vec2 spin, focus, half_size;
+uniform vec2 spin, focus;
 /** What's in the glass: how high it stands, how much it leans over, and how wide the glass is there. */
 uniform vec3 drink;
 varying vec3 at, normal, grain, spot;
@@ -97,7 +116,7 @@ void main() {
     float edge = 1.0 - facing;
     vec3 deep = own.rgb * (0.34 + 0.5 * facing * facing + 0.3 * key + 0.12 * sky);
     vec3 lid = mix(own.rgb, vec3(1.0), 0.38) * (0.72 + 0.28 * smoothstep(-drink.z, drink.z, hit.z));
-    vec3 clear = back + vec3(0.6, 0.72, 0.85) * (0.045 + 0.3 * edge * edge);
+    vec3 clear = mix(halo, back, faded()) + vec3(0.6, 0.72, 0.85) * (0.045 + 0.3 * edge * edge);
     color = mix(mix(clear, lid, top), deep, wet);
     // A bright line where it touches the glass.
     color = mix(color, mix(own.rgb, vec3(1.0), 0.55), exp(-above * above * fine * fine * 0.12) * 0.75);

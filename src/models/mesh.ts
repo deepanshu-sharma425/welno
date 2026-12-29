@@ -110,6 +110,8 @@ export class Shape {
   /** Moves everything up by this much, after making it this many times as large. */
   up = 0;
   size = 1;
+  /** Where the part being built sits, as three rows that turn it and then move it. */
+  private pose: number[] | null = null;
   private corners = new Float32Array(4096 * STRIDE);
   private count = 0;
   private readonly faces: number[] = [];
@@ -123,6 +125,11 @@ export class Shape {
     }
     const c = this.corners;
     const s = this.mirror ? -1 : 1;
+    if (this.pose) {
+      const m = this.pose;
+      [x, y, z] = [m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11]];
+      [nx, ny, nz] = [m[0] * nx + m[1] * ny + m[2] * nz, m[4] * nx + m[5] * ny + m[6] * nz, m[8] * nx + m[9] * ny + m[10] * nz];
+    }
     c[at++] = x * s * this.size; c[at++] = y * this.size + this.up; c[at++] = z * this.size; c[at++] = this.part;
     c[at++] = nx * s; c[at++] = ny; c[at++] = nz; c[at++] = open;
     c[at++] = 9; c[at++] = u; c[at++] = finishes[this.finish]; c[at] = v;
@@ -136,6 +143,28 @@ export class Shape {
     for (let r = 1; r < rows; r++, at++) {
       for (let c = 1; c < columns; c++, at++) faces.push(at, at + 1, at + columns, at + 1, at + columns + 1, at + columns);
     }
+  }
+
+  /** Builds something around 0, then turns it about x, y and z, in that order, and puts it in its place. */
+  posed([x, y, z]: Vec, [rx, ry, rz]: Vec, build: () => void) {
+    const [a, b, c, d, e, f] = [Math.cos(rx), Math.sin(rx), Math.cos(ry), Math.sin(ry), Math.cos(rz), Math.sin(rz)];
+    this.pose = [e * c, e * d * b - f * a, e * d * a + f * b, x, f * c, f * d * b + e * a, f * d * a - e * b, y, -d, c * b, c * a, z];
+    build();
+    this.pose = null;
+  }
+
+  /** A block or a pebble: half its size each way, and `square`, from 2 for an egg to 8 for a box with soft edges. */
+  block([x, y, z]: Vec, [a, b, c]: Vec, square = 5, [rows, columns] = [22, 44]) {
+    const { part } = this;
+    // Steps are smallest where it bends most.
+    const bent = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / square);
+    this.sheet(rows, columns, (r, k) => {
+      const up = ((r / rows) * (1 - 2e-7) + 1e-7 - 0.5) * Math.PI;
+      // The last step has to end exactly where the first one began.
+      const around = ((k % columns) / columns) * TURN;
+      const out = bent(Math.cos(up));
+      return [x + a * out * bent(Math.sin(around)), y + b * bent(Math.sin(up)), z + c * out * bent(Math.cos(around))];
+    }, () => 1, () => part);
   }
 
   /** Runs an outline around an axis, as on a lathe. The cross-section doesn't have to be round. `cuts` are places along the axis where the part changes. */

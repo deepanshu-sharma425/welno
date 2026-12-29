@@ -95,7 +95,7 @@
 - With Health Connect on an Android phone, your steps for every day, with the distance, the calories, your average and your best day. Set your own daily target: turn the dial, or type any number. The rings, the mountain and the bars all follow it. Steps are saved with your account, so the website shows them too.
 - Your streak of weeks sits in the top corner of Home.
 - Trophies of nine kinds: streaks, workouts, weight lifted, records, hours, calories, steps, food, and a crown for all-rounders. Each has six levels, from bronze to diamond, and comes out with confetti when you win it. They count everything you’ve logged so far.
-- 3D models that change with what you do: rings of beads light up on the way to the day’s goals, an apple fills with what you eat and a bottle with what you drink, a trail of lights climbs a mountain with your steps, a bathroom scale shows your weight, a body lights up where you trained, a barbell holds the plates you lifted, stairs show the weeks of a programme, and each trophy fills up on the way to its next level. Turn them with a finger.
+- 3D models that change with what you do: rings of beads light up on the way to the day’s goals, an apple fills with what you eat and a bottle with what you drink, a trail of lights climbs a mountain with your steps, a bathroom scale shows your weight, a body lights up where you trained, a barbell holds the plates you lifted, stairs show the weeks of a programme, a calendar lights up the days you trained, a clock shows the time of your reminder, and each trophy fills up on the way to its next level. A robot, a bowl of food, a podium, a camera, a rack of dumbbells and others bring the rest of the app to life. Turn them with a finger.
 - Body measurements over time, and progress photos side by side. The photos never leave the phone.
 - Log your exact weight: turn the dial by tenths, or tap the number and type it. Set a target, and look back at every weigh-in.
 - Records for every exercise, and comparisons with last week.
@@ -104,8 +104,9 @@
 
 - Tap the menu at the bottom, or hold it and slide to the page you want. Your profile is in the top corner.
 - Haptics you can tell apart: a rest counts down its last three seconds, dials and spinning 3D models click, the menu, switches and trophies each have their own feel, and a meal that goes over your calories gives a double nudge. With a watch connected, hold the heart on Recovery to feel your resting heart rate. There’s an off switch in Settings.
-- Each part of the app has its own colour, from the menu to the charts: violet for workouts, pink for recovery, green for food, blue for stats. One setting turns it back to a single colour.
-- Light and dark, six theme colours, metric or imperial.
+- Each part of the app has its own colour, from the menu to the charts: violet for workouts, pink for recovery, green for food, blue for stats. Choose Bright, Soft or a single colour.
+- 14 themes: eight colours, and the blends Sunset, Berry, Galaxy, Ocean, Aurora and Citrus. A gem shows the one you picked.
+- Light and dark, metric or imperial.
 - An Android home screen widget with your week, the next workout and the calories left.
 - Export workouts, food, steps and measurements as files for Excel or Google Sheets.
 - Works without a connection: what you log is saved on the phone first and backed up later.
@@ -129,7 +130,7 @@
     <td align="center">Coach’s note</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/generate.png" width="200" alt="Building a workout from time, equipment and recovered muscles"></td>
+    <td><img src="docs/screenshots/generate.png" width="200" alt="Building a workout from time, equipment and recovered muscles, with a 3D rack of dumbbells"></td>
     <td><img src="docs/screenshots/exercise.png" width="200" alt="How to do an exercise, with a picture and steps"></td>
     <td><img src="docs/screenshots/programme.png" width="200" alt="A programme of 8 weeks as 3D stairs that light up, with the next workout and the weeks already done"></td>
     <td><img src="docs/screenshots/readiness.png" width="200" alt="How ready you are today, from sleep, heart rate variability and resting heart rate, with a beating 3D heart"></td>
@@ -167,19 +168,19 @@
   <tr>
     <td><img src="docs/screenshots/steps.png" width="200" alt="Steps for each day, with a 3D mountain that lights up on the way to the goal"></td>
     <td><img src="docs/screenshots/chat.png" width="200" alt="Asking the coach what to train today"></td>
-    <td><img src="docs/screenshots/meal.png" width="200" alt="A typed dinner turned into foods and amounts, to check before adding them"></td>
+    <td><img src="docs/screenshots/meal.png" width="200" alt="A typed meal turned into foods and amounts, to check before adding them, with a 3D bowl of food"></td>
     <td><img src="docs/screenshots/barcode.png" width="200" alt="A scanned pack of noodles with its calories, protein, carbs and fat"></td>
   </tr>
   <tr>
     <td align="center">Steps by day</td>
     <td align="center">Ask the coach</td>
-    <td align="center">Type your dinner</td>
+    <td align="center">Type your meal</td>
     <td align="center">Barcode</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/body.png" width="200" alt="Progress photos and a graph of waist measurements"></td>
-    <td><img src="docs/screenshots/share.png" width="200" alt="A finished workout as a picture to share"></td>
-    <td><img src="docs/screenshots/dark.png" width="200" alt="Home screen in dark mode"></td>
+    <td><img src="docs/screenshots/body.png" width="200" alt="Progress photos and measurements, with a 3D camera"></td>
+    <td><img src="docs/screenshots/share.png" width="200" alt="A finished workout as a colourful picture to share"></td>
+    <td><img src="docs/screenshots/dark.png" width="200" alt="Home screen in dark mode, with the Galaxy theme"></td>
     <td><img src="docs/screenshots/widget.png" width="200" alt="The widget on an Android home screen, with the week, the next workout and the calories left"></td>
   </tr>
   <tr>
@@ -189,7 +190,19 @@
     <td align="center">Widget</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/trophy.png" width="200" alt="A 3D emerald flame for training 12 weeks in a row, and its six levels"></td>
+    <td><img src="docs/screenshots/themes.png" width="200" alt="Choosing the Galaxy theme, shown as a 3D gem in its two colours, next to 13 others"></td>
+    <td><img src="docs/screenshots/history.png" width="200" alt="Finished workouts, under a 3D calendar that lights up the days with training this month"></td>
+    <td><img src="docs/screenshots/records.png" width="200" alt="Best lifts and workouts, with a 3D podium"></td>
+    <td><img src="docs/screenshots/reminders.png" width="200" alt="Workout reminders, with a 3D alarm clock set to the time"></td>
+  </tr>
+  <tr>
+    <td align="center">14 themes</td>
+    <td align="center">Finished workouts</td>
+    <td align="center">Records</td>
+    <td align="center">Reminders</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/trophy.png" width="200" alt="A 3D gold flame for training 8 weeks in a row, and its six levels"></td>
     <td><img src="docs/screenshots/scale.png" width="200" alt="Today’s weight on a 3D bathroom scale"></td>
     <td><img src="docs/screenshots/welcome.png" width="200" alt="Welcome screen with a turning 3D dumbbell"></td>
     <td><img src="docs/screenshots/update.png" width="200" alt="Welno saying there’s a new version, what’s in it, and asking when to update"></td>
@@ -293,7 +306,7 @@ One codebase makes the Android app, the website and the server.
 | Barcodes | `expo-camera`, and Open Food Facts for the numbers |
 | Widget | `expo-widgets`, on Android only |
 | Workout score | Our own small neural networks, running on the phone |
-| 3D models | Our own shapes and lighting on `expo-gl`, about 900 to 31,000 triangles each |
+| 3D models | Our own shapes and lighting on `expo-gl`, about 100 to 42,000 triangles each |
 | Movement | Reanimated and Gesture Handler |
 | Steps, sleep and heart rate | Android Health Connect |
 | Storage on the phone | SQLite, and secure storage for the login |
@@ -480,7 +493,7 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-227 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the trophies, the news about updates, the haptics, how well text can be read on every colour, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+229 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the trophies, the news about updates, the haptics, how well text can be read on every colour and theme, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 

@@ -119,7 +119,7 @@ function Lifted() {
   const detail = share === 1 ? `You have the ${name}, the last one there is` : `${weight.show(Math.ceil((to - lifted.have) * ton))} more for the ${name}`;
   return (
     <Touch accessibilityLabel={`Lifted in total: ${weight.show(Math.round(lifted.have * ton))}. ${detail}. See all trophies`} style={styles.lifted} onPress={() => router.push('/trophies')}>
-      <Tile size={140} width={118} model={() => shapes.lifted(String(to))} paint={paint} facing={null} tilt={0.12} draggable={false} returns={false} rest={Infinity} instead="trophy" label="" />
+      <Tile hue="violet" size={140} width={118} model={() => shapes.lifted(String(to))} paint={paint} facing={null} tilt={0.12} draggable={false} returns={false} rest={Infinity} instead="trophy" label="" />
       <View style={{ flex: 1, gap: 2 }}>
         <T variant="small" color={colors.onPanelMuted}>Lifted in total</T>
         <T variant="title" color={colors.onPanel} numberOfLines={1} adjustsFontSizeToFit><Count to={lifted.have * ton} show={(n) => weight.show(Math.round(n))} /></T>
@@ -178,9 +178,9 @@ function Strength() {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, tones }) => ({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: space.md, paddingVertical: space.sm },
-  lifted: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, paddingRight: space.lg, borderRadius: radius.lg, backgroundColor: colors.panel },
+  lifted: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, paddingRight: space.lg, borderRadius: radius.lg, backgroundColor: tones.violet.deep },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: space.sm },
   pick: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.sunken },
   divider: { borderTopWidth: 1, borderTopColor: colors.bg },

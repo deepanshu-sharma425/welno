@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import Svg, { Circle, G, Line, Rect, Text } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Rect, Stop, Text } from 'react-native-svg';
 import { fonts } from '@/lib/fonts';
 import { describePart, number, useWeight } from '@/lib/format';
 import { sessionRecords } from '@/lib/records';
@@ -16,7 +16,7 @@ const cut = (text: string, most: number) => (text.length > most ? `${text.slice(
 
 /** A finished workout as a picture. */
 export function ShareCard({ session, sessions, size, ref }: { session: Session; sessions: Session[]; size: number; ref?: Ref<Svg> }) {
-  const { colors } = useTheme();
+  const { colors, pop, tones } = useTheme();
   const weight = useWeight();
   const records = sessionRecords(session, sessions);
   const volume = volumeKg(session.exercises);
@@ -34,7 +34,8 @@ export function ShareCard({ session, sessions, size, ref }: { session: Session; 
   const date = new Date(session.startedAt).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <Svg ref={ref} width={size} height={(size * HEIGHT) / WIDTH} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
-      <Rect width={WIDTH} height={HEIGHT} fill="#0B0B0B" />
+      <Defs><LinearGradient id="card" x1="0" y1="0" x2="1" y2="1"><Stop offset="0.15" stopColor={tones.accent.deep} /><Stop offset="0.9" stopColor={tones.violet.deep} /></LinearGradient></Defs>
+      <Rect width={WIDTH} height={HEIGHT} fill="url(#card)" />
       <Rect x={EDGE} y={96} width={72} height={12} rx={6} fill={colors.accent} />
       <Text x={EDGE} y={212} {...fonts.bold} fontSize={fit(session.title, 92)} fill="#FFFFFF">{session.title}</Text>
       <Text x={EDGE} y={272} {...fonts.regular} fontSize={36} fill="#A8A8A8">{date}</Text>
@@ -44,10 +45,10 @@ export function ShareCard({ session, sessions, size, ref }: { session: Session; 
           <Text y={468} {...fonts.regular} fontSize={32} fill="#A8A8A8">{label}</Text>
         </G>
       ))}
-      <Line x1={EDGE} x2={WIDTH - EDGE} y1={524} y2={524} stroke="#303030" strokeWidth={2} />
+      <Line x1={EDGE} x2={WIDTH - EDGE} y1={524} y2={524} stroke="#FFFFFF" strokeOpacity={0.18} strokeWidth={2} />
       {shown.map(({ name, best, record }, i) => (
         <G key={name} y={600 + i * 92}>
-          {record && <Circle cx={EDGE + 10} cy={-11} r={10} fill={colors.accent} />}
+          {record && <Circle cx={EDGE + 10} cy={-11} r={10} fill={pop.gold} />}
           <Text x={EDGE + (record ? 38 : 0)} {...fonts.semibold} fontSize={36} fill="#FFFFFF">{cut(name, 26)}</Text>
           <Text x={WIDTH - EDGE} textAnchor="end" {...fonts.regular} fontSize={36} fill="#D2D2D2">{cut(best, 20)}</Text>
         </G>
@@ -55,7 +56,7 @@ export function ShareCard({ session, sessions, size, ref }: { session: Session; 
       {lines.length > shown.length && <Text x={EDGE} y={600 + shown.length * 92} {...fonts.regular} fontSize={32} fill="#A8A8A8">and {lines.length - shown.length} more</Text>}
       {records.length > 0 && (
         <G>
-          <Circle cx={EDGE + 10} cy={1255} r={10} fill={colors.accent} />
+          <Circle cx={EDGE + 10} cy={1255} r={10} fill={pop.gold} />
           <Text x={EDGE + 38} y={1267} {...fonts.regular} fontSize={34} fill="#D2D2D2">New record</Text>
         </G>
       )}

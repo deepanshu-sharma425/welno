@@ -21,7 +21,7 @@ const worked = ({ sets, since }: MuscleStatus) =>
   since === null ? 'Not trained yet' : `${sets ? `${number(sets, 1)} ${sets === 1 ? 'set' : 'sets'} this week` : 'No sets this week'}, last ${ago(since)}`;
 
 export function RecoveryView({ when, onWhen }: { when: When; onWhen: (w: When) => void }) {
-  const { colors } = useTheme();
+  const { colors, raised } = useTheme();
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const sessions = useStore((s) => s.sessions);
@@ -42,13 +42,13 @@ export function RecoveryView({ when, onWhen }: { when: When; onWhen: (w: When) =
       <Segments options={options} value={when} onChange={onWhen} />
       <Card style={map ? { gap: space.lg } : styles.panel}>
         {map ? <HeatBody heat={heat} /> : (
-          <BodyModel heat={heat} picked={picked} size={Math.min(width - space.xl * 2, 380)} onFail={() => setBroken(true)}
+          <BodyModel hue="pink" heat={heat} picked={picked} size={Math.min(width - space.xl * 2, 380)} onFail={() => setBroken(true)}
             label={names.length ? `3D body. Most tired: ${names.join(', ')}` : '3D body. Every muscle has recovered'} />
         )}
         <View style={map ? undefined : styles.legend}><HeatLegend low="Recovered" high="Tired" dark={!map} /></View>
         {!broken && (
           <View style={styles.switch}>
-            <IconButton name={flat ? 'cube-outline' : 'map-outline'} label={flat ? 'Show the 3D body' : 'Show front and back'} bg={flat ? colors.bg : colors.panelRaised}
+            <IconButton name={flat ? 'cube-outline' : 'map-outline'} label={flat ? 'Show the 3D body' : 'Show front and back'} bg={flat ? colors.bg : raised}
               color={flat ? colors.ink : colors.onPanel} onPress={() => setFlat(!flat)} />
           </View>
         )}
@@ -88,8 +88,8 @@ function Row({ status, later, divider, picked, onPick }: {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  panel: { backgroundColor: colors.panel, alignItems: 'center', padding: 0, overflow: 'hidden' },
+const useStyles = makeStyles(({ colors, tones }) => ({
+  panel: { backgroundColor: tones.pink.deep, alignItems: 'center', padding: 0, overflow: 'hidden' },
   legend: { alignSelf: 'stretch', paddingHorizontal: space.xl, paddingBottom: space.xl, paddingTop: space.sm },
   switch: { position: 'absolute', top: space.lg, right: space.lg },
   row: { gap: space.sm, paddingVertical: space.md, minHeight: 64, justifyContent: 'center' },

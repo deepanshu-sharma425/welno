@@ -31,7 +31,7 @@ export default function WonScreen() {
 
 /** Hands over the trophies that were won, one by one. */
 function Won({ list }: { list: Win[] }) {
-  const { colors } = useTheme();
+  const { colors, tones, raised } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const sides = useSides();
@@ -59,7 +59,7 @@ function Won({ list }: { list: Win[] }) {
       <LightStatusBar />
       <View style={styles.middle}>
         {!broken ? (
-          <Model3D model={model} paint={paint} size={size} back={colors.panel} accent={colors.accent} tilt={0.12} draggable label={nameOf(kind, level)} onFail={() => setBroken(true)} />
+          <Model3D model={model} paint={paint} size={size} back={tones.violet.deep} halo={tones.violet.halo} accent={colors.accent} tilt={0.12} draggable label={nameOf(kind, level)} onFail={() => setBroken(true)} />
         ) : <Ionicons name={prizeIcon[kind]} size={size * 0.5} color={color} />}
         <SlideIn key={at} style={styles.words}>
           <T variant="label" color={color}>New trophy</T>
@@ -69,15 +69,15 @@ function Won({ list }: { list: Win[] }) {
       </View>
       <View style={{ gap: space.md }}>
         <Button title={left ? `Next trophy, ${left} more` : 'Great'} onPress={() => (left ? setAt(at + 1) : router.canGoBack() ? router.back() : router.replace('/'))} />
-        <Button title="See all trophies" bg={colors.panelRaised} color={colors.onPanel} onPress={() => router.replace('/trophies')} />
+        <Button title="See all trophies" bg={raised} color={colors.onPanel} onPress={() => router.replace('/trophies')} />
       </View>
       <Confetti key={at} />
     </View>
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  page: { flex: 1, backgroundColor: colors.panel },
+const useStyles = makeStyles(({ colors, tones }) => ({
+  page: { flex: 1, backgroundColor: tones.violet.deep },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
   words: { alignItems: 'center', gap: space.xs },
   text: { textAlign: 'center' },

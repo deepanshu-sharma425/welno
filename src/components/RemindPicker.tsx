@@ -4,6 +4,7 @@ import { setLook, useStore } from '@/lib/store';
 import { space, useTheme } from '@/theme';
 import { AlertPrompt } from './AlertPrompt';
 import { onOff } from './choices';
+import { ClockScene } from './Scenes';
 import { Card, Chip, Segments, Stepper, T } from './ui';
 
 const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -26,6 +27,10 @@ export function RemindPicker() {
       <Segments options={onOff} value={onOff[remind.on ? 0 : 1]} onChange={(v) => void turn(v === 'On')} />
       {remind.on && (
         <Card style={{ gap: space.lg }}>
+          <ClockScene at={remind.at}>
+            <T variant="title">{clockOf(remind.at)}</T>
+            <T color={colors.muted}>{remind.days.length === 7 ? 'Every day' : [...remind.days].sort((a, b) => a - b).map((d) => names[d]).join(', ')}</T>
+          </ClockScene>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {names.map((label, day) => (
               <Chip key={label} label={label} fill selected={remind.days.includes(day)}

@@ -15,7 +15,7 @@ export function WaterCard({ day }: { day: string }) {
   const paint = useMemo(() => bottlePaint(water / goals.water, colors.accent), [water, colors.accent]);
   return (
     <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.md }}>
-      <Tile size={164} width={116} model={() => bottle(goals.water)} paint={paint} facing={0.35} tilt={0.24} instead="water" label={`A bottle with ${water} of ${goals.water} glasses of water in it`} />
+      <Tile hue="sky" size={164} width={116} model={() => bottle(goals.water)} paint={paint} facing={0.35} tilt={0.24} instead="water" label={`A bottle with ${water} of ${goals.water} glasses of water in it`} />
       <View style={{ flex: 1, gap: space.lg }}>
         <View>
           <T variant="heading">Water</T>

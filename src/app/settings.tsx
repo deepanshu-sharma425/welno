@@ -3,7 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { AboutYou } from '@/components/AboutYou';
 import { AlertPrompt } from '@/components/AlertPrompt';
-import { GearPicker, GoalPicker, GymDaysPicker, HapticsPicker, LengthPicker, LookPicker, onOff } from '@/components/choices';
+import { GearPicker, GoalPicker, GymDaysPicker, HapticsPicker, LengthPicker, LevelPicker, LookPicker, onOff } from '@/components/choices';
 import { ConnectGoogle } from '@/components/ConnectGoogle';
 import { ExportData } from '@/components/ExportData';
 import { LogOut } from '@/components/LogOut';
@@ -21,13 +21,10 @@ import { lookForUpdate, useUpdate } from '@/lib/updates';
 import { useBurn } from '@/lib/use-burn';
 import { space, useTheme, type Hue, type Series } from '@/theme';
 
-const paints = ['Colourful', 'One colour'] as const;
-
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const email = useStore((s) => s.account?.email);
   const units = useStore((s) => s.profile.units);
-  const vivid = useStore((s) => s.look.vivid);
   const alerts = useStore((s) => s.look.alerts);
   const warm = useStore((s) => s.look.warmUps);
   const left = useStore((s) => s.look.repsLeft);
@@ -43,7 +40,7 @@ export default function SettingsScreen() {
       <Section title="Haptics" icon="phone-portrait" hue="violet"><HapticsPicker /></Section>
       <Section title="Appearance" icon="contrast" hue="gold"><LookPicker /></Section>
       <Section title="Colours" icon="color-palette" hue="pink">
-        <Segments options={paints} value={paints[vivid ? 0 : 1]} onChange={(v) => setLook({ vivid: v === paints[0] })} />
+        <LevelPicker />
         <ColorKey />
       </Section>
       {Platform.OS !== 'web' && (

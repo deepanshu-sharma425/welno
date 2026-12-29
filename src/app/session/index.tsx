@@ -8,6 +8,7 @@ import { Confetti } from '@/components/Confetti';
 import { ExerciseCard } from '@/components/ExerciseCard';
 import { Push } from '@/components/motion';
 import { RatePrompt, soreOn } from '@/components/RateMuscle';
+import { RackScene } from '@/components/Scenes';
 import { Button, IconButton, LightStatusBar, Scroller, T, Touch } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { clock, describePart, useWeight } from '@/lib/format';
@@ -17,18 +18,18 @@ import { recordText, type SetRecord } from '@/lib/records';
 import { discardWorkout, elapsedMs, finishWorkout, get, setRest, toggleClock, useStore } from '@/lib/store';
 import { blockOf, setCount } from '@/lib/training';
 import { isCold } from '@/lib/warmup';
-import { makeStyles, radius, space, useTheme } from '@/theme';
+import { blend, makeStyles, radius, space, useTheme, type Hue } from '@/theme';
 
 const efforts = [
-  [2, 'Very easy', 'Could have gone all day'],
-  [4, 'Easy', 'Comfortable throughout'],
-  [6, 'Moderate', 'Working, four or so reps left'],
-  [8, 'Hard', 'Two reps left on most sets'],
-  [10, 'All out', 'Nothing left'],
-] as const;
+  [2, 'green', 'Very easy', 'Could have gone all day'],
+  [4, 'teal', 'Easy', 'Comfortable throughout'],
+  [6, 'gold', 'Moderate', 'Working, four or so reps left'],
+  [8, 'orange', 'Hard', 'Two reps left on most sets'],
+  [10, 'pink', 'All out', 'Nothing left'],
+] as const satisfies [number, Hue, string, string][];
 
 export default function SessionScreen() {
-  const { colors } = useTheme();
+  const { colors, pop, raised, vivid } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const sides = useSides();
@@ -71,9 +72,10 @@ export default function SessionScreen() {
   return (
     <View style={[styles.root, { paddingHorizontal: sides, paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.md }]}>
       <LightStatusBar />
+      <View style={styles.glow} />
       <View style={styles.header}>
         <IconButton name={rating ? 'arrow-back' : 'chevron-down'} label={rating ? 'Back to exercises' : 'Minimise workout'}
-          bg={colors.panelRaised} color={colors.onPanel} onPress={() => (rating ? setRating(false) : goBack())} />
+          bg={raised} color={colors.onPanel} onPress={() => (rating ? setRating(false) : goBack())} />
         <View style={{ flex: 1 }}>
           <T variant="heading" color={colors.onPanel} numberOfLines={1}>{active.title}</T>
           <T variant="small" color={colors.onPanelMuted}>{running ? `${sets} ${sets === 1 ? 'set' : 'sets'} logged` : 'Paused'}</T>
@@ -86,12 +88,12 @@ export default function SessionScreen() {
       {rating ? (
         <ScrollView contentContainerStyle={styles.content}>
           <T variant="title" color={colors.onPanel}>How hard was that?</T>
-          {efforts.map(([value, label, detail]) => (
+          {efforts.map(([value, hue, label, detail]) => (
             <Push key={value} accessibilityRole="button" style={styles.effort} onPress={() => {
               complete();
               finish(value);
             }}>
-              <T variant="title" color={colors.light} style={{ width: 44 }}>{value}</T>
+              <T variant="title" color={vivid ? pop[hue] : colors.light} style={{ width: 44 }}>{value}</T>
               <View style={{ flex: 1 }}>
                 <T variant="label" color={colors.onPanel}>{label}</T>
                 <T variant="small" color={colors.onPanelMuted}>{detail}</T>
@@ -102,6 +104,7 @@ export default function SessionScreen() {
       ) : (
         <>
           <Scroller style={styles.content}>
+            {active.exercises.length === 0 && <RackScene />}
             {active.exercises.map((e, i) => (
               <ExerciseCard key={e.name} exercise={e} open={open === e.name} cold={isCold(active.exercises, i)} partners={partnersOf(i)}
                 last={i === active.exercises.length - 1} sore={sore?.get(e.name)} onToggle={toggle} onRecord={setRecord} />
@@ -161,10 +164,10 @@ function Rest({ until }: { until: number }) {
           <T variant="label" color={colors.onFill} style={{ fontVariant: ['tabular-nums'] }}>Rest {clock(Math.max(until - now, 0) + 999)}</T>
           {upNext && <T variant="small" color={colors.onFill} numberOfLines={1}>{upNext}</T>}
         </View>
-        <Button title="+30 sec" bg={colors.mid} color={colors.onFill} style={styles.restAction} onPress={() => setRest(until + 30_000)} />
-        <Button title="Skip" bg={colors.mid} color={colors.onFill} style={styles.restAction} onPress={() => setRest(null)} />
+        <Button title="+30 sec" bg="#0000001A" color={colors.onFill} style={styles.restAction} onPress={() => setRest(until + 30_000)} />
+        <Button title="Skip" bg="#0000001A" color={colors.onFill} style={styles.restAction} onPress={() => setRest(null)} />
       </View>
-      <View style={{ paddingRight: space.xl }}><AlertPrompt color={colors.onFill} /></View>
+      <AlertPrompt color={colors.onFill} />
     </View>
   );
 }
@@ -212,13 +215,14 @@ function SyncNote() {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, sweep, tones }) => ({
   root: { flex: 1, backgroundColor: colors.panel },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 460, backgroundImage: `linear-gradient(to bottom, ${tones.violet.deep}, ${colors.panel})` },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   content: { paddingVertical: space.xl, gap: space.md },
-  rest: { backgroundColor: colors.mid, borderRadius: radius.lg, paddingLeft: space.xl, paddingVertical: space.xs, marginBottom: space.md },
-  restRow: { flexDirection: 'row', alignItems: 'center' },
-  record: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.lg, marginBottom: space.md, borderRadius: radius.lg, backgroundColor: colors.accent },
+  rest: { ...blend(tones.blue.fill, tones.blue.sweep), borderRadius: radius.lg, paddingLeft: space.xl, paddingRight: space.sm, paddingVertical: space.sm, marginBottom: space.md },
+  restRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  record: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.lg, marginBottom: space.md, borderRadius: radius.lg, ...blend(colors.accent, sweep) },
   offline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.md },
   restAction: { minHeight: 48, paddingHorizontal: space.md },
   effort: {

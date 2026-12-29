@@ -6,7 +6,7 @@ import { light } from '@/lib/device';
 import { tick } from '@/lib/haptics';
 import { useReducedMotion } from '@/lib/hooks';
 import { SPECK, SPECKS, specks, STRIDE, type Model } from '@/models/mesh';
-import { dust, solid } from '@/models/shader';
+import { backdrop, dust, solid } from '@/models/shader';
 import { Canvas, release } from './Canvas';
 import { compile, FILL, flatten, FRAME, LARGER, rgb, type Paint } from './gl';
 
@@ -32,13 +32,18 @@ export type Focus = { y: number; zoom: number };
 const WHOLE: Focus = { y: 0, zoom: 1 };
 
 type Frame = { time: number; /** From 0, all dust, to 1. */ formed: number; turn: number; tilt: number; paint: Float32Array; focus: Focus; /** How much what's in a glass leans over. */ wave: number };
-type Drawing = { load: (model: Model | null) => void; colors: (back: string, accent: string) => void; draw: (frame: Frame) => void; free: () => void };
+type Drawing = { load: (model: Model | null) => void; colors: (back: string, halo: string, accent: string) => void; draw: (frame: Frame) => void; free: () => void };
 
 function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
-  const [surface, cloud] = [compile(gl, solid), compile(gl, dust)];
-  if (!surface || !cloud) return null;
-  const [corners, faces, now, before] = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
+  const [surface, cloud, wall] = [compile(gl, solid), compile(gl, dust), compile(gl, backdrop)];
+  if (!surface || !cloud || !wall) return null;
+  const [corners, faces, now, before, whole] = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
   const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+  // One triangle that covers the whole picture.
+  gl.bindBuffer(gl.ARRAY_BUFFER, whole);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  wall.use();
+  gl.uniform2f(wall.at('half_size'), width / 2, height / 2);
   surface.use();
   gl.uniform1f(surface.at('fine'), width / 3);
   gl.uniform2f(surface.at('half_size'), width / 2, height / 2);
@@ -53,6 +58,7 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
   let shown: Float32Array | null = null;
   let bowl: Model['bowl'];
   let gone = false;
+  let glows = false;
   return {
     load(model) {
       if (gone) return;
@@ -80,10 +86,14 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
       }
       if (model) shown = points;
     },
-    colors(back, accent) {
+    colors(back, halo, accent) {
       gl.clearColor(...rgb(back), 1);
-      surface.use();
-      gl.uniform3f(surface.at('back'), ...rgb(back));
+      glows = halo !== back;
+      for (const program of [wall, surface]) {
+        program.use();
+        gl.uniform3f(program.at('back'), ...rgb(back));
+        gl.uniform3f(program.at('halo'), ...rgb(halo));
+      }
       gl.uniform3f(surface.at('accent'), ...rgb(accent));
       cloud.use();
       gl.uniform3f(cloud.at('accent'), ...rgb(accent));
@@ -91,6 +101,13 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
     draw({ time, formed, turn, tilt, paint, focus, wave }) {
       if (gone) return;
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (glows) {
+        wall.use();
+        wall.read(whole, 2, [['place', 2]]);
+        gl.disable(gl.DEPTH_TEST);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.enable(gl.DEPTH_TEST);
+      }
       const aim = (program: typeof surface) => {
         program.use();
         gl.uniform2f(program.at('spin'), turn, tilt);
@@ -125,7 +142,7 @@ function prepare(gl: ExpoWebGLRenderingContext): Drawing | null {
     free() {
       gone = true;
       shown = null;
-      release(gl, [corners, faces, now, before]);
+      release(gl, [corners, faces, now, before, whole]);
     },
   };
 }
@@ -134,7 +151,7 @@ type Props = {
   /** Null while it is still loading. */
   model: Model | null; size: number; paint: Paint;
   /** Must be dark and match what is behind it. */
-  back: string; accent: string;
+  back: string; /** The light behind the model. None when left out. */ halo?: string; accent: string;
   /** Read out instead of the picture. */
   label: string;
   draggable?: boolean; paused?: boolean;
@@ -154,7 +171,7 @@ type Props = {
  * A turning 3D model. It gathers itself from specks of dust when it appears, and flows into the next model when `model`
  * changes. It stops drawing whenever it can't be seen.
  */
-export function Model3D({ model, size, paint, back, accent, label, draggable = false, paused = false, facing = null, focus = WHOLE, tilt = TILT, returns = false, rest = Infinity, onFail }: Props) {
+export function Model3D({ model, size, paint, back, halo = back, accent, label, draggable = false, paused = false, facing = null, focus = WHOLE, tilt = TILT, returns = false, rest = Infinity, onFail }: Props) {
   const reduced = useReducedMotion();
   const focused = useIsFocused();
   const [awake, setAwake] = useState(true);
@@ -183,7 +200,7 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
 
   useEffect(() => {
     if (!drawing || reduced === null) return;
-    drawing.colors(back, accent);
+    drawing.colors(back, halo, accent);
     const m = motion.current;
     const wanted = flatten(paint);
     if (reduced) {
@@ -250,7 +267,7 @@ export function Model3D({ model, size, paint, back, accent, label, draggable = f
       m.wake = null;
       cancelAnimationFrame(id);
     };
-  }, [drawing, reduced, focused, awake, paused, back, accent, paint, facing, focus, tilt, model, returns, rest]);
+  }, [drawing, reduced, focused, awake, paused, back, halo, accent, paint, facing, focus, tilt, model, returns, rest]);
 
   // eslint-disable-next-line react-hooks/refs -- Only read once a finger moves, never while drawing the screen.
   const [pan] = useState(() => {

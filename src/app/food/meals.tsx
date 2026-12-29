@@ -6,6 +6,7 @@ import { Field } from '@/components/Field';
 import { MealCapture } from '@/components/MealCapture';
 import { MealRow } from '@/components/MealRow';
 import { Toast } from '@/components/Toast';
+import { BowlScene } from '@/components/Scenes';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { useFoodIndex } from '@/lib/foods';
@@ -47,6 +48,10 @@ export default function MealsScreen() {
           <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
           <T variant="title" style={{ flex: 1 }}>Meals</T>
         </View>
+        <BowlScene>
+          <T variant="heading">What did you eat?</T>
+          <T color={colors.muted}>Type it, say it or take a photo.</T>
+        </BowlScene>
         <Field label={`Type your ${meal === 'Snacks' ? 'snack' : meal.toLowerCase()}`} value={text} onChangeText={setText} autoCorrect={false} multiline style={styles.text}
           placeholder="100 g soya chunks + 200 g dahi" placeholderTextColor={colors.muted} hint="Use +, commas or “and” between foods. Grams, katori, cups and pieces all work." />
         <MealCapture onText={setText} />

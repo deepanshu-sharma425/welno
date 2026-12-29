@@ -63,7 +63,7 @@ export function TrophyCard() {
   const detail = list.length ? `Newest: ${nameOf(kind, level).toLowerCase()}` : 'Your first workout wins the first one';
   return (
     <Touch accessibilityLabel={`Trophies: ${list.length} of ${ALL} won. ${detail}`} style={styles.card} onPress={() => router.push('/trophies')}>
-      <Tile size={112} width={96} model={() => shapes[kind](String(levels[kind][level]))} paint={paint} facing={null} tilt={0.12} draggable={false} returns={false} rest={30} instead={prizeIcon[kind]} label="" />
+      <Tile hue="violet" size={112} width={96} model={() => shapes[kind](String(levels[kind][level]))} paint={paint} facing={null} tilt={0.12} draggable={false} returns={false} rest={30} instead={prizeIcon[kind]} label="" />
       <View style={{ flex: 1, gap: 2 }}>
         <T variant="heading" color={colors.onPanel}>Trophies</T>
         <T color={colors.onPanelMuted}>{list.length} of {ALL} won</T>

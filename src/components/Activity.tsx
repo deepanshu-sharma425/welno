@@ -15,7 +15,7 @@ import { Card, T } from './ui';
 
 /** A day's calories, minutes and steps as three rings of beads that light up on the way to their goals. */
 export function Activity({ kcal, minutes, steps, counting, isToday }: { kcal: number; minutes: number; steps: number; /** Whether steps can be counted here. */ counting: boolean; isToday: boolean }) {
-  const { colors, panelData } = useTheme();
+  const { colors, panelData, tones, raised } = useTheme();
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const goal = workoutGoal(useStore((s) => s.profile.kg));
@@ -31,9 +31,9 @@ export function Activity({ kcal, minutes, steps, counting, isToday }: { kcal: nu
   return (
     <Card style={styles.panel}>
       <View>
-        {flat ? <View style={{ margin: size * 0.05 }}><Rings size={size * 0.9} track={colors.panelRaised} rings={rings} /></View> : (
+        {flat ? <View style={{ margin: size * 0.05 }}><Rings size={size * 0.9} track={raised} rings={rings} /></View> : (
           <Stage size={size}>
-            {() => <Model3D model={beads()} paint={paint} size={size} back={colors.panel} accent={colors.accent} label={`${percent}% of your workout goal`} draggable facing={0} returns rest={12} tilt={0.14} onFail={() => setFlat(true)} />}
+            {() => <Model3D model={beads()} paint={paint} size={size} back={tones.accent.deep} halo={tones.accent.halo} accent={colors.accent} label={`${percent}% of your workout goal`} draggable facing={0} returns rest={12} tilt={0.14} onFail={() => setFlat(true)} />}
           </Stage>
         )}
         <View style={styles.middle}><T variant="title" color={colors.onPanel}><Count to={percent} />%</T></View>
@@ -61,8 +61,8 @@ function Legend({ color, value, label }: { color: string; value: number | null; 
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  panel: { backgroundColor: colors.panel, alignItems: 'center', gap: space.lg, paddingTop: space.lg, paddingBottom: space.xl },
+const useStyles = makeStyles(({ tones }) => ({
+  panel: { backgroundColor: tones.accent.deep, alignItems: 'center', gap: space.lg, paddingTop: space.lg, paddingBottom: space.xl },
   middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
   legend: { flexDirection: 'row', alignSelf: 'stretch' },
 }));

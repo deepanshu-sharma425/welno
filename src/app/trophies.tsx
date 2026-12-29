@@ -22,7 +22,7 @@ function best(kind: Prize, standing: Standing) {
 
 /** Every kind of trophy on one shelf. */
 export default function TrophiesScreen() {
-  const { colors } = useTheme();
+  const { colors, tones } = useTheme();
   const styles = useStyles();
   const { width: window, fontScale } = useWindowDimensions();
   const all = useTrophies();
@@ -55,7 +55,7 @@ export default function TrophiesScreen() {
             {prizes.map((kind, i) => <View key={kind} style={{ width: cell, height: row }}>{cellOf(i)}</View>)}
           </View>
         ) : (
-          <Shelf items={items} columns={COLUMNS} width={width} row={row} back={colors.panel} accent={colors.accent} onFail={() => setFlat(true)}>{cellOf}</Shelf>
+          <Shelf items={items} columns={COLUMNS} width={width} row={row} back={tones.violet.deep} accent={colors.accent} onFail={() => setFlat(true)}>{cellOf}</Shelf>
         )}
       </View>
       {list.length > 0 ? (
@@ -86,9 +86,9 @@ function Cell({ kind, standing, children }: { kind: Prize; standing: Standing; c
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ tones }) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  panel: { alignItems: 'center', paddingHorizontal: space.sm, paddingTop: space.md, paddingBottom: space.lg, borderRadius: radius.lg, backgroundColor: colors.panel, overflow: 'hidden' },
+  panel: { alignItems: 'center', paddingHorizontal: space.sm, paddingTop: space.md, paddingBottom: space.lg, borderRadius: radius.lg, backgroundColor: tones.violet.deep, overflow: 'hidden' },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 4, paddingHorizontal: space.sm, paddingBottom: space.xs },
   flat: { flex: 1, justifyContent: 'center' },
 }));

@@ -9,7 +9,7 @@ import type { IconName } from '@/data/routines';
 import { fonts } from '@/lib/fonts';
 import { flip, press, tap } from '@/lib/haptics';
 import { useBarSpace, useSides } from '@/lib/hooks';
-import { makeStyles, radius, space, useTheme, type Hue } from '@/theme';
+import { blend, makeStyles, radius, space, useTheme, type Hue } from '@/theme';
 import { Mark, Push, Rising } from './motion';
 import { Scrolled } from './Stage';
 
@@ -33,9 +33,11 @@ export function T({ variant = 'body', color, style, ...rest }: TProps) {
 
 /** A soft light at the top of a page, in the colour of the part of the app it belongs to. Goes behind everything else. */
 export function Glow({ hue }: { hue: Hue }) {
-  const { colors, tones, vivid } = useTheme();
+  const { colors, tones, vivid, bright } = useTheme();
   const styles = useStyles();
-  return vivid && <View style={[styles.glow, { backgroundImage: `linear-gradient(to bottom, ${tones[hue].glow}, ${colors.bg})` }]} />;
+  const { glow, glowEnd } = tones[hue];
+  // The top layer comes first: the page itself, which covers more and more of the light behind it.
+  return vivid && <View style={[styles.glow, bright && { height: 400 }, { backgroundImage: `linear-gradient(to bottom, ${colors.bg}00, ${colors.bg}), linear-gradient(to right, ${glow}, ${glowEnd})` }]} />;
 }
 
 /** Keeps what scrolls inside it from sliding under the phone’s clock. */
@@ -108,7 +110,7 @@ export function IconTile({ name, hue, bg, small }: { name: IconName; hue: Hue; /
   const { colors, tones } = useTheme();
   const styles = useStyles();
   return (
-    <View style={[styles.iconTile, small && styles.smallTile, { backgroundColor: bg ?? tones[hue].fill }]}>
+    <View style={[styles.iconTile, small && styles.smallTile, bg ? { backgroundColor: bg } : blend(tones[hue].fill, tones[hue].sweep)]}>
       <Ionicons name={name} size={small ? 18 : 22} color={colors.onFill} />
     </View>
   );
@@ -141,7 +143,7 @@ export function Button({ title, onPress, icon, disabled, hue, bg: given, color: 
   title: string; onPress: () => void; icon?: IconName; disabled?: boolean; /** For the ways to other pages. */ hue?: Hue; /** With a hue, only used by whoever wants one colour. */ bg?: string; color?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors, tones, vivid } = useTheme();
+  const { colors, tones, vivid, sweep } = useTheme();
   const styles = useStyles();
   const bg = hue && (vivid || !given) ? tones[hue].tint : given;
   // On the accent, text is always black.
@@ -155,7 +157,7 @@ export function Button({ title, onPress, icon, disabled, hue, bg: given, color: 
         press();
         onPress();
       }}
-      style={[styles.button, { backgroundColor: bg ?? colors.accent }, disabled && styles.disabled, style]}
+      style={[styles.button, bg ? { backgroundColor: bg } : blend(colors.accent, sweep), disabled && styles.disabled, style]}
     >
       {icon && <Ionicons name={icon} size={20} color={hue ? tones[hue].ink : color} />}
       <T variant="label" color={color}>{title}</T>

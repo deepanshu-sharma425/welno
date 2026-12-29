@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { GearPicker, LengthPicker } from '@/components/choices';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
+import { RackScene } from '@/components/Scenes';
 import { Button, Card, Chip, Footer, IconButton, Screen, Segments, T, Touch } from '@/components/ui';
 import { findExercise, minutesFor } from '@/data/routines';
 import { sync } from '@/lib/api';
@@ -52,6 +53,10 @@ export default function GenerateScreen() {
           <IconButton name="arrow-back" label="Go back" onPress={leave} />
           <T variant="title" style={{ flex: 1 }}>Build a workout</T>
         </View>
+        <RackScene>
+          <T variant="heading">Made for today</T>
+          <T color={colors.muted}>It fits your time, your equipment and the muscles that are ready.</T>
+        </RackScene>
 
         <View style={styles.section}>
           <T variant="heading">Minutes</T>

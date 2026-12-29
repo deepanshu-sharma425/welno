@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Field } from '@/components/Field';
 import { TrendChart } from '@/components/TrendChart';
+import { CameraScene } from '@/components/Scenes';
 import { Button, Card, Chip, IconButton, Screen, Segments, T } from '@/components/ui';
 import { sync } from '@/lib/api';
 import { historyOf, LARGEST, latest, lengthIn, sites, SMALLEST, type Site } from '@/lib/body';
@@ -22,6 +23,7 @@ const dateOf = (day: string) => new Date(noon(day)).toLocaleDateString('en', { d
 
 /** Body measurements and progress photos. */
 export default function BodyScreen() {
+  const { colors } = useTheme();
   const styles = useStyles();
   return (
     <Screen hue="pink" bottomInset rising>
@@ -29,6 +31,10 @@ export default function BodyScreen() {
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
         <T variant="title">Your body</T>
       </View>
+      <CameraScene>
+        <T variant="heading">See the change</T>
+        <T color={colors.muted}>A photo and a tape measure show what the scale can’t.</T>
+      </CameraScene>
       {canKeepPhotos && <Photos />}
       <Measurements />
     </Screen>

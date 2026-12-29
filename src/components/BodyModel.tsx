@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Heat, Muscle } from '@/lib/training';
 import { behind, bodyParts, closeUp, loadBody } from '@/models/body';
 import type { Model } from '@/models/mesh';
-import { useTheme } from '@/theme';
+import { useTheme, type Hue } from '@/theme';
 import type { Paint } from './gl';
 import { Model3D } from './Model3D';
 
@@ -37,8 +37,8 @@ export function useBody(picked: Muscle | null, onFail: () => void) {
 }
 
 /** The 3D body. Picking a muscle turns it into view. */
-export function BodyModel({ heat, size, picked, label, back, paused, onFail }: { heat: Heat; size: number; picked: Muscle | null; label: string; back?: string; paused?: boolean; onFail: () => void }) {
-  const { colors, panelHeat } = useTheme();
+export function BodyModel({ heat, size, picked, label, back, hue = 'accent', paused, onFail }: { heat: Heat; size: number; picked: Muscle | null; label: string; /** Instead of a light in the hue. */ back?: string; hue?: Hue; paused?: boolean; onFail: () => void }) {
+  const { colors, panelHeat, tones } = useTheme();
   const paint = useMemo(() => bodyPaint(heat, panelHeat, picked), [heat, panelHeat, picked]);
-  return <Model3D {...useBody(picked, onFail)} paint={paint} size={size} back={back ?? colors.panel} accent={colors.accent} label={label} paused={paused} draggable tilt={0.08} onFail={onFail} />;
+  return <Model3D {...useBody(picked, onFail)} paint={paint} size={size} back={back ?? tones[hue].deep} halo={back ?? tones[hue].halo} accent={colors.accent} label={label} paused={paused} draggable tilt={0.08} onFail={onFail} />;
 }

@@ -18,7 +18,7 @@ export default function NoteScreen() {
   if (!exercise && !session) return <Redirect href="/workouts" />;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/workouts'));
   return (
-    <Screen bottomInset rising>
+    <Screen hue="accent" bottomInset rising>
       <View style={styles.header}>
         <IconButton name="close" label="Close without saving" onPress={back} />
         <View style={{ flex: 1 }}>

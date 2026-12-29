@@ -23,7 +23,7 @@ export function useProgram() {
 
 /** Progress through the programme, on the workouts page. */
 export function ProgramCard() {
-  const { colors } = useTheme();
+  const { colors, raised } = useTheme();
   const styles = useStyles();
   const at = useProgram();
   if (!at) return null;
@@ -37,7 +37,7 @@ export function ProgramCard() {
         </T>
       </View>
       <View accessible accessibilityLabel={`${done} of ${total} workouts done`}>
-        <Bar value={done / total} height={8} color={colors.accent} track={colors.panelRaised} />
+        <Bar value={done / total} height={8} color={colors.accent} track={raised} />
       </View>
     </Touch>
   );
@@ -61,6 +61,6 @@ export function NextInProgram({ now }: { now: number }) {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  card: { gap: space.lg, padding: space.xl, borderRadius: radius.lg, backgroundColor: colors.panel },
+const useStyles = makeStyles(({ colors, tones }) => ({
+  card: { gap: space.lg, padding: space.xl, borderRadius: radius.lg, backgroundColor: tones.violet.deep },
 }));

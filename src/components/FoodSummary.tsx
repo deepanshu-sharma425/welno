@@ -45,7 +45,7 @@ export function FoodSummary({ day, full = false }: { day: string; full?: boolean
   return (
     <Card style={{ gap: space.lg }}>
       {full ? (
-        <Beside model={apple} paint={paint} facing={0.3} tilt={0.26} instead="nutrition" label={`An apple, ${Math.round(share * 100)}% full`}>{eatenOf}{leftOver}</Beside>
+        <Beside hue="green" model={apple} paint={paint} facing={0.3} tilt={0.26} instead="nutrition" label={`An apple, ${Math.round(share * 100)}% full`}>{eatenOf}{leftOver}</Beside>
       ) : <View style={styles.head}>{eatenOf}{leftOver}</View>}
       <Bar value={eaten.kcal / goals.kcal} color={colors[level]} />
       {over > 0 && (

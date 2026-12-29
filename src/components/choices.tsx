@@ -1,11 +1,14 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { IconName } from '@/data/routines';
 import { gear as allGear } from '@/data/staples';
+import { fonts } from '@/lib/fonts';
 import { success, tap } from '@/lib/haptics';
 import { saveProfile, setLook, useStore } from '@/lib/store';
 import { trainingGoals, type Goal } from '@/lib/training';
-import { accents, makeStyles, modes, radius, space, useTheme, type Accent, type Hue } from '@/theme';
+import { accents, blend, levelOf, makeStyles, modes, radius, space, themeOf, useTheme, type Accent, type Hue } from '@/theme';
+import { GemScene } from './Scenes';
 import { Chip, Segments, T } from './ui';
 
 // Settings that appear both in first-time setup and on the Settings screen.
@@ -99,31 +102,56 @@ export function HapticsPicker() {
   );
 }
 
+const names = Object.keys(accents) as Accent[];
+const [plain, blends] = [names.filter((n) => !accents[n].to), names.filter((n) => accents[n].to)];
+
+/** Light or dark, and the theme: one of the plain colours or a blend of two. */
 export function LookPicker() {
   const styles = useStyles();
   const { colors } = useTheme();
   const look = useStore((s) => s.look);
+  const theme = themeOf(look);
+  const one = (name: Accent, style: StyleProp<ViewStyle>, inside: ReactNode) => (
+    <Pressable key={name} accessibilityRole="radio" accessibilityState={{ checked: name === theme }} accessibilityLabel={`${name} theme`}
+      onPress={() => {
+        tap();
+        setLook({ accent: accents[name].like, theme: name });
+      }} style={[style, name === theme && { borderColor: colors.ink }]}>
+      {inside}
+    </Pressable>
+  );
   return (
     <View style={{ gap: space.lg }}>
       <Segments options={modes} value={look.mode} onChange={(mode) => setLook({ mode })} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        {(Object.keys(accents) as Accent[]).map((name) => {
-          const on = name === look.accent;
-          return (
-            <Pressable key={name} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${name} theme`}
-              onPress={() => {
-                tap();
-                setLook({ accent: name });
-              }} style={[styles.swatch, on && { borderColor: colors.ink }]}>
-              <View style={[styles.fill, { backgroundColor: accents[name] }]}>
-                {on && <Ionicons name="checkmark" size={20} color={colors.onFill} />}
-              </View>
-            </Pressable>
-          );
-        })}
+      <GemScene>
+        <T variant="title">{theme}</T>
+        <T color={colors.muted}>Your theme, on buttons, Home and more.</T>
+      </GemScene>
+      <View style={styles.swatches}>
+        {plain.map((name) => one(name, styles.swatch, (
+          <View style={[styles.fill, { backgroundColor: accents[name].from }]}>
+            {name === theme && <Ionicons name="checkmark" size={18} color={colors.onFill} />}
+          </View>
+        )))}
+      </View>
+      <View style={styles.blends}>
+        {blends.map((name) => one(name, styles.blend, (
+          <View style={[styles.wide, blend(accents[name].from, accents[name].to!)]}>
+            <T variant="small" color={colors.onFill} maxFontSizeMultiplier={1.3} style={fonts.semibold}>{name}</T>
+            {name === theme && <Ionicons name="checkmark" size={16} color={colors.onFill} />}
+          </View>
+        )))}
       </View>
     </View>
   );
+}
+
+const levels = { Bright: { vivid: true, soft: false }, Soft: { vivid: true, soft: true }, 'One colour': { vivid: false, soft: false } };
+const levelNames = Object.keys(levels) as (keyof typeof levels)[];
+/** How much colour there is besides the theme. */
+export function LevelPicker() {
+  const level = levelOf(useStore((s) => s.look));
+  return <Segments options={levelNames} value={levelNames[(['bright', 'soft', 'one'] as const).indexOf(level)]} onChange={(name) => setLook(levels[name])} />;
 }
 
 const fixed = StyleSheet.create({ center: { alignItems: 'center', justifyContent: 'center' } });
@@ -131,6 +159,11 @@ const useStyles = makeStyles(({ colors }) => ({
   goal: { flexDirection: 'row', alignItems: 'center', gap: space.lg, minHeight: 76, paddingHorizontal: space.xl, borderRadius: radius.lg, backgroundColor: colors.surface },
   day: { ...fixed.center, flex: 1, height: 56, borderRadius: radius.sm, backgroundColor: colors.surface },
   on: { backgroundColor: colors.ink },
-  swatch: { ...fixed.center, width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: 'transparent' },
-  fill: { ...fixed.center, width: 38, height: 38, borderRadius: 19 },
+  // Eight in a row, also on phones only 320 wide.
+  swatches: { flexDirection: 'row', justifyContent: 'space-between' },
+  swatch: { flex: 1, maxWidth: 48, aspectRatio: 1, padding: 3, borderRadius: 24, borderWidth: 2, borderColor: 'transparent' },
+  fill: { ...fixed.center, flex: 1, borderRadius: 24 },
+  blends: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  blend: { flexGrow: 1, flexBasis: '31%', padding: 3, borderRadius: radius.md + 5, borderWidth: 2, borderColor: 'transparent' },
+  wide: { ...fixed.center, flexDirection: 'row', gap: space.xs, height: 50, borderRadius: radius.md },
 }));

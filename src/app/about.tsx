@@ -29,7 +29,7 @@ const parts: { title: string; points: string[] }[] = [
 export default function AboutScreen() {
   const { colors } = useTheme();
   return (
-    <Screen bottomInset rising>
+    <Screen hue="accent" bottomInset rising>
       <View style={{ gap: space.sm }}>
         <T variant="title" role="heading">Welno</T>
         <T color={colors.muted}>Welno is a workout and food log for Android phones and the web.</T>

@@ -26,7 +26,7 @@ const ways: Record<Prize, [title: string, icon: IconName, to: Href]> = {
 
 /** One kind of trophy with its six levels. */
 export default function TrophyScreen() {
-  const { colors } = useTheme();
+  const { colors, tones } = useTheme();
   const styles = useStyles();
   const { kind: asked, level: wanted } = useLocalSearchParams<{ kind: string; level?: string }>();
   const kind = prizes.find((k) => k === asked) ?? 'streak';
@@ -61,7 +61,7 @@ export default function TrophyScreen() {
       </View>
       <View style={styles.panel}>
         {!broken ? (
-          <Model3D model={model} paint={paint} size={Math.min(width - sides * 2, 380)} back={colors.panel} accent={colors.accent} tilt={0.12} draggable
+          <Model3D model={model} paint={paint} size={Math.min(width - sides * 2, 380)} back={tones.violet.deep} halo={tones.violet.halo} accent={colors.accent} tilt={0.12} draggable
             label={`${name}, ${at === undefined ? `${Math.floor(share * 100)}% full` : 'won'}`} onFail={() => setBroken(true)} />
         ) : <Ionicons name={prizeIcon[kind]} size={120} color={at === undefined ? colors.onPanelMuted : metals[level].color} style={{ paddingVertical: space.xxl }} />}
         <View style={styles.levels}>
@@ -116,9 +116,9 @@ export default function TrophyScreen() {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, tones }) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  panel: { alignItems: 'center', paddingBottom: space.lg, borderRadius: radius.lg, backgroundColor: colors.panel, overflow: 'hidden' },
+  panel: { alignItems: 'center', paddingBottom: space.lg, borderRadius: radius.lg, backgroundColor: tones.violet.deep, overflow: 'hidden' },
   levels: { flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.md },
   level: { flex: 1, maxWidth: 58, aspectRatio: 1, padding: 3, borderRadius: radius.pill, borderWidth: 2, borderColor: 'transparent' },
   coin: { flex: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },

@@ -32,7 +32,7 @@ export function ReadinessCard({ day }: { day: string }) {
     const [text, action] = copy[status];
     return (
       <Card style={{ gap: space.lg }}>
-        <Beside model={heart} paint={heartPaint} facing={0.3} tilt={0.12} beat={62} instead="heart" label="">
+        <Beside hue="pink" model={heart} paint={heartPaint} facing={0.3} tilt={0.12} beat={62} instead="heart" label="">
           <T variant="heading">Readiness</T>
           <T variant="small" color={colors.muted}>{text}</T>
         </Beside>
@@ -73,7 +73,7 @@ export function ReadinessCard({ day }: { day: string }) {
       ))}
       {today.resting && (
         <View style={styles.heart} accessible accessibilityLabel={`Resting heart rate ${today.resting} bpm${usually === null ? '' : `, usually ${usually}`}`}>
-          <Tile size={104} model={heart} paint={heartPaint} facing={0.3} tilt={0.12} beat={today.resting} instead="heart" label="" />
+          <Tile hue="pink" size={104} model={heart} paint={heartPaint} facing={0.3} tilt={0.12} beat={today.resting} instead="heart" label="" />
           <View style={{ flex: 1 }}>
             <T variant="title" color={colors.onPanel}>{today.resting}<T color={colors.onPanelMuted}> bpm</T></T>
             <T variant="small" color={colors.onPanelMuted}>Resting heart rate{usually !== null && `, usually ${usually}`}</T>
@@ -100,9 +100,9 @@ export function ReadinessCard({ day }: { day: string }) {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, tones }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  heart: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingRight: space.lg, borderRadius: radius.md, backgroundColor: colors.panel },
+  heart: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingRight: space.lg, borderRadius: radius.md, backgroundColor: tones.pink.deep },
   note: { flexDirection: 'row', gap: space.md },
   stat: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, borderTopWidth: 1, borderTopColor: colors.bg },
 }));

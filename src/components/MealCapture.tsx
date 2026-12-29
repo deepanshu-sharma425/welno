@@ -26,7 +26,7 @@ type Way = 'camera' | 'library' | 'voice';
 
 /** A photo or a few spoken words, turned into text for the meal box. The person checks it there before anything is logged. */
 export function MealCapture({ onText }: { onText: (text: string) => void }) {
-  const { colors } = useTheme();
+  const { colors, raised } = useTheme();
   const styles = useStyles();
   const agreed = useStore((s) => s.look.ai);
   const recorder = useAudioRecorder(speech);
@@ -123,7 +123,7 @@ export function MealCapture({ onText }: { onText: (text: string) => void }) {
           <T variant="label" color={colors.onPanel} style={{ fontVariant: ['tabular-nums'] }}>Listening {clock(Math.max(now - since, 0))}</T>
           <T variant="small" color={colors.onPanelMuted}>Say “two roti and a bowl of dal”</T>
         </View>
-        <Button title="Cancel" bg={colors.panelRaised} color={colors.onPanel} style={styles.small} onPress={() => void stop(false)} />
+        <Button title="Cancel" bg={raised} color={colors.onPanel} style={styles.small} onPress={() => void stop(false)} />
         <Button title="Done" style={styles.small} onPress={() => void stop(true)} />
       </View>
     );
@@ -147,8 +147,8 @@ export function MealCapture({ onText }: { onText: (text: string) => void }) {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, tones }) => ({
   busy: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56 },
-  live: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.panel },
+  live: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.lg, borderRadius: radius.lg, backgroundColor: tones.green.deep },
   small: { minHeight: 46, paddingHorizontal: space.lg },
 }));

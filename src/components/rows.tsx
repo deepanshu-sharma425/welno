@@ -10,7 +10,7 @@ import { inTurn } from '@/lib/hues';
 import { makeStyles, radius, space, useTheme, type Hue } from '@/theme';
 import { IconTile, T, Touch } from './ui';
 
-const categoryHue = { Strength: 'violet', Cardio: 'orange', Mobility: 'teal' } as const;
+export const categoryHue = { Strength: 'violet', Cardio: 'orange', Mobility: 'teal' } as const;
 /** For whoever wants only one colour. */
 const categoryPlain = { Strength: 'light', Cardio: 'accent', Mobility: 'mid' } as const;
 

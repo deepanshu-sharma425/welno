@@ -4,6 +4,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Field } from '@/components/Field';
 import { FoodFacts } from '@/components/FoodFacts';
+import { CanScene } from '@/components/Scenes';
 import { Button, Card, IconButton, Screen, T } from '@/components/ui';
 import { isBarcode, lookUp, type Scan } from '@/lib/barcode';
 import { number } from '@/lib/format';
@@ -66,6 +67,7 @@ export default function ScanScreen() {
       </View>
       {state.step === 'scan' && (
         <>
+          {!(canScan && permission?.granted) && <CanScene size={210} height={190} />}
           {canScan && (permission?.granted ? (
             <View style={styles.frame}>
               <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a'] }}

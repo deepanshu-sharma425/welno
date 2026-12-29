@@ -22,7 +22,7 @@ const day = (at: number) => new Date(at).toLocaleDateString('en', { month: 'shor
 
 /** Two things that grow with training, each as a 3D model: the body and the bar. */
 export default function ProgressScreen() {
-  const { colors, panelHeat } = useTheme();
+  const { colors, panelHeat, tones } = useTheme();
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const weight = useWeight();
@@ -62,7 +62,7 @@ export default function ProgressScreen() {
       <Segments options={views} value={view} onChange={setView} />
       {!broken && (
         <Card style={styles.panel}>
-          <Model3D model={model} paint={paint} size={Math.min(width - space.xl * 2, 380)} back={colors.panel} accent={colors.accent} label={label} draggable
+          <Model3D model={model} paint={paint} size={Math.min(width - space.xl * 2, 380)} back={tones.blue.deep} halo={tones.blue.halo} accent={colors.accent} label={label} draggable
             tilt={view === 'Strength' ? 0.32 : 0.1} {...(view === 'Muscles' && { facing: body.facing, focus: body.focus })} onFail={() => setBroken(true)} />
           {view === 'Muscles' && <View style={styles.legend}><HeatLegend dark low="No sets" high={`${FULL_WEEK}+ a week`} /></View>}
         </Card>
@@ -150,9 +150,9 @@ function Muscles({ sets, before = {}, total, current, picked, onPick }: { sets: 
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, tones }) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  panel: { backgroundColor: colors.panel, alignItems: 'center', padding: 0, overflow: 'hidden' },
+  panel: { backgroundColor: tones.blue.deep, alignItems: 'center', padding: 0, overflow: 'hidden' },
   legend: { alignSelf: 'stretch', paddingHorizontal: space.xl, paddingBottom: space.xl, paddingTop: space.sm },
   scroller: { flexGrow: 0, marginHorizontal: -space.xl },
   chips: { gap: space.sm, paddingHorizontal: space.xl },

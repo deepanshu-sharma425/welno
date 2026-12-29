@@ -12,7 +12,7 @@ import { useBurn } from '@/lib/use-burn';
 import { dayKey, lastDays, muscleNames, recovery, totalsByDay } from '@/lib/training';
 import { ranges, strengthTrend } from '@/lib/trends';
 import type { IconName } from '@/data/routines';
-import { makeStyles, radius, space, useTheme, type Hue } from '@/theme';
+import { blend, makeStyles, radius, space, useTheme, type Hue } from '@/theme';
 import { Line } from './Line';
 import { Column } from './motion';
 import { percent, type Graph } from './OverTime';
@@ -106,24 +106,24 @@ export function Dashboard({ now }: { now: number }) {
 }
 
 function Tile({ label, value, detail, to, icon, hue, children }: { icon: IconName; hue: Hue; label: string; value: string; detail: string; to: Href; children?: ReactNode }) {
-  const { colors, tones } = useTheme();
+  const { from, to: end, ink, quiet, mark } = useTheme().tones[hue].card;
   const styles = useStyles();
   return (
-    <Touch accessibilityLabel={`${label}: ${value}. ${detail}`} onPress={() => router.navigate(to)} style={[styles.tile, { backgroundColor: tones[hue].tint }]}>
+    <Touch accessibilityLabel={`${label}: ${value}. ${detail}`} onPress={() => router.navigate(to)} style={[styles.tile, blend(from, end, '150deg')]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Ionicons name={icon} size={16} color={tones[hue].ink} />
-        <T variant="small" color={colors.muted} numberOfLines={1} style={{ flex: 1 }}>{label}</T>
+        <Ionicons name={icon} size={16} color={mark} />
+        <T variant="small" color={quiet} numberOfLines={1} style={{ flex: 1 }}>{label}</T>
       </View>
-      <T variant="heading" numberOfLines={1} adjustsFontSizeToFit>{value}</T>
+      <T variant="heading" color={ink} numberOfLines={1} adjustsFontSizeToFit>{value}</T>
       {children}
-      <T variant="small" color={colors.muted} numberOfLines={2}>{detail}</T>
+      <T variant="small" color={quiet} numberOfLines={2}>{detail}</T>
     </Touch>
   );
 }
 
 function Bars({ values, hue }: { values: number[]; hue: Hue }) {
-  const { colors, tones, vivid } = useTheme();
-  const [bar, today] = vivid ? [`${tones[hue].fill}66`, tones[hue].fill] : [colors.sunken, colors.accent];
+  const { colors, tones, vivid, bright } = useTheme();
+  const [bar, today] = bright ? ['#0B0B0B38', tones[hue].card.mark] : vivid ? [`${tones[hue].fill}66`, tones[hue].fill] : [colors.sunken, colors.accent];
   const max = Math.max(...values, 1);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 32 }}>

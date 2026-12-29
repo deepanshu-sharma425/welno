@@ -14,10 +14,10 @@ import { complete, remove, tap } from '@/lib/haptics';
 import { isLightWeek, planIdOf } from '@/lib/programs';
 import { changeProgram, get, leaveProgram, programDay, startProgram, useStore } from '@/lib/store';
 import { stairs, stairsPaint } from '@/models/stairs';
-import { makeStyles, radius, space, useTheme } from '@/theme';
+import { blend, makeStyles, radius, space, useTheme } from '@/theme';
 
 export default function ProgramScreen() {
-  const { colors } = useTheme();
+  const { colors, tones } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const program = programs.find((p) => p.id === id);
   const at = useProgram();
@@ -26,7 +26,7 @@ export default function ProgramScreen() {
   return (
     <Screen hue="violet" bottomInset rising>
       <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/workouts'))} />
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, paddingLeft: space.xl, backgroundColor: colors.panel }}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, paddingLeft: space.xl, backgroundColor: tones.violet.deep }}>
         <View style={{ flex: 1, gap: space.xs }}>
           <T variant="title" color={colors.onPanel} style={{ fontSize: 28, lineHeight: 33 }}>{program.title}</T>
           <T color={colors.onPanelMuted}>{program.weeks} weeks, {program.days.length} days a week, {program.level.toLowerCase()}</T>
@@ -44,7 +44,7 @@ function Climb({ weeks }: { weeks: number[] }) {
   const key = weeks.join();
   const paint = useMemo(() => stairsPaint(key.split(',').map(Number), colors.accent), [key, colors.accent]);
   const done = weeks.filter((w) => w >= 1).length;
-  return <Tile size={132} model={() => stairs(weeks.length)} paint={paint} facing={0.45} tilt={0.2} instead="flag" label={`Stairs with a step for each of ${weeks.length} weeks, ${done} done`} />;
+  return <Tile hue="violet" size={132} model={() => stairs(weeks.length)} paint={paint} facing={0.45} tilt={0.2} instead="flag" label={`Stairs with a step for each of ${weeks.length} weeks, ${done} done`} />;
 }
 
 /** What someone sees before they start it. */
@@ -91,7 +91,7 @@ const Lighter = ({ value, onChange }: { value: boolean; onChange: (on: boolean) 
 
 /** Where they are, and what to do next. */
 function Following() {
-  const { colors } = useTheme();
+  const { colors, tones, raised } = useTheme();
   const styles = useStyles();
   const { program, following, weeks, next, done, total } = useProgram()!;
   const [leaving, setLeaving] = useState(false);
@@ -99,19 +99,19 @@ function Following() {
   return (
     <>
       {next ? (
-        <Card style={{ gap: space.lg, backgroundColor: colors.panel }}>
+        <Card style={{ gap: space.lg, backgroundColor: tones.violet.deep }}>
           <View>
             <T color={colors.onPanelMuted}>Next, in week {next.week + 1}</T>
             <T variant="title" color={colors.onPanel}>{program.days[next.day].title}</T>
           </View>
           <Button title="See this workout" icon="play" onPress={() => open(next.week, next.day)} />
-          <Button title="Skip this day" bg={colors.panelRaised} color={colors.onPanel} onPress={() => {
+          <Button title="Skip this day" bg={raised} color={colors.onPanel} onPress={() => {
             changeProgram({ skipped: [...following.skipped, `${next.week}:${next.day}`] });
             void sync();
           }} />
         </Card>
       ) : (
-        <Card style={{ gap: space.md, backgroundColor: colors.light }}>
+        <Card style={[{ gap: space.md }, blend(tones.gold.fill, tones.gold.sweep)]}>
           <T variant="heading" color={colors.onFill}>You finished {program.title}</T>
           <T color={colors.onFill}>{done} of {total} workouts done. Start it again with your new weights, or pick another one.</T>
           <Button title="Start it again" bg={colors.onFill} color={colors.onPanel} onPress={() => {

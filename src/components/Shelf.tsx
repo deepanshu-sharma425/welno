@@ -53,6 +53,7 @@ function prepare(gl: ExpoWebGLRenderingContext, columns: number, rows: number): 
     colors(back, accent) {
       gl.clearColor(...rgb(back), 1);
       gl.uniform3f(surface.at('back'), ...rgb(back));
+      gl.uniform3f(surface.at('halo'), ...rgb(back));
       gl.uniform3f(surface.at('accent'), ...rgb(accent));
     },
     draw(list) {

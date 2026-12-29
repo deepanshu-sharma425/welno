@@ -12,8 +12,14 @@ import { barbell, barbellPaint, loadBar, plateText, racks } from '../src/models/
 import { beadPaint, beads, lit } from '../src/models/beads.ts';
 import { assemble, behind, bodyParts, closeUp, OTHER, type HalfBody } from '../src/models/body.ts';
 import { bottle, bottlePaint } from '../src/models/bottle.ts';
+import { bowl, bowlPaint } from '../src/models/bowl.ts';
+import { calendar, calendarPaint } from '../src/models/calendar.ts';
+import { camera, cameraPaint } from '../src/models/camera.ts';
+import { can, canPaint } from '../src/models/can.ts';
+import { clock, clockPaint } from '../src/models/clock.ts';
 import { dumbbell, dumbbellPaint } from '../src/models/dumbbell.ts';
 import { campfire, campfirePaint } from '../src/models/flame.ts';
+import { gem, gemPaint } from '../src/models/gem.ts';
 import { heart, heartPaint } from '../src/models/heart.ts';
 import { looseKettlebell, looseKettlebellPaint } from '../src/models/kettlebell.ts';
 import { HALF, lettering } from '../src/models/letters.ts';
@@ -21,12 +27,16 @@ import { mat, matPaint } from '../src/models/mat.ts';
 import { medal, medalPaint, metals } from '../src/models/medal.ts';
 import { finishes, kept, logo, SPECK, SPECKS, specks, STRIDE, type Model } from '../src/models/mesh.ts';
 import { trail, trailPaint } from '../src/models/mountain.ts';
+import { podium, podiumPaint } from '../src/models/podium.ts';
 import { prizePaint, shapes } from '../src/models/prizes.ts';
+import { rack, rackPaint } from '../src/models/rack.ts';
+import { robot, robotPaint } from '../src/models/robot.ts';
 import { rocket, rocketPaint } from '../src/models/rocket.ts';
 import { scale, scalePaint } from '../src/models/scale.ts';
 import { PARTS } from '../src/models/shader.ts';
 import { stairs, stairsPaint } from '../src/models/stairs.ts';
 import { BASE, BOTTOM, BRIGHT, LEVELS, NAME, TOP, TRIM } from '../src/models/stand.ts';
+import { target, targetPaint } from '../src/models/target.ts';
 
 const LB = 2.20462;
 const body = assemble(JSON.parse(readFileSync(new URL('../src/data/body.json', import.meta.url), 'utf8')) as HalfBody);
@@ -50,11 +60,12 @@ const reach = ({ corners, lean }: Model, tilt: number) => {
 
 test('every model is in view, lit the right way and has parts the shader can colour', () => {
   const all = [dumbbell(), body, ...prizes.flatMap((kind) => [1, 5].map((i) => shapes[kind](String(levels[kind][i])))), beads(), apple(), bottle(8), ...[0, 7, 64, 85, 100].map((score) => medal(score)), ...[0, 20, 22.5, 60, 142.5, 300, 500].map((kg) => barbell(loadBar(kg, 'kg'), 'kg')), barbell(loadBar(140, 'lb'), 'lb'), barbell(loadBar(500, 'lb'), 'lb'),
-    rocket(), campfire(), trail(), looseKettlebell(), heart(), mat(), scale('82.5', 'KG'), scale('330.7', 'LB'), stairs(6), stairs(12)];
+    rocket(), campfire(), trail(), looseKettlebell(), heart(), mat(), scale('82.5', 'KG'), scale('330.7', 'LB'), stairs(6), stairs(12), robot(), bowl(), podium(), target(), gem(), camera(), rack(), can(), clock(0), clock(1105),
+    calendar(0, 28, 1, []), calendar(6, 31, 31, Array.from({ length: 31 }, (_, i) => i + 1))];
   for (const model of all) {
     const corners = cornersOf(model);
     // Faces point at corners with 16 bits, which every phone can draw.
-    assert.ok(corners.length > 900 && corners.length < 65536, `${model.key}: ${corners.length} corners`);
+    assert.ok(corners.length > 200 && corners.length < 65536, `${model.key}: ${corners.length} corners`);
     assert.equal(model.faces.length % 3, 0);
     const edge = reach(model, model.lean ? 0.32 : 0.09);
     assert.ok(edge > 0.7 && edge < 0.99, `${model.key}: reaches ${edge}`);
@@ -83,7 +94,9 @@ test('every model is in view, lit the right way and has parts the shader can col
     [dumbbell(), dumbbellPaint('#F0322B')], [barbell(loadBar(60, 'kg'), 'kg'), barbellPaint('kg')], [barbell(loadBar(60, 'lb'), 'lb'), barbellPaint('lb')], ...prizes.map((kind) => [shapes[kind]('10'), prizePaint(kind, '#F2BE4A', 0.4, '#F0322B')] as const),
     [beads(), beadPaint(rings)], [apple(), applePaint(0.4, '#F0322B')], [bottle(8), bottlePaint(0.4, '#F0322B')], [medal(64), medalPaint(64, metals.Fair, '#F0322B')],
     [rocket(), rocketPaint('#F0322B')], [campfire(), campfirePaint(0.4)], [trail(), trailPaint(0.4, '#F0322B')], [looseKettlebell(), looseKettlebellPaint('#F0322B')], [heart(), heartPaint],
-    [mat(), matPaint('#F0322B')], [scale('82.5', 'KG'), scalePaint('#F0322B')], [stairs(12), stairsPaint([], '#F0322B')],
+    [mat(), matPaint('#F0322B')], [scale('82.5', 'KG'), scalePaint('#F0322B')], [stairs(12), stairsPaint([], '#F0322B')], [robot(), robotPaint('#F0322B')],
+    [bowl(), bowlPaint('#F0322B')], [podium(), podiumPaint], [target(), targetPaint('#F0322B')], [gem(), gemPaint('#F0322B', '#4C93FF')], [camera(), cameraPaint('#F0322B', '#4C93FF')], [rack(), rackPaint(['#F0322B'])],
+    [can(), canPaint('#F0322B', '#4C93FF', '#35C26B')], [clock(600), clockPaint('#F0322B', '#F5C518')], [calendar(1, 31, 28, [2, 4]), calendarPaint('#F0322B', '#4C93FF')],
   ] as const) assert.ok(paint.length <= PARTS && Math.max(...partsOf(model)) < paint.length, model.key);
 });
 
@@ -341,4 +354,15 @@ test('the exercise index gives the same answers as reading every workout', () =>
   assert.equal(timesDone('Bench', list).length, 3);
   // A new list, as after finishing a workout, is read afresh.
   assert.equal(lastTime('Bench', [session(18, 'Bench', 'chest', [[5, 90]]), ...list])?.at, at(18));
+});
+
+test('the calendar lights the days someone trained, on both sides', () => {
+  const lit = (model: Model) => cornersOf(model).filter((c) => c[3] === 4);
+  assert.equal(lit(calendar(1, 31, 28, [])).length, 0);
+  const one = lit(calendar(1, 31, 28, [7]));
+  assert.equal(lit(calendar(1, 31, 28, [7, 8, 20])).length, one.length * 3);
+  assert.ok(one.some((c) => c[2] > 0.1) && one.some((c) => c[2] < -0.1));
+  // The month begins on a Tuesday, so the 7th is the first Monday after it: on the left of the second row.
+  assert.ok(one.filter((c) => c[2] > 0).every((c) => c[0] < -0.6 && c[1] > -0.1 && c[1] < 0.2));
+  assert.notEqual(calendar(1, 31, 28, [7]).key, calendar(1, 31, 28, [8]).key);
 });

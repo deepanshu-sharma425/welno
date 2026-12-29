@@ -1,17 +1,12 @@
 import { createContext, use } from 'react';
 import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
-import { hues, mix, toneOf, type Hue, type Tone } from './lib/hues';
+import { accents, hues, mix, partners, toneOf, type Accent, type Hue, type Level, type ThemeColor, type Tone } from './lib/hues';
 
-export type { Hue } from './lib/hues';
+export { accents, blend, type Accent, type Hue } from './lib/hues';
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 };
 export const radius = { sm: 12, md: 18, lg: 28, pill: 999 };
 
-/** Colour themes. All are bright enough for black text on top. */
-export const accents = {
-  Red: '#F0322B', Orange: '#FF8A1F', Yellow: '#F5C518', Green: '#35C26B', Blue: '#4C93FF', Pink: '#FF6B9A',
-};
-export type Accent = keyof typeof accents;
 export const modes = ['System', 'Light', 'Dark'] as const;
 export type Mode = (typeof modes)[number];
 
@@ -49,7 +44,8 @@ const vivid = {
 };
 export type Series = keyof typeof vivid.light;
 
-export type Look = { mode: Mode; accent: Accent; haptics: boolean; /** Colours for the parts of the app and for each measure, or only the accent and greys. */ vivid: boolean; /** A notification when a rest ends while the app isn't open. */ alerts: boolean;
+export type Look = { mode: Mode; /** One of the first six themes. Older versions of the app read this one. */ accent: ThemeColor['like']; /** The theme someone picked, if it's another one. */ theme?: Accent; haptics: boolean;
+  /** Colours for the parts of the app and for each measure, or only the accent and greys. */ vivid: boolean; /** Quieter ones. */ soft?: boolean; /** A notification when a rest ends while the app isn't open. */ alerts: boolean;
   /** Offers lighter sets before the first heavy one. */ warmUps: boolean; /** Asks how many reps were left after a set. */ repsLeft: boolean;
   /** Workout reminders. Days count from 0 for Monday, and `at` is minutes after midnight. */ remind: { on: boolean; days: number[]; at: number };
   /** They agreed to send photos, recordings and questions to the company that reads them. */ ai: boolean;
@@ -66,18 +62,34 @@ function heatRamp(accent: string, onDark: boolean, rested: string) {
   return (value: number) => steps[Math.round(Math.min(Math.max(value, 0), 1) * 32)];
 }
 
-function build(isDark: boolean, accentName: Accent, many: boolean) {
-  const accent = accents[accentName];
+/** The theme in use. */
+export const themeOf = ({ theme, accent }: Look): Accent => (theme && accents[theme] ? theme : accent);
+export const levelOf = ({ vivid, soft }: Look): Level => (vivid ? (soft ? 'soft' : 'bright') : 'one');
+
+function build(isDark: boolean, accentName: Accent, level: Level) {
+  const { from: accent, to, near = accent } = accents[accentName];
+  const many = level !== 'one';
   const colors: Colors = { ...(isDark ? dark : light), ...shared, accent };
   const plain: Record<Series, string> = {
     kcal: accent, minutes: shared.light, steps: shared.mid, protein: accent, carbs: shared.light, fat: shared.mid,
   };
-  const tone = (color: string): Tone => (many ? toneOf(color, { isDark, ...colors })
-    : { fill: shared.light, ink: colors.ink, tint: colors.surface, glow: colors.bg });
+  const grey: Tone = {
+    fill: shared.light, sweep: shared.light, ink: colors.ink, tint: colors.surface, glow: colors.bg, glowEnd: colors.bg, deep: colors.panel, halo: colors.panel,
+    card: { from: colors.surface, to: colors.surface, ink: colors.ink, quiet: colors.muted, mark: colors.ink },
+  };
+  const tone = (color: string, partner: string): Tone => (level === 'one' ? grey : toneOf(color, partner, level, { isDark, ...colors }));
   return {
-    isDark, colors, vivid: many,
+    isDark, colors, vivid: many, bright: level === 'bright',
+    /** What the main buttons run into, from the accent. */
+    sweep: to ?? (level === 'bright' ? mix(accent, near, 0.4) : accent),
+    /** Buttons and empty bars on a dark panel, whatever its colour. */
+    raised: level === 'bright' ? '#FFFFFF29' : colors.panelRaised,
+    /** The two ends of the theme, for things in 3D. */
+    ends: [accent, to ?? near] as const,
     /** What to use for each part of the app. All grey for whoever wants only one colour. */
-    tones: Object.fromEntries(Object.entries({ ...hues, accent }).map(([name, color]) => [name, tone(color)])) as Record<Hue, Tone>,
+    tones: Object.fromEntries([...Object.entries(hues).map(([name, color]) => [name, tone(color, partners[name as keyof typeof hues])]), ['accent', tone(accent, to ?? near)]]) as Record<Hue, Tone>,
+    /** The same as they are, for things in 3D. Whoever wants only one colour gets the accent. */
+    pop: Object.fromEntries(Object.entries({ ...hues, accent }).map(([name, color]) => [name, many ? color : accent])) as Record<Hue, string>,
     /** Chart colours for normal surfaces, and for panels that are always dark. */
     data: many ? vivid[isDark ? 'dark' : 'light'] : plain,
     panelData: many ? vivid.dark : plain,
@@ -89,14 +101,15 @@ function build(isDark: boolean, accentName: Accent, many: boolean) {
 export type Theme = ReturnType<typeof build>;
 
 const built = new Map<string, Theme>();
-export function getTheme({ mode, accent, vivid: many }: Look, systemDark: boolean): Theme {
-  const isDark = mode === 'System' ? systemDark : mode === 'Dark';
-  const key = `${isDark}${accent}${many}`;
-  if (!built.has(key)) built.set(key, build(isDark, accent, many));
+export function getTheme(look: Look, systemDark: boolean): Theme {
+  const isDark = look.mode === 'System' ? systemDark : look.mode === 'Dark';
+  const [accent, level] = [themeOf(look), levelOf(look)];
+  const key = `${isDark}${accent}${level}`;
+  if (!built.has(key)) built.set(key, build(isDark, accent, level));
   return built.get(key)!;
 }
 
-export const ThemeContext = createContext<Theme>(build(false, 'Red', true));
+export const ThemeContext = createContext<Theme>(build(false, 'Red', 'bright'));
 export const useTheme = () => use(ThemeContext);
 
 type Styles<K extends string> = Record<K, ViewStyle | TextStyle | ImageStyle>;

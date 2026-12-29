@@ -3,6 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, ScrollView, TextInput, View, t
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Consent } from '@/components/Consent';
+import { RobotScene } from '@/components/Scenes';
 import { Chip, Glow, IconButton, T } from '@/components/ui';
 import { askCoach } from '@/lib/api';
 import { factsFor } from '@/lib/facts';
@@ -78,6 +79,7 @@ export default function CoachScreen() {
             onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}>
             {lines.length === 0 && (
               <>
+                <RobotScene size={230} height={210} />
                 <T color={colors.muted}>Ask about your training, food or recovery. The coach sees what you have logged.</T>
                 <View style={styles.ideas}>{ideas.map((i) => <Chip key={i} label={i} selected={false} onPress={() => void send(i)} />)}</View>
               </>
@@ -99,7 +101,8 @@ export default function CoachScreen() {
           </View>
         </>
       ) : (
-        <View style={{ paddingHorizontal: sides, paddingVertical: space.xl }}>
+        <View style={{ paddingHorizontal: sides, paddingVertical: space.xl, gap: space.lg }}>
+          <RobotScene size={230} height={210} />
           <Consent text="Your questions go to Groq, an AI company, together with your workouts, food, weight, age, sex and goal. Your name and email don’t. The answers come from a computer and can be wrong." onLater={back} />
         </View>
       )}

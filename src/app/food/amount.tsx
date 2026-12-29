@@ -33,7 +33,7 @@ export default function AmountScreen() {
 }
 
 function Editor({ food, day, meal, entry, onLeave }: { food: Food; day: string; meal: Meal; entry?: FoodEntry; onLeave: () => void }) {
-  const { colors, panelData } = useTheme();
+  const { colors, panelData, tones } = useTheme();
   const styles = useStyles();
   const options = [...food.portions, GRAMS];
   const [portion, setPortion] = useState(entry?.portion ?? options[0]);
@@ -68,7 +68,7 @@ function Editor({ food, day, meal, entry, onLeave }: { food: Food; day: string; 
         }} />}
       </View>
       <T variant="title">{food.name}</T>
-      <Card style={{ gap: space.lg, backgroundColor: colors.panel }}>
+      <Card style={{ gap: space.lg, backgroundColor: tones.green.deep }}>
         <T variant="display" color={colors.onPanel}>{number(Math.round(macros.kcal))}<T color={colors.onPanelMuted}> kcal</T></T>
         {valid && <T variant={over ? 'label' : 'body'} color={over ? colors.onPanelOver : colors.onPanelMuted}>{over ? `Puts this day ${number(over)} kcal over your ${number(goal)} kcal goal` : `${number(left)} kcal left for the day after this`}</T>}
         <View style={styles.row}>

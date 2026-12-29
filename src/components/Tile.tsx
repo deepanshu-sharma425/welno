@@ -4,24 +4,27 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { IconName } from '@/data/routines';
 import { thump } from '@/lib/haptics';
 import type { Model } from '@/models/mesh';
-import { radius, space, useTheme } from '@/theme';
+import { radius, space, useTheme, type Hue } from '@/theme';
 import { Model3D } from './Model3D';
 import { Beat } from './motion';
 import { Stage } from './Stage';
 
-type Props = Omit<ComponentProps<typeof Model3D>, 'model' | 'back' | 'accent' | 'onFail'> & {
+type Props = Omit<ComponentProps<typeof Model3D>, 'model' | 'back' | 'halo' | 'accent' | 'onFail'> & {
   model: () => Model;
+  /** The colour of the light behind it. */
+  hue: Hue;
   /** For a window that is narrower or lower than the square the model turns in. */
-  width?: number; height?: number;
+  width?: number | '100%'; height?: number;
   /** Takes its place where 3D can't be drawn. */
   instead: IconName | ReactElement;
   /** Makes it beat like a heart, this many times a minute. Hold it to feel that. */
   beat?: number;
 };
 
-/** A small dark window with something in 3D in it. */
-export function Tile({ size, width = size, height = size, model, instead, beat, ...rest }: Props) {
-  const { colors } = useTheme();
+/** A small window with something in 3D in it. */
+export function Tile({ hue, size, width = size, height = size, model, instead, beat, ...rest }: Props) {
+  const { colors, tones } = useTheme();
+  const { deep, halo } = tones[hue];
   const [flat, setFlat] = useState(false);
   const pulse = useRef<ReturnType<typeof setInterval>>(undefined);
   const letGo = () => clearInterval(pulse.current);
@@ -34,11 +37,11 @@ export function Tile({ size, width = size, height = size, model, instead, beat, 
     }, onTouchEnd: letGo, onTouchCancel: letGo,
   } : null;
   return (
-    <View {...held} style={{ width, height, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel }}>
+    <View {...held} style={{ width, height, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: deep }}>
       {!flat ? (
         <Stage size={size}>
           {() => {
-            const drawn = <Model3D returns rest={12} draggable {...rest} model={model()} size={size} back={colors.panel} accent={colors.accent} onFail={() => setFlat(true)} />;
+            const drawn = <Model3D returns rest={12} draggable {...rest} model={model()} size={size} back={deep} halo={halo} accent={colors.accent} onFail={() => setFlat(true)} />;
             return beat ? <Beat perMinute={beat}>{drawn}</Beat> : drawn;
           }}
         </Stage>

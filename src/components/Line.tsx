@@ -1,12 +1,12 @@
 import Svg, { Circle, Line as Rule, Path } from 'react-native-svg';
 import { useTheme, type Hue } from '@/theme';
 
-/** A small line chart ending in a dot. `at` places points in time; without it they are evenly spaced. */
+/** A small line chart ending in a dot, for a card in its `hue`. `at` places points in time; without it they are evenly spaced. */
 export function Line({ points, hue, at, width = 120, height = 32, goal }: {
   points: number[]; hue?: Hue; at?: number[]; width?: number; height?: number; goal?: number;
 }) {
   const { colors, tones, vivid } = useTheme();
-  const [line, dot] = hue && vivid ? [tones[hue].ink, tones[hue].ink] : [colors.muted, colors.accent];
+  const [line, dot] = hue && vivid ? [tones[hue].card.mark, tones[hue].card.mark] : [colors.muted, colors.accent];
   const all = goal === undefined ? points : [...points, goal];
   const low = Math.min(...all);
   const range = Math.max(...all) - low || 1;

@@ -24,7 +24,7 @@ export default function ResetScreen() {
   };
   if (state === 'done') {
     return (
-      <Screen bottomInset rising>
+      <Screen hue="accent" bottomInset rising>
         <T variant="title">Your password is changed</T>
         <T color={colors.muted}>You’ve been logged out everywhere. Log in with the new password, here or in the app.</T>
         <Button title="Log in" onPress={() => router.replace('/account?mode=login')} />
@@ -32,7 +32,7 @@ export default function ResetScreen() {
     );
   }
   return (
-    <Screen bottomInset rising>
+    <Screen hue="accent" bottomInset rising>
       <T variant="title">Set a new password</T>
       <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false}
         autoComplete="new-password" textContentType="newPassword" maxLength={128} hint="At least 8 characters" onSubmitEditing={() => void save()} />

@@ -25,7 +25,7 @@ export function Plates({ kg }: { kg: number }) {
         <T variant="small" color={colors.onPanelMuted} style={{ flex: 1 }}>{text}</T>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.onPanelMuted} />
       </Touch>
-      {open && <Tile size={size} height={size * 0.68} model={() => barbell(loadBar(kg, unit), unit)} paint={paint} facing={0.75} tilt={0.22} label={`A bar with ${text}`} instead="barbell" />}
+      {open && <Tile hue="violet" size={size} height={size * 0.68} model={() => barbell(loadBar(kg, unit), unit)} paint={paint} facing={0.75} tilt={0.22} label={`A bar with ${text}`} instead="barbell" />}
     </View>
   );
 }

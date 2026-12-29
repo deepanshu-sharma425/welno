@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ExercisePhoto } from '@/components/ExercisePhoto';
 import { Tile } from '@/components/Tile';
+import { categoryHue } from '@/components/rows';
 import { Button, Card, Footer, IconButton, Screen, T, Touch } from '@/components/ui';
 import { programs } from '@/data/programs';
 import { builtIn, categoryFor, categoryIcon, minutesFor, toLog } from '@/data/routines';
@@ -115,13 +116,13 @@ export default function WorkoutDetailScreen() {
 }
 
 function Banner({ category, title }: { category: keyof typeof art; title: string }) {
-  const { colors } = useTheme();
+  const { colors, tones } = useTheme();
   const styles = useStyles();
   const { paint: paintIn, ...look } = art[category];
   const paint = useMemo(() => paintIn(colors.accent), [paintIn, colors.accent]);
   return (
-    <View style={styles.banner}>
-      <View style={styles.art}><Tile {...look} size={210} paint={paint} facing={null} returns={false} instead={categoryIcon[category]} label="" /></View>
+    <View style={[styles.banner, { backgroundColor: tones[categoryHue[category]].deep }]}>
+      <View style={styles.art}><Tile {...look} hue={categoryHue[category]} size={210} paint={paint} facing={null} returns={false} instead={categoryIcon[category]} label="" /></View>
       <T variant="title" color={colors.onPanel} style={{ maxWidth: '56%', pointerEvents: 'none' }}>{title}</T>
     </View>
   );
@@ -139,7 +140,7 @@ const Fact = ({ value, label }: { value: string; label: string }) => {
 
 const useStyles = makeStyles(({ colors }) => ({
   bar: { flexDirection: 'row', justifyContent: 'space-between' },
-  banner: { height: 210, borderRadius: radius.lg, padding: space.xl, justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: colors.panel },
+  banner: { height: 210, borderRadius: radius.lg, padding: space.xl, justifyContent: 'flex-end', overflow: 'hidden' },
   art: { position: 'absolute', right: -12, top: 0 },
   exercise: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md, gap: space.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.bg },
