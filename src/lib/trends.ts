@@ -22,7 +22,7 @@ export type WeekTotal = { /** Midday of its Sunday. */ at: number; kcal: number;
  * Workout totals for each finished week, oldest first, and for the week under way, which is kept apart because half a week
  * always looks like a drop. Starts at the first workout, so the weeks before someone joined aren't shown as zeros.
  */
-export function weekTotals(sessions: Session[], at: number, weeks: number): { full: WeekTotal[]; now: WeekTotal } {
+export function weekTotals(sessions: Session[], at: number, weeks: number, walked: Record<string, number> = {}): { full: WeekTotal[]; now: WeekTotal } {
   const starts = Array.from({ length: weeks + 1 }, (_, i) => monday(at, weeks - i));
   const totals = starts.map((from): WeekTotal => ({ at: sunday(from), kcal: 0, minutes: 0, volume: 0 }));
   let first = weeks;
@@ -34,6 +34,14 @@ export function weekTotals(sessions: Session[], at: number, weeks: number): { fu
     totals[i].kcal += s.kcal;
     totals[i].minutes += s.seconds / 60;
     totals[i].volume += liftedIn(s.exercises);
+  }
+  const today = dayKey(at);
+  for (const [day, kcal] of Object.entries(walked)) {
+    if (!kcal || day > today) continue;
+    const time = new Date(`${day}T00:00`).getTime();
+    const i = starts.findLastIndex((from) => time >= from);
+    first = Math.min(first, Math.max(i, 0));
+    if (i >= 0) totals[i].kcal += kcal;
   }
   return { full: totals.slice(first, weeks), now: totals[weeks] };
 }

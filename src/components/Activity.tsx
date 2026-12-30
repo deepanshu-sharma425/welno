@@ -4,7 +4,6 @@ import { goals } from '@/data/routines';
 import { workoutGoal } from '@/lib/calories';
 import { number } from '@/lib/format';
 import { useStepTarget } from '@/lib/steps';
-import { useStore } from '@/lib/store';
 import { beadPaint, beads } from '@/models/beads';
 import { makeStyles, space, useTheme } from '@/theme';
 import { Model3D } from './Model3D';
@@ -14,11 +13,11 @@ import { Stage } from './Stage';
 import { Card, T } from './ui';
 
 /** A day's calories, minutes and steps as three rings of beads that light up on the way to their goals. */
-export function Activity({ kcal, minutes, steps, counting, isToday }: { kcal: number; minutes: number; steps: number; /** Whether steps can be counted here. */ counting: boolean; isToday: boolean }) {
+export function Activity({ kg, kcal, minutes, steps, counting, isToday }: { kg: number; kcal: number; minutes: number; steps: number; /** Whether steps can be counted here. */ counting: boolean; isToday: boolean }) {
   const { colors, panelData, tones, raised } = useTheme();
   const styles = useStyles();
   const { width } = useWindowDimensions();
-  const goal = workoutGoal(useStore((s) => s.profile.kg));
+  const goal = workoutGoal(kg);
   const target = useStepTarget();
   const [flat, setFlat] = useState(false);
   const rings = useMemo(() => [
@@ -33,13 +32,13 @@ export function Activity({ kcal, minutes, steps, counting, isToday }: { kcal: nu
       <View>
         {flat ? <View style={{ margin: size * 0.05 }}><Rings size={size * 0.9} track={raised} rings={rings} /></View> : (
           <Stage size={size}>
-            {() => <Model3D model={beads()} paint={paint} size={size} back={tones.accent.deep} halo={tones.accent.halo} accent={colors.accent} label={`${percent}% of your workout goal`} draggable facing={0} returns rest={12} tilt={0.14} onFail={() => setFlat(true)} />}
+            {() => <Model3D model={beads()} paint={paint} size={size} back={tones.accent.deep} halo={tones.accent.halo} accent={colors.accent} label={`${percent}% of your activity goal`} draggable facing={0} returns rest={12} tilt={0.14} onFail={() => setFlat(true)} />}
           </Stage>
         )}
         <View style={styles.middle}><T variant="title" color={colors.onPanel}><Count to={percent} />%</T></View>
       </View>
       <T variant="heading" color={colors.onPanel} style={{ textAlign: 'center' }}>
-        {left <= 0 ? 'Workout goal reached' : isToday ? `${left} kcal to your workout goal` : `${left} kcal short of the goal`}
+        {left <= 0 ? 'Activity goal reached' : isToday ? `${left} kcal to your activity goal` : `${left} kcal short of the goal`}
       </T>
       <View style={styles.legend}>
         <Legend color={panelData.kcal} value={kcal} label="kcal" />

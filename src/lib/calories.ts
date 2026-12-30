@@ -1,7 +1,7 @@
 // Energy estimates. Pure, so they can be tested in Node.
 // MET values come from the 2024 Adult Compendium of Physical Activities (pacompendium.com). One MET is resting.
 import { moveOf, repWork } from './moves.ts';
-import { dayKey, restFor, type Exertion, type Goal, type Part, type Session } from './training.ts';
+import { totalsByDay, dayKey, restFor, type Exertion, type Goal, type Part, type Session } from './training.ts';
 
 export type Sex = 'Female' | 'Male';
 export type Person = { kg: number; cm: number; /** Birth year. */ born: number | null; sex: Sex | null };
@@ -159,4 +159,25 @@ export function walkingByDay(steps: Record<string, number>, sessions: Session[],
     if (steps[day]) logged[day] = (logged[day] ?? 0) + stepsInWorkout(s);
   }
   return Object.fromEntries(Object.keys(steps).map((day) => [day, walkingKcal(steps[day] - (logged[day] ?? 0), { kg: weightOn(weights, day, kg), cm })]));
+}
+
+/** Active energy is above rest. Only add steps outside logged walks and runs. */
+export function activityDays(steps: Record<string, number>, sessions: Session[], profile: Body & { weights: Record<string, number> }) {
+  const walked = walkingByDay(steps, sessions, profile);
+  const totals = totalsByDay(sessions);
+  for (const [day, extra] of Object.entries(walked)) {
+    (totals[day] ??= { minutes: 0, kcal: 0 }).kcal += extra;
+  }
+  return { totals, walked };
+}
+
+/** Calendar boundaries are local, including on days when the clocks change. */
+export function dailyEnergy(day: string, active: number, profile: Person & { weights: Record<string, number> }, now: number) {
+  const start = new Date(`${day}T00:00`);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  const fraction = Math.min(1, Math.max(0, (now - start.getTime()) / (end.getTime() - start.getTime())));
+  const kg = weightOn(profile.weights, day, profile.kg);
+  const rest = Math.round(restingKcal({ ...profile, kg }, start.getFullYear()) * fraction);
+  return { rest, active, total: rest + active };
 }

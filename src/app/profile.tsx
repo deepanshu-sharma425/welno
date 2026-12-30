@@ -15,6 +15,7 @@ import type { IconName } from '@/data/routines';
 import { sync } from '@/lib/api';
 import { number } from '@/lib/format';
 import { fail, success } from '@/lib/haptics';
+import { useActivity } from '@/lib/use-activity';
 import { unsent, useStore } from '@/lib/store';
 import { makeStyles, space, useTheme, type Hue } from '@/theme';
 
@@ -24,8 +25,9 @@ export default function ProfileScreen() {
   const sessions = useStore((s) => s.sessions);
   const goal = useStore((s) => s.profile.goal);
   const { width } = useWindowDimensions();
+  const { totals: activity } = useActivity();
   const totals = [
-    ['Workouts', sessions.length, 0, 'violet'], ['Hours', sessions.reduce((n, s) => n + s.seconds, 0) / 3600, 1, 'blue'], ['Kcal burned', sessions.reduce((n, s) => n + s.kcal, 0), 0, 'orange'],
+    ['Workouts', sessions.length, 0, 'violet'], ['Hours', sessions.reduce((n, s) => n + s.seconds, 0) / 3600, 1, 'blue'], ['Active kcal', Object.values(activity).reduce((n, s) => n + s.kcal, 0), 0, 'orange'],
   ] as const;
   const links: [title: string, icon: IconName, hue: Hue, to: Href][] = [
     ['Personal records', 'star', 'gold', '/records'], ['Weight progress and target', 'scale', 'sky', '/weight'],

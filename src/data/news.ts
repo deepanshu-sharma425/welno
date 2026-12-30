@@ -6,6 +6,14 @@ export type News = { /** The day it came out, with a letter behind it for a seco
 /** What's new in Welno, newest first. The server hands this out too, so a phone can say what a new version brings before it has it. */
 export const news: News[] = [
   {
+    id: '2026-12-30',
+    items: [
+      { icon: 'footsteps', title: 'Walking counts toward active calories', text: 'Home and Stats now include walking. See active calories separately from your estimated burn including rest.' },
+      { icon: 'calendar', title: 'Look back at any day', text: 'Move between weeks on Home and tap a date to see your numbers for that day.' },
+      { icon: 'flag', title: 'Follow your weight target', text: 'Set a target from Home and see how far you have come. Changing your training goal also updates calorie and macro targets.' },
+    ],
+  },
+  {
     id: '2026-12-29',
     items: [
       { icon: 'color-palette', title: 'Brighter, in 14 themes', text: 'Fuller colours all over the app, and eight new themes, such as Sunset, Ocean and Galaxy. Pick yours in Settings, or choose Soft for a calmer look.' },

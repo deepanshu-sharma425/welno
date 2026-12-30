@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { intakeByDay, measureBurn } from './burn';
-import { restingKcal } from './calories';
+import { dayKey } from './training';
+import { restingKcal, weightOn } from './calories';
 import { useStore } from './store';
 
 /** What this person burns, from their own logs. `kcal` is null until it can be trusted. */
@@ -9,7 +10,7 @@ export function useBurn(now: number) {
   const profile = useStore((s) => s.profile);
   const intake = useMemo(() => intakeByDay(food), [food]);
   return useMemo(() => {
-    const resting = restingKcal(profile);
+    const resting = restingKcal({ ...profile, kg: weightOn(profile.weights, dayKey(now), profile.kg) }, new Date(now).getFullYear());
     const result = measureBurn(intake, profile.weights, resting, now);
     return {
       intake, resting, result,

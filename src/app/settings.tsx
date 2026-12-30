@@ -13,7 +13,7 @@ import { StepTargetDial } from '@/components/StepTarget';
 import { Button, Card, Heading, IconButton, PrivacyLink, Screen, Segments, Stepper, T } from '@/components/ui';
 import type { IconName } from '@/data/routines';
 import { number } from '@/lib/format';
-import { get, saveFoodGoals, saveProfile, setLook, useStore } from '@/lib/store';
+import { saveFoodGoals, saveProfile, setLook, useStore } from '@/lib/store';
 import { sync } from '@/lib/api';
 import { useNow } from '@/lib/hooks';
 import { fetchNews } from '@/lib/news-feed';
@@ -24,6 +24,7 @@ import { space, useTheme, type Hue, type Series } from '@/theme';
 
 export default function SettingsScreen() {
   const { colors } = useTheme();
+  const { kcal: burn } = useBurn(useNow(60_000));
   const email = useStore((s) => s.account?.email);
   const units = useStore((s) => s.profile.units);
   const alerts = useStore((s) => s.look.alerts);
@@ -60,7 +61,10 @@ export default function SettingsScreen() {
         <Segments options={onOff} value={onOff[left ? 0 : 1]} onChange={(v) => setLook({ repsLeft: v === 'On' })} />
         <T variant="small" color={colors.muted}>After a set, say how many more reps you could have done. Your next weights follow it.</T>
       </Section>
-      <Section title="Goal" icon="flag" hue="green"><GoalPicker /></Section>
+      <Section title="Goal" icon="flag" hue="green">
+        <T color={colors.muted}>Changing your goal also resets daily calories and macros. You can adjust them below.</T>
+        <GoalPicker burn={burn} />
+      </Section>
       <Section title="Gym days a week" icon="calendar" hue="blue">
         <GymDaysPicker />
         <T variant="small" color={colors.muted}>Your streak counts weeks that reach this.</T>
@@ -72,7 +76,7 @@ export default function SettingsScreen() {
       </Section>
       <Section title="About you" icon="person" hue="pink"><AboutYou /></Section>
       <Section title="Daily steps" icon="footsteps" hue="teal"><Card><StepTargetDial /></Card></Section>
-      <FoodGoals />
+      <FoodGoals burn={burn} />
       <Section title="Export your data" icon="download" hue="sky"><ExportData /></Section>
       <Section title="Account" icon="key" hue="gold">
         <T color={colors.muted}>{email}</T>
@@ -132,21 +136,24 @@ function ColorKey() {
   );
 }
 
-function FoodGoals() {
+function FoodGoals({ burn }: { burn: number | null }) {
   const { colors } = useTheme();
   const goals = useStore((s) => s.foodGoals);
-  const { kcal: burn } = useBurn(useNow(60_000));
+  const profile = useStore((s) => s.profile);
+  const next = suggestFood({ ...profile, burn });
   const step = (key: keyof typeof goals, by: number, min: number) => (d: 1 | -1) =>
     saveFoodGoals({ ...goals, [key]: Math.max(min, goals[key] + d * by) });
   return (
     <Section title="Daily food goals" icon="restaurant" hue="green">
       <Card style={{ gap: space.sm }}>
+        <T variant="label">{profile.goal} · Suggested {number(next.kcal)} kcal</T>
+        <T variant="small" color={colors.muted}>{burn ? 'Based on your logged food and weight trend.' : 'Based on your profile and training schedule.'} Activity is already included.</T>
         <Stepper label="Kcal" value={number(goals.kcal)} atMin={goals.kcal <= 1200} onStep={step('kcal', 50, 1200)} />
         <Stepper label="Protein" value={`${goals.protein} g`} atMin={goals.protein <= 20} onStep={step('protein', 5, 20)} />
         <Stepper label="Carbs" value={`${goals.carbs} g`} atMin={goals.carbs <= 50} onStep={step('carbs', 5, 50)} />
         <Stepper label="Fat" value={`${goals.fat} g`} atMin={goals.fat <= 20} onStep={step('fat', 5, 20)} />
         <Button title="Suggest for my goal" bg={colors.bg} onPress={() => {
-          saveFoodGoals(suggestFood({ ...get().profile, burn }));
+          saveFoodGoals(next);
         }} />
       </Card>
     </Section>

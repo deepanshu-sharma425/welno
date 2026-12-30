@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { number, useWeight } from '@/lib/format';
 import { weeklyAverages } from '@/lib/insights';
+import { useActivity } from '@/lib/use-activity';
 import { useStore } from '@/lib/store';
 import { dayKey } from '@/lib/training';
 import { ranges, strengthTrend, weekTotals, type Range, type WeekTotal } from '@/lib/trends';
@@ -95,7 +96,8 @@ function Weekly({ at, range, view }: { at: number; range: Range; view: Exclude<G
   const styles = useStyles();
   const weight = useWeight();
   const sessions = useStore((s) => s.sessions);
-  const { full, now } = useMemo(() => weekTotals(sessions, at, ranges[range]), [sessions, at, range]);
+  const { walked } = useActivity();
+  const { full, now } = useMemo(() => weekTotals(sessions, at, ranges[range], view === 'Calories' ? walked : undefined), [sessions, at, range, view, walked]);
   const [value, show]: [(w: WeekTotal) => number, (n: number) => string] = view === 'Lifted' ? [(w) => w.volume, (n) => weight.show(Math.round(n))]
     : view === 'Calories' ? [(w) => w.kcal, (n) => `${number(n)} kcal`] : [(w) => w.minutes, (n) => `${number(n)} min`];
   if (full.length < 2) {
@@ -109,7 +111,7 @@ function Weekly({ at, range, view }: { at: number; range: Range; view: Exclude<G
   ];
   return (
     <Card style={{ gap: space.lg }}>
-      <T variant="heading">{view === 'Lifted' ? 'Weight lifted' : view === 'Calories' ? 'Burned in workouts' : 'Training time'} each week</T>
+      <T variant="heading">{view === 'Lifted' ? 'Weight lifted' : view === 'Calories' ? 'Active calories' : 'Training time'} each week</T>
       <TrendChart key={range} hue={graphHue[view]} fromZero points={full.map((w) => ({ at: w.at, value: value(w) }))} show={show} caption={(p) => `Week to ${day(p.at)}`} />
       <View>
         {rows.map(([label, text], i) => (

@@ -114,6 +114,11 @@ export function suggestFood({ goal, gymDays = 3, burn = null, ...person }: Pick<
   return { kcal, protein, fat, carbs: Math.max(50, to((kcal - protein * 4 - fat * 9) / 4, 5)) };
 }
 
+/** Change nutrition together with a new goal. Re-selecting the same goal keeps manual edits. */
+export function goalChange(profile: Person & { goal: Goal; gymDays: number }, goal: Goal, burn: number | null) {
+  return goal === profile.goal ? null : suggestFood({ ...profile, goal, burn });
+}
+
 /** Body mass index with the World Health Organization's adult ranges. */
 export function bmi(kg: number, cm: number) {
   const m2 = (cm / 100) ** 2;

@@ -11,12 +11,15 @@ const DAYS = 30;
 const RECENT = 7;
 /** The account whose older days have been looked up since the app opened. */
 let filled = '';
+let lastRead = 0;
 
 const steps = source(['Steps'], {}, async () => {
   const { account, steps: known } = get();
   if (!account) return {};
   const now = new Date();
-  const wanted = lastDays(DAYS, now).filter((d, i) => i >= DAYS - RECENT || (filled !== account.id && !known[dayKey(d)]));
+  // While open, only refresh today. Reconcile the week again after a gap or midnight.
+  const quick = filled === account.id && dayKey(lastRead) === dayKey(now) && now.getTime() - lastRead < 5 * 60_000;
+  const wanted = quick ? lastDays(1, now) : lastDays(DAYS, now).filter((d, i) => i >= DAYS - RECENT || (filled !== account.id && !known[dayKey(d)]));
   // Totals come from Health Connect, which removes duplicates when several apps count the same steps.
   const entries = await Promise.all(wanted.map(async (start) => {
     const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
@@ -28,6 +31,7 @@ const steps = source(['Steps'], {}, async () => {
   }));
   // Someone else may have logged in while it was reading.
   if (get().account?.id !== account.id) return {};
+  if (!quick) lastRead = now.getTime();
   filled = account.id;
   if (saveSteps(Object.fromEntries(entries))) syncSoon();
   return {};

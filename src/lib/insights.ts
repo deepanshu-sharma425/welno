@@ -11,13 +11,18 @@ const sum = (sessions: Session[]): Totals => sessions.reduce((t, s) => ({
   kcal: t.kcal + s.kcal, minutes: t.minutes + s.seconds / 60, volume: t.volume + volumeKg(s.exercises), workouts: t.workouts + 1,
 }), { kcal: 0, minutes: 0, volume: 0, workouts: 0 });
 
-export function weekSoFar(sessions: Session[], at: number) {
+export function weekSoFar(sessions: Session[], at: number, walked: Record<string, number> = {}) {
   const d = new Date(at);
   const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
   const lastStart = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 7).getTime();
-  const lastEnd = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 7, d.getHours(), d.getMinutes()).getTime();
+  const lastEnd = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 7, d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds()).getTime();
   const now = sum(sessions.filter((s) => s.startedAt >= start.getTime() && s.startedAt <= at));
   const before = sum(sessions.filter((s) => s.startedAt >= lastStart && s.startedAt <= lastEnd));
+  const [from, until, previous, through] = [dayKey(start), dayKey(at), dayKey(lastStart), dayKey(lastEnd)];
+  for (const [day, kcal] of Object.entries(walked)) {
+    if (day >= from && day <= until) now.kcal += kcal;
+    if (day >= previous && day <= through) before.kcal += kcal;
+  }
   const pair = (key: keyof Totals): Compared => ({ now: now[key], before: before[key] });
   return { kcal: pair('kcal'), minutes: pair('minutes'), volume: pair('volume'), workouts: pair('workouts') };
 }

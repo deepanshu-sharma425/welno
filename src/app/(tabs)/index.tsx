@@ -10,15 +10,17 @@ import { StreakBadge } from '@/components/Streak';
 import { FoodSummary } from '@/components/FoodSummary';
 import { StepsCard, StepsWeek } from '@/components/StepsCard';
 import { TabHeader } from '@/components/TabHeader';
-import { Button, Screen, T, Touch } from '@/components/ui';
+import { Button, IconButton, Screen, T, Touch } from '@/components/ui';
 import { WaterCard } from '@/components/WaterCard';
 import { builtIn, findExercise } from '@/data/routines';
 import { tap } from '@/lib/haptics';
 import { useNow } from '@/lib/hooks';
 import { intro } from '@/lib/metadata';
+import { weightOn } from '@/lib/calories';
+import { useActivity } from '@/lib/use-activity';
 import { useSteps } from '@/lib/steps';
 import { useStore } from '@/lib/store';
-import { dayKey, freshest, lastDays, recovery, totalsByDay } from '@/lib/training';
+import { dayKey, freshest, lastDays, recovery } from '@/lib/training';
 import { makeStyles, radius, space, useTheme } from '@/theme';
 
 const none = { kcal: 0, minutes: 0 };
@@ -34,9 +36,19 @@ export default function HomeScreen() {
   const todayKey = dayKey(now);
   const [picked, setPicked] = useState<string | null>(null);
 
-  const days = useMemo(() => lastDays(7, new Date(`${todayKey}T12:00`)), [todayKey]);
-  const totals = useMemo(() => totalsByDay(sessions), [sessions]);
-  const selected = picked && days.some((d) => dayKey(d) === picked) ? picked : todayKey;
+  const [offset, setOffset] = useState(0);
+  const days = useMemo(() => {
+    const end = new Date(`${todayKey}T12:00`);
+    end.setDate(end.getDate() - offset * 7);
+    return lastDays(7, end);
+  }, [todayKey, offset]);
+  const { totals, walked } = useActivity();
+  const profile = useStore((s) => s.profile);
+  const selected = picked && days.some((d) => dayKey(d) === picked) ? picked : dayKey(days[6]);
+  const page = (next: number) => {
+    setPicked(null);
+    setOffset(next);
+  };
   const isToday = selected === todayKey;
   const date = new Date(`${selected}T12:00`);
   const { kcal, minutes } = totals[selected] ?? none;
@@ -44,16 +56,23 @@ export default function HomeScreen() {
 
   return (
     <Screen hue="accent" rising>
-      <TabHeader title={isToday ? 'Today' : date.toLocaleDateString('en', { weekday: 'long' })} detail={date.toLocaleDateString('en', { month: 'long', day: 'numeric' })}>
+      <TabHeader title={isToday ? 'Today' : date.toLocaleDateString('en', { weekday: 'long' })} detail={date.toLocaleDateString('en', { month: 'long', day: 'numeric', year: isToday ? undefined : 'numeric' })}>
         <StreakBadge />
       </TabHeader>
 
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <IconButton name="chevron-back" label="Previous week" onPress={() => page(offset + 1)} />
+        <Pressable accessibilityRole="button" onPress={() => page(0)}>
+          <T variant="label">{isToday ? 'Last 7 days' : 'Back to today'}</T>
+        </Pressable>
+        <IconButton name="chevron-forward" label="Next week" disabled={!offset} onPress={() => page(offset - 1)} />
+      </View>
       <View style={styles.week}>
         <Mark at={days.findIndex((d) => dayKey(d) === selected)} of={7} gap={space.xs} color={colors.ink} round={radius.md} />
         {days.map((d) => {
           const key = dayKey(d);
           const on = key === selected;
-          const trained = key in totals;
+          const trained = (totals[key]?.minutes ?? 0) > 0;
           return (
             <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${d.toDateString()}${trained ? ', trained' : ''}`} accessibilityState={{ selected: on }}
               onPress={() => {
@@ -69,9 +88,9 @@ export default function HomeScreen() {
         })}
       </View>
 
-      <Activity kcal={kcal} minutes={minutes} steps={steps.days[selected] ?? 0} counting={steps.status === 'connected'} isToday={isToday} />
+      <Activity kg={weightOn(profile.weights, selected, profile.kg)} kcal={kcal} minutes={minutes} steps={steps.days[selected] ?? 0} counting={steps.status === 'connected'} isToday={isToday} />
       {isToday ? <Next now={now} /> : thatDay.length > 0 && <Finished sessions={thatDay} />}
-      {isToday && <Dashboard now={now} />}
+      <Dashboard now={isToday ? now : new Date(`${selected}T23:59:59.999`).getTime()} isToday={isToday} totals={totals} walked={walked} />
       {steps.known ? <StepsWeek days={days} selected={selected} onSelect={setPicked} /> : <StepsCard />}
       <Touch accessibilityLabel="Open food log" onPress={() => router.navigate({ pathname: '/food', params: { day: selected } })}>
         <FoodSummary day={selected} />

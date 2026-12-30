@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Keyboard, useWindowDimensions, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { WeightRuler } from '@/components/BodySize';
 import { Bar } from '@/components/motion';
 import { Tile } from '@/components/Tile';
@@ -33,7 +33,8 @@ export default function WeightScreen() {
   const [reading, setReading] = useState<number | null>(null);
   const [bad, setBad] = useState(false);
   const [savedNow, setSaved] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const [editing, setEditing] = useState(edit === '1');
   useEffect(() => () => void sync(), []);
 
   const plan = weightPlan(weights, kg, target, now);
@@ -80,7 +81,7 @@ export default function WeightScreen() {
             <IconButton name="create-outline" label="Change target" bg={colors.bg} onPress={() => setEditing(true)} />
           </View>
           <View accessible accessibilityLabel={`${Math.round(plan.progress * 100)}% of the way to your target`}>
-            <Bar value={Math.max(plan.progress, 0.04)} color={colors.accent} track={colors.sunken} height={14} />
+            <Bar value={plan.progress} color={colors.accent} track={colors.sunken} height={14} />
           </View>
           <T color={colors.muted}>
             {plan.reached ? 'Well done. Set a new target, or keep logging to hold steady.'

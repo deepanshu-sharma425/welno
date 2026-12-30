@@ -22,7 +22,7 @@ import { fetchNews } from '@/lib/news-feed';
 import { alertAccess, setRestAlert, setTimerOnScreen } from '@/lib/rest-alert';
 import { progressOf } from '@/lib/programs';
 import { setReminders } from '@/lib/reminders';
-import { refreshSteps } from '@/lib/steps';
+import { refreshSteps, useSteps } from '@/lib/steps';
 import { useLookout, useUpdate } from '@/lib/updates';
 import { refreshVitals } from '@/lib/vitals';
 import { updateWidget } from '@/lib/widget';
@@ -171,7 +171,15 @@ export default function RootLayout() {
   useEffect(() => updateWidget(), [account]);
   // Steps are saved with whoever is logged in.
   const id = account?.id;
+  const { status: stepStatus } = useSteps();
   useEffect(() => void refreshSteps(), [id]);
+  useEffect(() => {
+    if (!id || stepStatus !== 'connected') return;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void refreshSteps();
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [id, stepStatus]);
   useEffect(() => {
     void refreshVitals();
     const session = checkSession(backFromGoogle);

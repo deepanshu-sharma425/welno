@@ -12,12 +12,13 @@ import { TrendChart } from '@/components/TrendChart';
 import { Button, Card, Screen, Segments, T, Touch } from '@/components/ui';
 import { number, shortDate, useWeight } from '@/lib/format';
 import { tap } from '@/lib/haptics';
-import { stepsKm, walkingByDay } from '@/lib/calories';
+import { dailyEnergy, stepsKm } from '@/lib/calories';
+import { useActivity } from '@/lib/use-activity';
 import { useNow } from '@/lib/hooks';
 import { maxHistory } from '@/lib/records';
 import { useSteps } from '@/lib/steps';
 import { useStore } from '@/lib/store';
-import { dayKey, lastDays, personalBests, totalsByDay } from '@/lib/training';
+import { dayKey, lastDays, personalBests } from '@/lib/training';
 import { metals, nameOf, nextLevel, tonIn } from '@/lib/trophies';
 import { useTrophies } from '@/lib/use-trophies';
 import { prizePaint, shapes } from '@/models/prizes';
@@ -31,23 +32,32 @@ const metrics = Object.keys(units) as Metric[];
 export default function StatsScreen() {
   const { colors, data } = useTheme();
   const styles = useStyles();
-  const sessions = useStore((s) => s.sessions);
   const steps = useSteps();
-  const todayKey = dayKey(useNow(60_000));
+  const now = useNow(60_000);
+  const todayKey = dayKey(now);
   const profile = useStore((s) => s.profile);
   const weight = useWeight();
-  const { show } = useLocalSearchParams<{ show?: string }>();
+  const { show, day } = useLocalSearchParams<{ show?: string; day?: string }>();
+  const end = day && /^\d{4}-\d\d-\d\d$/.test(day) && day < todayKey && Number.isFinite(Date.parse(day)) ? day : todayKey;
   const [metric, setMetric] = useState<Metric>('Calories');
   const [selected, setSelected] = useState(6);
+  const [anchor, setAnchor] = useState(end);
+  if (anchor !== end) {
+    setAnchor(end);
+    setSelected(6);
+    setMetric('Calories');
+  }
 
-  const days = useMemo(() => lastDays(7, new Date(`${todayKey}T12:00`)), [todayKey]);
-  const totals = useMemo(() => totalsByDay(sessions), [sessions]);
+  const days = useMemo(() => lastDays(7, new Date(`${end}T12:00`)), [end]);
+  const { totals, walked } = useActivity();
   const values = days.map((d) => {
     const key = dayKey(d);
     if (metric === 'Steps') return steps.days[key] ?? 0;
     return Math.round((metric === 'Calories' ? totals[key]?.kcal : totals[key]?.minutes) ?? 0);
   });
-  const walked = useMemo(() => walkingByDay(steps.days, sessions, profile), [steps, sessions, profile]);
+  const key = dayKey(days[selected]);
+  const energy = dailyEnergy(key, totals[key]?.kcal ?? 0, profile, now);
+  const extra = walked[key] ?? 0;
   const unit = units[metric];
   const total = values.reduce((a, b) => a + b, 0);
   const best = days[values.indexOf(Math.max(...values))];
@@ -60,8 +70,9 @@ export default function StatsScreen() {
   return (
     <Screen hue="blue" rising>
       <TabHeader title="Stats" />
-      <OverTime view={views.find((v) => v === show) ?? 'Weight'} onView={(v) => router.setParams({ show: v })} at={new Date(`${todayKey}T23:59`).getTime()} />
-      <T variant="heading">Last 7 days</T>
+      {end !== todayKey && <Button title={`Through ${end} · Return to today`} onPress={() => router.setParams({ day: '' })} />}
+      <OverTime view={views.find((v) => v === show) ?? 'Weight'} onView={(v) => router.setParams({ show: v })} at={new Date(`${end}T23:59:59.999`).getTime()} />
+      <T variant="heading">{end === todayKey ? 'Last 7 days' : `7 days to ${end}`}</T>
       <Segments options={metrics} value={metric} onChange={setMetric} />
       {metric === 'Steps' && !steps.known ? <StepsCard /> : (
         <>
@@ -73,6 +84,12 @@ export default function StatsScreen() {
               <T variant="display">
                 <Count to={values[selected]} /><T color={colors.muted}> {unit}</T>
               </T>
+              {metric === 'Calories' && (
+                <>
+                  <T>Active · {number(extra)} walking + {number(energy.active - extra)} workout</T>
+                  <T color={colors.muted}>Estimated {key === todayKey ? 'so far' : 'day total'} · {number(energy.total)} kcal including {number(energy.rest)} at rest</T>
+                </>
+              )}
               {metric === 'Steps' && (
                 <T color={colors.muted}>
                   {weight.distance(Math.round(stepsKm(values[selected], profile.cm) * 10) / 10)}, about {number(walked[dayKey(days[selected])] ?? 0)} kcal of walking

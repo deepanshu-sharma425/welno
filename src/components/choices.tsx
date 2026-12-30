@@ -19,7 +19,7 @@ const goalInfo: Record<Goal, { icon: IconName; hue: Hue; text: string }> = {
   'Get stronger': { icon: 'barbell', hue: 'blue', text: 'Heavy sets of 3 to 6 reps' },
 };
 
-export function GoalPicker() {
+export function GoalPicker({ burn = null }: { burn?: number | null }) {
   const { colors, tones } = useTheme();
   const styles = useStyles();
   const goal = useStore((s) => s.profile.goal);
@@ -31,7 +31,7 @@ export function GoalPicker() {
           <Pressable key={g} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={g}
             onPress={() => {
               tap();
-              saveProfile({ goal: g });
+              if (!on) saveProfile({ goal: g }, burn);
             }} style={[styles.goal, on && styles.on]}>
             <Ionicons name={goalInfo[g].icon} size={26} color={on ? colors.onInk : tones[goalInfo[g].hue].ink} />
             <View style={{ flex: 1 }}>

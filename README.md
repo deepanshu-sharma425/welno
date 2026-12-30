@@ -92,6 +92,10 @@
 
 **See progress**
 
+- Use the arrows on Home to browse earlier weeks. Pick a day to see its activity, weight and training figures. The weight bar compares the latest weigh-in through that day with your current target.
+- Active calories include workouts and walking outside logged walks and runs. Daily burn adds estimated resting energy for the time elapsed. The food and weight trend estimates average daily burn separately.
+- Switching training goals resets daily calorie and macro targets. For adults with enough weight to lose, the fat loss setting uses a deficit subject to the existing minimums. Building muscle uses a surplus. You can edit the targets in Settings.
+
 - After two weeks of food and weight logs, the app works out what you really burn in a day.
 - Graphs over one month to a year: body weight against your target, how much stronger you’re getting over all your lifts, and the weight lifted, calories and training time of each week. Slide a finger along a graph to read every point.
 - With Health Connect on an Android phone, your steps for every day, with the distance, the calories, your average and your best day. Set your own daily target: turn the dial, or type any number. The rings, the mountain and the bars all follow it. Steps are saved with your account, so the website shows them too.
@@ -497,7 +501,7 @@ The tables are in [`db/schema.sql`](db/schema.sql). Better Auth adds its own for
 npm test
 ```
 
-229 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the trophies, the news about updates, the haptics, how well text can be read on every colour and theme, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
+234 tests cover the calorie, food, steps, recovery, readiness, progression, record and graph maths, the workout generator, the programmes, spoken meals, barcodes, exports, typed weights, the trophies, the news about updates, the haptics, how well text can be read on every colour and theme, the widget, the two Groq keys, the set log and its database queries, joining changes from several devices, the 3D models, and whole workouts with the verdict each one should get. They need no server or phone.
 
 ## Privacy and permissions
 

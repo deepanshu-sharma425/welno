@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Bar, Count } from '@/components/motion';
 import { Beside } from '@/components/Tile';
 import { TrendChart } from '@/components/TrendChart';
@@ -12,6 +12,9 @@ import { success } from '@/lib/haptics';
 import { useNow } from '@/lib/hooks';
 import { suggestFood } from '@/lib/nutrition';
 import { saveFoodGoals, useStore } from '@/lib/store';
+import { dayKey } from '@/lib/training';
+import { dailyEnergy } from '@/lib/calories';
+import { useActivity } from '@/lib/use-activity';
 import { useBurn } from '@/lib/use-burn';
 import { campfire, campfirePaint } from '@/models/flame';
 import { makeStyles, space, useTheme } from '@/theme';
@@ -24,7 +27,15 @@ export default function BurnScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const { width } = useWindowDimensions();
-  const now = useNow(60_000);
+  const clock = useNow(60_000);
+  const { day } = useLocalSearchParams<{ day?: string }>();
+  const past = day && /^\d{4}-\d\d-\d\d$/.test(day) && day < dayKey(clock) && Number.isFinite(Date.parse(day)) ? day : null;
+  const now = past ? new Date(`${past}T23:59:59.999`).getTime() : clock;
+  const key = dayKey(now);
+  const { totals, walked } = useActivity();
+  const profile = useStore((s) => s.profile);
+  const extra = walked[key] ?? 0;
+  const energy = dailyEnergy(key, totals[key]?.kcal ?? 0, profile, clock);
   const { result, intake, resting } = useBurn(now);
   const weights = useStore((s) => s.profile.weights);
   const history = useMemo(() => burnHistory(intake, weights, resting, now), [intake, weights, resting, now]);
@@ -34,9 +45,17 @@ export default function BurnScreen() {
     <Screen hue="orange" bottomInset rising>
       <View style={styles.header}>
         <IconButton name="arrow-back" label="Go back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/food'))} />
-        <T variant="title">Real burn</T>
+        <T variant="title">Daily burn</T>
       </View>
 
+      <Card style={{ gap: space.sm }}>
+        <T variant="label">{past ?? 'Today so far'} · Estimated burn</T>
+        <T variant="display" numberOfLines={1} adjustsFontSizeToFit>{number(energy.total)} kcal</T>
+        <T>{number(energy.rest)} at rest + {number(energy.active)} active</T>
+        <T color={colors.muted}>Active calories include {number(energy.active - extra)} from workouts and {number(extra)} from extra walking. Steps during logged walks and runs are estimated and deducted.</T>
+      </Card>
+      <T variant="heading">Average daily burn</T>
+      <T color={colors.muted}>This separate estimate uses your food and weight trend. It already includes activity.</T>
       {!burn ? <Waiting missing={(result as { missing: Missing }).missing} /> : burn.odd ? <Odd burn={burn} /> : (
         <>
           <Card style={{ padding: space.md }}>
@@ -49,7 +68,7 @@ export default function BurnScreen() {
             </Fire>
           </Card>
           <Sum burn={burn} />
-          <Goals burn={burn.kcal} />
+          {!past && <Goals burn={burn.kcal} />}
           {history.length > 1 && (
             <Card style={{ gap: space.md }}>
               <T variant="heading">Over time</T>
@@ -104,7 +123,7 @@ function Goals({ burn }: { burn: number }) {
   const goals = useStore((s) => s.foodGoals);
   const [saved, setSaved] = useState(false);
   const next = suggestFood({ ...profile, burn });
-  const same = next.kcal === goals.kcal;
+  const same = next.kcal === goals.kcal && next.protein === goals.protein && next.carbs === goals.carbs && next.fat === goals.fat;
   return (
     <Card style={{ gap: space.md }}>
       <T variant="heading">{same ? 'Your food goal fits' : `Eat about ${number(next.kcal)} kcal a day`}</T>
@@ -140,7 +159,7 @@ function Waiting({ missing }: { missing: Missing }) {
       <Card style={{ gap: space.lg }}>
         <Fire full={rows.reduce((n, [, { have, need }]) => n + Math.min(have / need, 1), 0) / rows.length}>
           <T variant="heading">Finding your number</T>
-          <T color={colors.muted}>Log your food and weight for two weeks to see what you really burn.</T>
+          <T color={colors.muted}>Log food and weight for two weeks to estimate your average daily burn.</T>
         </Fire>
         {rows.map(([label, { have, need }]) => (
           <View key={label} style={{ gap: space.xs }} accessible accessibilityLabel={`${label}: ${Math.min(have, need)} of ${need}`}>

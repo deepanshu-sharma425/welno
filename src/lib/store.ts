@@ -13,7 +13,7 @@ import { targetLike } from './generate';
 import type { WeightTarget } from './insights';
 import { starters, type MealItem, type SavedMeal } from './meals';
 import { newestWeights, remember, type Base, type Sent } from './merge';
-import type { Food, FoodEntry, Macros } from './nutrition';
+import { goalChange, type Food, type FoodEntry, type Macros } from './nutrition';
 import { dayPlan, type ActiveProgram, type Place } from './programs';
 import { bestsIn, recordsBySet } from './records';
 import { setsFrom, type SetRow } from './set-log';
@@ -220,12 +220,13 @@ export function clearAccountData() {
 export const unsent = (s: State) =>
   s.pending.length + s.foodPending.length + s.stepsPending.length + s.setsWaiting + Number(s.routinesPending || s.customFoodsPending || s.mealsPending || s.profilePending || s.extrasPending);
 
-export function saveProfile(patch: Partial<Omit<Profile, 'weights'>>) {
+export function saveProfile(patch: Partial<Omit<Profile, 'weights'>>, burn: number | null = null) {
   const profile = { ...state.profile, ...patch };
   // More days a week would otherwise take away the streaks someone already had.
   if (profile.gymDays !== state.profile.gymDays) profile.streaks = bestStreak(state.sessions, state.profile.gymDays, state.profile.streaks);
   if (patch.kg !== undefined) profile.weights = newestWeights({ ...profile.weights, [dayKey(Date.now())]: patch.kg });
-  set({ profile, profilePending: true });
+  const foodGoals = profile.ready && patch.goal ? goalChange(state.profile, patch.goal, burn) : null;
+  set({ profile, ...(foodGoals && { foodGoals }), profilePending: true });
 }
 /** Removes a weigh-in entered by mistake. The newest one left becomes the current weight. */
 export function deleteWeighIn(day: string) {
