@@ -35,7 +35,7 @@ const parts: { title: string; points: string[] }[] = [
   { title: 'Who else handles it', points: [
     'Expo runs our server. Neon keeps our database, in the United States.',
     'The Android app asks Expo for a newer version when it opens. Expo gets the IP address, the version of the app, a random number made for that installation and, if the app couldn’t open last time, the error. None of it is tied to your account.',
-    'Groq writes the coach’s note after a workout. It gets the workout, its score and your goal, but not your name or email.',
+    'Only when you request a workout note, Groq receives the workout, score, goal and previous session from the same plan. Welno does not include your account name or email. Avoid putting personal information in workout names.',
     'Brevo sends the email when you forget your password. It gets your email address.',
     'Open Food Facts gets the number of a barcode you scan.',
     'We don’t sell your data or share it with anyone else. There are no ads and no trackers.',

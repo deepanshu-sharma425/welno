@@ -18,13 +18,18 @@ export function useBarSpace() {
 export const useSides = (least: number = space.xl) => Math.max(least, (useWindowDimensions().width - 680) / 2);
 
 /** The current time, refreshed on an interval. */
-export function useNow(everyMs: number, running = true) {
+export function useNow(everyMs: number, running = true, refreshOn?: unknown) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!running) return;
+    // A finished session may be newer than the last tick, even when Home stayed mounted.
+    const refresh = refreshOn === undefined ? undefined : setTimeout(() => setNow(Date.now()), 0);
     const id = setInterval(() => setNow(Date.now()), everyMs);
-    return () => clearInterval(id);
-  }, [everyMs, running]);
+    return () => {
+      clearTimeout(refresh);
+      clearInterval(id);
+    };
+  }, [everyMs, running, refreshOn]);
   return now;
 }
 

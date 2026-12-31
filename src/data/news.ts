@@ -6,6 +6,13 @@ export type News = { /** The day it came out, with a letter behind it for a seco
 /** What's new in Welno, newest first. The server hands this out too, so a phone can say what a new version brings before it has it. */
 export const news: News[] = [
   {
+    id: '2026-12-31',
+    items: [
+      { icon: 'time', title: 'Workout totals refresh right away', text: 'Home and Stats now count short workouts in the same minutes you see in History.' },
+      { icon: 'shield-checkmark', title: 'Choose when to use AI', text: 'Request a coach’s note from your workout summary. Meal analysis and coach chat now ask separately. Reset access in Settings.' },
+    ],
+  },
+  {
     id: '2026-12-30',
     items: [
       { icon: 'footsteps', title: 'Walking counts toward active calories', text: 'Home and Stats now include walking. See active calories separately from your estimated burn including rest.' },

@@ -1,5 +1,5 @@
 // The graphs on the Stats screen. Pure, so they can be tested in Node.
-import { dayKey, liftedIn, oneRepMax, type Session } from './training.ts';
+import { workoutMinutes, dayKey, liftedIn, oneRepMax, type Session } from './training.ts';
 
 /** How far back a graph goes, in weeks. */
 export const ranges = { '1M': 5, '3M': 13, '6M': 26, '1Y': 52 } as const;
@@ -32,7 +32,7 @@ export function weekTotals(sessions: Session[], at: number, weeks: number, walke
     first = Math.min(first, Math.max(i, 0));
     if (i < 0) continue;
     totals[i].kcal += s.kcal;
-    totals[i].minutes += s.seconds / 60;
+    totals[i].minutes += workoutMinutes(s.seconds);
     totals[i].volume += liftedIn(s.exercises);
   }
   const today = dayKey(at);

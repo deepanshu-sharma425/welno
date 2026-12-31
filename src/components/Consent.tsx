@@ -4,7 +4,7 @@ import { space, useTheme } from '@/theme';
 import { Button, Card, T } from './ui';
 
 /** Asked once, before anything is sent to another company to be read. */
-export function Consent({ text, onAgree, onLater }: { text: string; onAgree?: () => void; onLater: () => void }) {
+export function Consent({ scope, text, onAgree, onLater }: { scope: 'coachAI' | 'mealAI'; text: string; onAgree?: () => void; onLater: () => void }) {
   const { colors } = useTheme();
   return (
     <Card style={{ gap: space.lg }}>
@@ -12,7 +12,7 @@ export function Consent({ text, onAgree, onLater }: { text: string; onAgree?: ()
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button title="Not now" bg={colors.bg} style={{ flex: 1 }} onPress={onLater} />
         <Button title="OK" style={{ flex: 1 }} onPress={() => {
-          setLook({ ai: true });
+          setLook({ [scope]: true });
           onAgree?.();
         }} />
       </View>

@@ -1,5 +1,5 @@
 // The numbers on the Home dashboard. Pure, so they can be tested in Node.
-import { dayKey, muscleNames, recovery, volumeKg, type Goal, type Muscle, type Session } from './training.ts';
+import { workoutMinutes, dayKey, muscleNames, recovery, volumeKg, type Goal, type Muscle, type Session } from './training.ts';
 
 const DAY = 86_400_000;
 
@@ -8,7 +8,7 @@ type Totals = { kcal: number; minutes: number; volume: number; workouts: number 
 export type Compared = { now: number; before: number };
 
 const sum = (sessions: Session[]): Totals => sessions.reduce((t, s) => ({
-  kcal: t.kcal + s.kcal, minutes: t.minutes + s.seconds / 60, volume: t.volume + volumeKg(s.exercises), workouts: t.workouts + 1,
+  kcal: t.kcal + s.kcal, minutes: t.minutes + workoutMinutes(s.seconds), volume: t.volume + volumeKg(s.exercises), workouts: t.workouts + 1,
 }), { kcal: 0, minutes: 0, volume: 0, workouts: 0 });
 
 export function weekSoFar(sessions: Session[], at: number, walked: Record<string, number> = {}) {

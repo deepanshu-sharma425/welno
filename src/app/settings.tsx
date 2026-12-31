@@ -27,6 +27,7 @@ export default function SettingsScreen() {
   const { kcal: burn } = useBurn(useNow(60_000));
   const email = useStore((s) => s.account?.email);
   const units = useStore((s) => s.profile.units);
+  const aiEnabled = useStore((s) => s.look.coachAI || s.look.mealAI);
   const alerts = useStore((s) => s.look.alerts);
   const warm = useStore((s) => s.look.warmUps);
   const left = useStore((s) => s.look.repsLeft);
@@ -39,6 +40,12 @@ export default function SettingsScreen() {
         <T variant="title">Settings</T>
       </View>
       <Section title="Updates" icon="cloud-download" hue="sky"><Version /></Section>
+      {aiEnabled && (
+        <Section title="AI permissions" icon="shield-checkmark" hue="blue">
+          <T color={colors.muted}>Welno will ask again before sending new questions or meals to Groq.</T>
+          <Button title="Reset AI permissions" onPress={() => setLook({ coachAI: false, mealAI: false })} />
+        </Section>
+      )}
       <Section title="Haptics" icon="phone-portrait" hue="violet"><HapticsPicker /></Section>
       <Section title="Appearance" icon="contrast" hue="gold"><LookPicker /></Section>
       <Section title="Colours" icon="color-palette" hue="pink">

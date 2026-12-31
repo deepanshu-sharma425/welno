@@ -275,12 +275,15 @@ export const dayKey = (t: number | Date) => {
 export const lastDays = (n: number, from = new Date()) =>
   Array.from({ length: n }, (_, i) => new Date(from.getFullYear(), from.getMonth(), from.getDate() - (n - 1 - i)));
 
+// Keep seconds for energy estimates. Display the same whole minutes wherever a session is counted.
+export const workoutMinutes = (seconds: number) => Math.max(1, Math.round(seconds / 60));
+
 export function totalsByDay(sessions: Session[]) {
   const days: Record<string, { kcal: number; minutes: number }> = {};
   for (const s of sessions) {
     const d = (days[dayKey(s.startedAt)] ??= { kcal: 0, minutes: 0 });
     d.kcal += s.kcal;
-    d.minutes += s.seconds / 60;
+    d.minutes += workoutMinutes(s.seconds);
   }
   return days;
 }

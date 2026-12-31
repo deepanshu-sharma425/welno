@@ -1,3 +1,4 @@
+import { isCoachNote } from '@/lib/validation';
 import { ask } from '@/server/groq';
 import { spend } from '@/server/limits';
 import { ownerFrom, fail, readJson } from '@/server/request';
@@ -38,7 +39,8 @@ export async function POST(request: Request) {
     schema: { name: 'coach_note', schema: SCHEMA },
   });
   try {
-    const note = JSON.parse(answer ?? '') as { summary: string; next: string[] };
+    const note: unknown = JSON.parse(answer ?? '');
+    if (!isCoachNote(note)) return fail(502, 'Coach is unavailable');
     return Response.json({ summary: note.summary, next: note.next.slice(0, 3) });
   } catch {
     return fail(502, 'Coach is unavailable');

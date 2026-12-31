@@ -32,7 +32,7 @@ export default function HomeScreen() {
   const styles = useStyles();
   const sessions = useStore((s) => s.sessions);
   const steps = useSteps();
-  const now = useNow(60_000);
+  const now = useNow(60_000, true, sessions);
   const todayKey = dayKey(now);
   const [picked, setPicked] = useState<string | null>(null);
 

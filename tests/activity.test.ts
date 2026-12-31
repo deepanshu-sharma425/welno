@@ -61,3 +61,14 @@ test('target progress handles either direction, overshooting and no target', () 
   assert.equal(weightPlan({}, 79, { from: 90, kg: 80 }, noon).progress, 1);
   assert.equal(weightPlan({}, 69, { from: 70, kg: 78 }, noon).progress, 0);
 });
+
+test('a short session has the same duration and burn in Home, History and Stats', () => {
+  const short = { ...run, seconds: 8, kcal: 7, startedAt: noon + 5000 };
+  const { totals, walked } = activityDays({}, [short], profile);
+  assert.deepEqual(totals[monday], { minutes: 1, kcal: 7 });
+  assert.equal(weekSoFar([short], noon).kcal.now, 0);
+  const week = weekSoFar([short], noon + 13000, walked);
+  assert.equal(week.minutes.now, 1);
+  assert.equal(week.kcal.now, 7);
+  assert.equal(weekTotals([short], noon + 13000, 4, walked).now.minutes, 1);
+});

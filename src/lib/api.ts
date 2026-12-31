@@ -1,4 +1,5 @@
-import { averageKg, previousOf, setCount, volumeKg, type ExerciseLog, type Session } from './training';
+import { isCoachNote } from './validation';
+import { workoutMinutes, averageKg, previousOf, setCount, volumeKg, type ExerciseLog, type Session } from './training';
 import type { Assessment } from '@/ml/coach';
 import type { SetRow } from './set-log';
 import { setLog } from './set-store';
@@ -128,7 +129,7 @@ const describe = (exercises: ExerciseLog[], w: Weight) =>
     done: e.sets.map((s) => describeSet(s, w)),
   }));
 const digest = (s: Session, w: Weight) => ({
-  minutes: Math.round(s.seconds / 60), effortOutOf10: s.effort, sets: setCount(s.exercises),
+  minutes: workoutMinutes(s.seconds), effortOutOf10: s.effort, sets: setCount(s.exercises),
   totalLifted: w.show(volumeKg(s.exercises)), averageWeight: w.show(averageKg(s.exercises)), exercises: describe(s.exercises, w),
 });
 
@@ -136,7 +137,8 @@ const inFlight = new Map<string, Promise<void>>();
 
 /** Fetches the written note once per session and keeps it on the phone. */
 export function fetchNote(s: Session, a: Assessment): Promise<void> {
-  if (get().notes[s.id]) return Promise.resolve();
+  const owner = get().account?.id;
+  if (isCoachNote(get().notes[s.id])) return Promise.resolve();
   const running = inFlight.get(s.id);
   if (running) return running;
   const previous = previousOf(s, get().sessions);
@@ -155,7 +157,12 @@ export function fetchNote(s: Session, a: Assessment): Promise<void> {
         verdict: a.verdict, score: a.score, mainIssues: a.improvements, previousSession: previous ? digest(previous, w) : null,
       },
   })
-    .then((note) => set({ notes: { ...get().notes, [s.id]: note } }))
+    .then((note) => {
+      if (!isCoachNote(note)) throw new Error('Invalid coach note');
+      if (get().account?.id === owner && get().sessions.some((item) => item.id === s.id)) {
+        set({ notes: { ...get().notes, [s.id]: note } });
+      }
+    })
     .finally(() => inFlight.delete(s.id));
   inFlight.set(s.id, request);
   return request;

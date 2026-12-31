@@ -5,7 +5,7 @@ import { ageOf, isMinor, type Sex } from './calories.ts';
 import { weeklyAverages, type WeightTarget } from './insights.ts';
 import { bmi, total, type FoodEntry, type Macros } from './nutrition.ts';
 import { isLightWeek, progressOf, type ActiveProgram } from './programs.ts';
-import { dayKey, gymWeek, muscleNames, muscleStatus, personalBests, type Goal, type Muscle, type Session, type SetEntry } from './training.ts';
+import { workoutMinutes, dayKey, gymWeek, muscleNames, muscleStatus, personalBests, type Goal, type Muscle, type Session, type SetEntry } from './training.ts';
 
 export type Known = {
   sessions: Session[]; food: Record<string, FoodEntry[]>; foodGoals: Macros; program: ActiveProgram | null;
@@ -53,7 +53,7 @@ export function factsFor({ sessions, food, foodGoals, program, profile }: Known,
     readyToTrain: status.filter((s) => s.recovered >= 0.9).map((s) => muscleNames[s.muscle]),
     hardSetsLast7Days: Object.fromEntries(status.filter((s) => s.sets).map((s) => [muscleNames[s.muscle as Muscle], s.sets])),
     lastWorkouts: sessions.slice(0, 5).map((s) => ({
-      daysAgo: ago(s.startedAt), title: s.title, minutes: Math.round(s.seconds / 60), effortOutOf10: s.effort, ...(s.note && { note: s.note.slice(0, 200) }),
+      daysAgo: ago(s.startedAt), title: s.title, minutes: workoutMinutes(s.seconds), effortOutOf10: s.effort, ...(s.note && { note: s.note.slice(0, 200) }),
       exercises: s.exercises.filter((e) => e.sets.length).slice(0, 8).map((e) => `${e.name}: ${e.sets.map((x) => setText(x, words)).join(', ')}`),
     })),
     bestLifts: personalBests(sessions).slice(0, 6).map((b) => `${b.name}: ${b.reps} x ${words.lift(b.kg)}`),

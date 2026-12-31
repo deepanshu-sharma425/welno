@@ -29,7 +29,7 @@ export default function CoachScreen() {
   const sides = useSides();
   const weight = useWeight();
   const { ask = '' } = useLocalSearchParams<{ ask?: string }>();
-  const agreed = useStore((s) => s.look.ai);
+  const agreed = useStore((s) => s.look.coachAI);
   const lines = useStore((s) => s.chat);
   const [text, setText] = useState(ask);
   const [busy, setBusy] = useState(false);
@@ -103,7 +103,7 @@ export default function CoachScreen() {
       ) : (
         <View style={{ paddingHorizontal: sides, paddingVertical: space.xl, gap: space.lg }}>
           <RobotScene size={230} height={210} />
-          <Consent text="Your questions go to Groq, an AI company, together with your workouts, food, weight, age, sex and goal. Your name and email don’t. The answers come from a computer and can be wrong." onLater={back} />
+          <Consent scope="coachAI" text="Your questions go to Groq, an AI company, together with your workouts, food, height, weight, age, sex and goal. Your name and email don’t. The answers come from a computer and can be wrong." onLater={back} />
         </View>
       )}
     </KeyboardAvoidingView>

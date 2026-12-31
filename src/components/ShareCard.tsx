@@ -3,7 +3,7 @@ import Svg, { Circle, Defs, G, Line, LinearGradient, Rect, Stop, Text } from 're
 import { fonts } from '@/lib/fonts';
 import { describePart, number, useWeight } from '@/lib/format';
 import { sessionRecords } from '@/lib/records';
-import { setCount, volumeKg, type Session } from '@/lib/training';
+import { workoutMinutes, setCount, volumeKg, type Session } from '@/lib/training';
 import { useTheme } from '@/theme';
 
 export const [WIDTH, HEIGHT] = [1080, 1350];
@@ -20,7 +20,7 @@ export function ShareCard({ session, sessions, size, ref }: { session: Session; 
   const weight = useWeight();
   const records = sessionRecords(session, sessions);
   const volume = volumeKg(session.exercises);
-  const minutes = Math.max(1, Math.round(session.seconds / 60));
+  const minutes = workoutMinutes(session.seconds);
   const stats = [
     [String(minutes), minutes === 1 ? 'minute' : 'minutes'],
     volume ? [weight.show(volume), 'lifted'] : [String(setCount(session.exercises)), 'sets'],

@@ -28,7 +28,7 @@ type Way = 'camera' | 'library' | 'voice';
 export function MealCapture({ onText }: { onText: (text: string) => void }) {
   const { colors, raised } = useTheme();
   const styles = useStyles();
-  const agreed = useStore((s) => s.look.ai);
+  const agreed = useStore((s) => s.look.mealAI);
   const recorder = useAudioRecorder(speech);
   const [asking, setAsking] = useState<Way | null>(null);
   const [state, setState] = useState<'idle' | 'photo' | 'voice'>('idle');
@@ -103,13 +103,14 @@ export function MealCapture({ onText }: { onText: (text: string) => void }) {
   }, [since]);
   // Phones short of memory may have closed the app while the camera was open.
   useEffect(() => {
+    if (!agreed) return;
     void lostPicture(['meal']).then((lost) => lost && read(lost.picture));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (asking) {
     return (
-      <Consent text="Your photo or recording goes to Groq, an AI company, which turns it into text. Welno doesn’t keep it. You check the result before it’s logged." onLater={() => setAsking(null)}
+      <Consent scope="mealAI" text="Your photo or recording goes to Groq, an AI company, which turns it into text. Welno doesn’t keep it. You check the result before it’s logged." onLater={() => setAsking(null)}
         onAgree={() => {
           setAsking(null);
           go(asking);

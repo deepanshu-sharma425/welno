@@ -1,3 +1,4 @@
+import { workoutMinutes , setCount } from '@/lib/training';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -5,7 +6,6 @@ import { router } from 'expo-router';
 import { programs, type Program } from '@/data/programs';
 import { categoryFor, categoryIcon, minutesFor, type Routine } from '@/data/routines';
 import type { Category, Session } from '@/lib/training';
-import { setCount } from '@/lib/training';
 import { inTurn } from '@/lib/hues';
 import { makeStyles, radius, space, useTheme, type Hue } from '@/theme';
 import { IconTile, T, Touch } from './ui';
@@ -51,7 +51,7 @@ export function SessionRow({ session }: { session: Session }) {
   const sets = setCount(session.exercises);
   return (
     <LinkRow category={session.category} title={session.title}
-      detail={`${day}, ${Math.max(1, Math.round(session.seconds / 60))} min, ${sets} ${sets === 1 ? 'set' : 'sets'}`}
+      detail={`${day}, ${workoutMinutes(session.seconds)} min, ${sets} ${sets === 1 ? 'set' : 'sets'}`}
       trailing={<T variant="label">{session.kcal} kcal</T>} onPress={() => router.push(`/history/${session.id}`)} />
   );
 }

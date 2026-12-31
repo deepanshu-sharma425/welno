@@ -1,3 +1,4 @@
+import { validTarget } from './validation';
 import './storage';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
@@ -131,7 +132,7 @@ const initial: State = {
   food: {}, customFoods: [], foodGoals: { kcal: 2000, protein: 100, carbs: 250, fat: 65 }, foodPending: [], customFoodsPending: false,
   savedMeals: [], mealsPending: false, setsWaiting: 0,
   profile: { name: null, kg: 70, cm: 170, born: null, sex: null, weights: {}, target: null, units: 'Metric', goal: 'Build muscle', gymDays: 3, gear: ['Dumbbells', 'Barbell', 'Bench', 'Cables', 'Machines', 'Pull-up bar'], minutes: 45, ready: false }, profilePending: false,
-  look: { mode: 'System', accent: 'Red', haptics: true, vivid: true, alerts: true, warmUps: true, repsLeft: true, remind: { on: false, days: [0, 2, 4], at: 18 * 60 }, ai: false },
+  look: { mode: 'System', accent: 'Red', haptics: true, vivid: true, alerts: true, warmUps: true, repsLeft: true, remind: { on: false, days: [0, 2, 4], at: 18 * 60 }, coachAI: false, mealAI: false },
   account: null, needsPull: false, since: 0, base: { docs: {}, days: {}, sessions: {} }, sent: null, pending: [], routinesPending: false,
   exerciseNotes: {}, ownExercises: [], measures: {}, program: null, extrasPending: false, steps: {}, stepsPending: [], photos: [], chat: [], shown: null,
 };
@@ -154,6 +155,7 @@ function load(): State {
       console.warn(`Ignoring unreadable saved data: ${key}`);
     }
   }
+  state.profile.target = validTarget(state.profile.target);
   if (state.savedMeals === initial.savedMeals) state.savedMeals = starters();
   setOwnExercises(state.ownExercises);
   return state;
@@ -196,6 +198,7 @@ if (typeof window !== 'undefined') {
 
 /** Updates the screen first, then writes the parts that changed, once per burst of changes. */
 export function set(change: Partial<State>) {
+  if (change.profile) change = { ...change, profile: { ...change.profile, target: validTarget(change.profile.target) } };
   const patch = remember(state, change);
   state = { ...state, ...patch };
   if (patch.ownExercises) setOwnExercises(patch.ownExercises);
@@ -213,7 +216,7 @@ export const useStore = <T,>(select: (s: State) => T): T =>
 /** Leaves the phone as if newly installed, apart from how the app looks. Progress photos exist nowhere else, so they wait here for their owner. Agreeing to send things to the AI company is up to each person. */
 export function clearAccountData() {
   setLog.clear();
-  set({ ...initial, savedMeals: starters(), look: { ...state.look, ai: false }, photos: state.photos });
+  set({ ...initial, savedMeals: starters(), look: { ...state.look, coachAI: false, mealAI: false }, photos: state.photos });
 }
 
 /** How many kinds of change are still only on this phone. */

@@ -1,3 +1,4 @@
+import { isCoachNote } from '@/lib/validation';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,7 +15,7 @@ import { describeNext, describePart, describeSet, number, useWeight } from '@/li
 import { buildUp, success } from '@/lib/haptics';
 import { recordText, sessionRecords } from '@/lib/records';
 import { useStore } from '@/lib/store';
-import { averageKg, heatFrames, previousOf, setCount, volumeKg, type Session } from '@/lib/training';
+import { workoutMinutes, averageKg, heatFrames, previousOf, setCount, volumeKg, type Session } from '@/lib/training';
 import { wonIn } from '@/lib/trophies';
 import { useTrophies } from '@/lib/use-trophies';
 import { assess, type Assessment } from '@/ml/coach';
@@ -90,7 +91,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
             For your goal: {result.goal.toLowerCase()}
           </T>
           <T color={colors.onPanelMuted}>
-            {session.kcal} kcal in {Math.max(1, Math.round(session.seconds / 60))} min
+            {session.kcal} kcal in {workoutMinutes(session.seconds)} min
           </T>
         </View>
       </Card>
@@ -127,7 +128,7 @@ function Result({ session, sessions }: { session: Session; sessions: Session[] }
 
       <NextTime session={session} />
       <MuscleRatings session={session} />
-      <CoachNote session={session} result={result} />
+      <CoachNote key={session.id} session={session} result={result} />
       <Button title="Ask the coach" icon="chatbubble-ellipses" hue="sky" onPress={() => router.push({ pathname: '/coach', params: { ask: `How was my last ${session.title} workout?` } })} />
       <Compare session={session} previous={previous} />
       <Card><HeatReplay frames={frames} /></Card>
@@ -168,20 +169,16 @@ function CoachNote({ session, result }: { session: Session; result: Assessment }
   const { colors } = useTheme();
   const styles = useStyles();
   const note = useStore((s) => s.notes[session.id]);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let current = true;
-    fetchNote(session, result).catch(() => current && setFailed(true));
-    return () => {
-      current = false;
-    };
-  }, [session, result, attempt]);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const request = () => {
+    setStatus('loading');
+    void fetchNote(session, result).catch(() => setStatus('failed'));
+  };
 
   return (
     <Card style={{ gap: space.md }}>
       <T variant="heading">Coach’s note</T>
-      {note ? (
+      {isCoachNote(note) ? (
         <>
           <T>{note.summary}</T>
           {note.next.map((text) => (
@@ -191,13 +188,15 @@ function CoachNote({ session, result }: { session: Session; result: Assessment }
             </View>
           ))}
         </>
-      ) : failed ? (
+      ) : status === 'idle' ? (
+        <>
+          <T color={colors.muted}>For an AI note, Welno sends this workout, your score, goal and the previous workout from this plan to Groq. Your name and email stay out of the request. AI can make mistakes.</T>
+          <Button title="Send to Groq for a note" onPress={request} />
+        </>
+      ) : status === 'failed' ? (
         <>
           <T color={colors.muted}>Couldn’t reach the coach. Your score and workout are saved.</T>
-          <Button title="Try again" bg={colors.bg} onPress={() => {
-            setFailed(false);
-            setAttempt((n) => n + 1);
-          }} />
+          <Button title="Try again" bg={colors.bg} onPress={request} />
         </>
       ) : (
         <View style={styles.finding}>
