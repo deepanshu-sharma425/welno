@@ -8,7 +8,7 @@ export const generateMetadata = (): Metadata => ({ title: 'Privacy policy | Weln
 
 /** Who to ask about their data. Shown to everyone. */
 const CONTACT = 'chuiwaldeepanshu@gmail.com';
-const UPDATED = '28 December 2026';
+const UPDATED = '31 December 2026';
 
 /** Keep this true: change it whenever the app starts to store or share something else. */
 const parts: { title: string; points: string[] }[] = [

@@ -49,6 +49,7 @@
       ],
       "expo-sqlite",
       "react-native-health-connect",
+      "./plugins/health-privacy.js",
       [
         "expo-build-properties",
         {
